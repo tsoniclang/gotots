@@ -27,7 +27,7 @@ import {
   state,
 } from "../src/encoding/base64.js";
 import { Base64EncodingOperations } from "../src/internal/facets/provider-encoding-base64.js";
-import { EncodeToString as EncodeHex } from "../src/encoding/hex.js";
+import { DecodeString as DecodeHex, EncodeToString as EncodeHex } from "../src/encoding/hex.js";
 import { sliceValues } from "../src/internal/runtime/slice.js";
 import type { Writer } from "../src/io.js";
 
@@ -256,3 +256,19 @@ func main() {
   fmt.Printf("%s|%s:%s|%s:%s\\n", encoded, decoded, errorText(decodedErr), partial, errorText(partialErr))
 }
 `;
+test("hex decoding retains exact capacity, the valid prefix and the first invalid byte", () => {
+  const [empty] = DecodeHex(GoString.empty);
+  assert.equal(empty.isNil(), false);
+  assert.equal(empty.capacity, 0);
+  const [value, ok] = DecodeHex(GoString.fromText("fF002a"));
+  assert.deepEqual(sliceValues(value), [255, 0, 42]);
+  assert.equal(ok, undefined);
+  const [partial, bad] = DecodeHex(GoString.fromText("abG102"));
+  assert.deepEqual(sliceValues(partial), [171]);
+  assert.equal(partial.capacity, 3);
+  assert.equal(bad?.Error().text(), "encoding/hex: invalid byte: U+0047 'G'");
+  const [, odd] = DecodeHex(GoString.fromText("03e"));
+  assert.equal(odd?.Error().text(), "encoding/hex: odd length hex string");
+  const [, invalid] = DecodeHex(GoString.fromText("03z"));
+  assert.equal(invalid?.Error().text(), "encoding/hex: invalid byte: U+007A 'z'");
+});

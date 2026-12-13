@@ -6,8 +6,6 @@ import (
 	"encoding/binary"
 	"fmt"
 	"path/filepath"
-	"strconv"
-	"strings"
 	"unicode/utf8"
 )
 
@@ -18,9 +16,10 @@ type projectNodeEvidence struct {
 }
 
 type projectSourceEvidence struct {
-	nodes []projectNodeEvidence
-	text  string
-	wire  []byte
+	fileID uint64
+	nodes  []projectNodeEvidence
+	text   string
+	wire   []byte
 }
 
 type officialEncodedNode interface {
@@ -57,7 +56,7 @@ func (s *officialSourceFile) officialEncoding() []byte {
 }
 
 func (p *ProjectInspection) SourceFile(sourceFile string) (SourceFile, error) {
-	if p == nil || p.client == nil || p.snapshot == 0 || p.project == "" {
+	if p == nil || p.client == nil || p.snapshot == 0 || p.project == 0 {
 		return nil, &ProjectInspectionError{
 			Operation: "source file",
 			Path:      sourceFile,
@@ -80,9 +79,16 @@ func (p *ProjectInspection) SourceFile(sourceFile string) (SourceFile, error) {
 			Reason:    "official AST encoding is absent",
 		}
 	}
+	offset := int(binary.LittleEndian.Uint32(evidence.wire[headerOffsetNodes:])) + nodeLen
+	root := evidence.wire[offset : offset+nodeLen]
 	return &officialSourceFile{
-		nodeCore: newNodeCore(SyntaxKindSourceFile, NodeFlagsNone),
-		wire:     bytes.Clone(evidence.wire),
+		nodeCore: nodeCore{
+			kind:  SyntaxKindSourceFile,
+			pos:   int32(binary.LittleEndian.Uint32(root[nodeOffsetPos:])),
+			end:   int32(binary.LittleEndian.Uint32(root[nodeOffsetEnd:])),
+			flags: NodeFlags(binary.LittleEndian.Uint32(root[nodeOffsetFlags:])),
+		},
+		wire: bytes.Clone(evidence.wire),
 	}, nil
 }
 
@@ -146,6 +152,10 @@ func decodeProjectSourceEvidence(
 			protocolVersion,
 		)
 	}
+	fileID := binary.LittleEndian.Uint64(raw[headerOffsetSourceFileId:])
+	if fileID == 0 || binary.LittleEndian.Uint32(raw[headerOffsetBinderData:]) != 0 {
+		return projectSourceEvidence{}, fmt.Errorf("invalid project source ID or unexpected binder section")
+	}
 	nodesOffset := int(binary.LittleEndian.Uint32(raw[headerOffsetNodes:]))
 	if nodesOffset < headerSize || nodesOffset > len(raw) ||
 		(len(raw)-nodesOffset)%nodeLen != 0 {
@@ -183,7 +193,7 @@ func decodeProjectSourceEvidence(
 	if err != nil {
 		return projectSourceEvidence{}, err
 	}
-	return projectSourceEvidence{nodes: nodes, text: text, wire: raw}, nil
+	return projectSourceEvidence{fileID: fileID, nodes: nodes, text: text, wire: raw}, nil
 }
 
 func decodeOfficialSourceText(
@@ -231,15 +241,11 @@ func (p *ProjectInspection) projectMemberAccess(
 ) (ProjectMemberAccess, error) {
 	var result ProjectMemberAccess
 	for _, handle := range declarations {
-		index, kind, sourcePath, err := parseProjectNodeHandle(handle)
+		declaration, source, err := p.declarationSource(handle)
 		if err != nil {
 			return ProjectMemberAccessInvalid, err
 		}
-		source, err := p.projectSourceEvidence(sourcePath)
-		if err != nil {
-			return ProjectMemberAccessInvalid, err
-		}
-		access, err := source.declarationAccess(index, kind)
+		access, err := source.declarationAccess(declaration.Index, uint32(declaration.Kind))
 		if err != nil {
 			return ProjectMemberAccessInvalid, err
 		}
@@ -263,15 +269,11 @@ func (p *ProjectInspection) projectTypeParameterCount(
 ) (int, error) {
 	count := -1
 	for _, handle := range declarations {
-		index, kind, sourcePath, err := parseProjectNodeHandle(handle)
+		declaration, source, err := p.declarationSource(handle)
 		if err != nil {
 			return 0, err
 		}
-		source, err := p.projectSourceEvidence(sourcePath)
-		if err != nil {
-			return 0, err
-		}
-		selected, err := source.declarationTypeParameterCount(index, kind)
+		selected, err := source.declarationTypeParameterCount(declaration.Index, uint32(declaration.Kind))
 		if err != nil {
 			return 0, err
 		}
@@ -284,27 +286,6 @@ func (p *ProjectInspection) projectTypeParameterCount(
 		return 0, fmt.Errorf("declaration type-parameter evidence is absent")
 	}
 	return count, nil
-}
-
-func parseProjectNodeHandle(
-	handle string,
-) (uint32, uint32, string, error) {
-	first := strings.IndexByte(handle, '.')
-	if first <= 0 {
-		return 0, 0, "", fmt.Errorf("invalid declaration handle")
-	}
-	secondRelative := strings.IndexByte(handle[first+1:], '.')
-	if secondRelative <= 0 {
-		return 0, 0, "", fmt.Errorf("invalid declaration handle")
-	}
-	second := first + 1 + secondRelative
-	indexValue, indexErr := strconv.ParseUint(handle[:first], 10, 32)
-	kindValue, kindErr := strconv.ParseUint(handle[first+1:second], 10, 32)
-	sourcePath := handle[second+1:]
-	if indexErr != nil || kindErr != nil || indexValue == 0 || sourcePath == "" {
-		return 0, 0, "", fmt.Errorf("invalid declaration handle")
-	}
-	return uint32(indexValue), uint32(kindValue), sourcePath, nil
 }
 
 func (s projectSourceEvidence) declarationAccess(
@@ -387,9 +368,13 @@ func (p *ProjectInspection) dynamicCallableTypes(typeID uint32) ([]typeResponse,
 					Reason:    "checker callable signature is invalid",
 				}
 			}
-			for _, parameter := range signature.Parameters {
+			parameters, err := p.signatureParameters(signature)
+			if err != nil {
+				return nil, err
+			}
+			for _, parameter := range parameters {
 				parameterType, err := p.projectSymbolType(
-					parameter,
+					parameter.Reference,
 					"callable implementation source",
 				)
 				if err != nil {
@@ -415,7 +400,7 @@ func (p *ProjectInspection) dynamicIndexTypes(typeID uint32) ([]typeResponse, er
 	if err := requestProjectJSON(
 		p.client,
 		"getIndexInfosOfType",
-		getTypePropertyParams{
+		checkerTypeParams{
 			Snapshot: p.snapshot,
 			Project:  p.project,
 			Type:     typeID,

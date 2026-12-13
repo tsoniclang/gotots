@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import * as flag from "../src/flag.js";
 import * as os from "../src/os.js";
 import * as exec from "../src/os/exec.js";
 import * as signal from "../src/os/signal.js";
@@ -10,6 +9,7 @@ import * as syscall from "../src/syscall.js";
 
 test("host OS modules expose only selected clean Go names", () => {
   assert.deepEqual(Object.keys(os).sort(), [
+    "Chmod",
     "Chtimes",
     "Create",
     "DirFS",
@@ -21,8 +21,13 @@ test("host OS modules expose only selected clean Go names", () => {
     "Getpid",
     "Getwd",
     "IsNotExist",
+    "IsPathSeparator",
+    "LookupEnv",
     "Lstat",
+    "Mkdir",
     "MkdirAll",
+    "MkdirTemp",
+    "ModeSymlink",
     "O_APPEND",
     "O_CREATE",
     "O_TRUNC",
@@ -40,8 +45,8 @@ test("host OS modules expose only selected clean Go names", () => {
     "UserCacheDir",
     "state",
   ]);
-  assert.deepEqual(Object.keys(exec).sort(), ["Cmd", "Command"]);
-  assert.deepEqual(Object.keys(signal), ["NotifyContext"]);
+  assert.deepEqual(Object.keys(exec).sort(), ["Cmd", "Command", "CommandContext", "ExitError", "state"]);
+  assert.deepEqual(Object.keys(signal).sort(), ["Ignored", "Notify", "NotifyContext", "Reset", "Stop"]);
   assert.deepEqual(Object.keys(syscall).sort(), [
     "Credential",
     "EAGAIN",
@@ -51,19 +56,13 @@ test("host OS modules expose only selected clean Go names", () => {
     "ENOTDIR",
     "EPERM",
     "Errno",
+    "Kill",
     "SIGINT",
     "SIGTERM",
     "Signal",
     "SysProcAttr",
     "SysProcIDMap",
   ]);
-  assert.deepEqual(Object.keys(flag).sort(), [
-    "ContinueOnError",
-    "ErrorHandling",
-    "FlagSet",
-    "NewFlagSet",
-  ]);
-
   assert.deepEqual(staticMembers(os.File), [
     "Close",
     "Fd",
@@ -71,7 +70,9 @@ test("host OS modules expose only selected clean Go names", () => {
     "Write",
     "WriteString",
   ]);
-  assert.deepEqual(staticMembers(os.Process), ["Signal"]);
+  assert.deepEqual(staticMembers(os.Process), ["Kill", "Signal"]);
+  assert.deepEqual(staticGoMembers(os.ProcessState), ["ExitCode", "String"]);
+  assert.deepEqual(staticSupportMembers(os.ProcessState), ["$assign", "$copy"]);
   assert.deepEqual(staticGoMembers(FsPathError), ["Error", "Unwrap"]);
   assert.deepEqual(staticSupportMembers(FsPathError), [
     "$assign",
@@ -82,8 +83,7 @@ test("host OS modules expose only selected clean Go names", () => {
     "$make",
     "$storageOf",
   ]);
-  assert.deepEqual(staticMembers(exec.Cmd), ["Output"]);
-  assert.deepEqual(staticMembers(flag.FlagSet), ["Bool", "Parse", "String"]);
+  assert.deepEqual(staticMembers(exec.Cmd), ["Output", "Start", "StdinPipe", "StdoutPipe", "String", "Wait"]);
   assert.deepEqual(
     instanceMembers(syscall.Errno),
     ["Error", "Is", "Temporary", "Timeout"],
@@ -102,7 +102,6 @@ test("public declarations expose only certified provider support modules", () =>
   ] as const;
   const importCounts = new Map(supportModules.map((module) => [module, 0]));
   for (const path of [
-    "../src/flag.d.ts",
     "../src/os.d.ts",
     "../src/os/exec.d.ts",
     "../src/os/signal.d.ts",

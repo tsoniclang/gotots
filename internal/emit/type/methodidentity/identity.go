@@ -93,10 +93,7 @@ func buildContractComponents(method *types.Func) (contractComponents, error) {
 		}
 	}
 	origin := method.Origin()
-	parameters := identityParameters(origin)
-	if method != origin {
-		parameters = nil
-	}
+	parameters := Parameters(method)
 	identity := origin.Name()
 	if !origin.Exported() {
 		if origin.Pkg() == nil {
@@ -132,7 +129,10 @@ func parameterIdentity(
 	}
 }
 
-func identityParameters(method *types.Func) []*types.TypeParam {
+func Parameters(method *types.Func) []*types.TypeParam {
+	if method != method.Origin() {
+		return nil
+	}
 	parameters := api.GenericDeclarationParameters(method)
 	if len(parameters) != 0 {
 		return parameters

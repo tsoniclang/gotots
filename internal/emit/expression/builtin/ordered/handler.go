@@ -7,19 +7,12 @@ import (
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	constantvalue "github.com/tsoniclang/gotots/internal/emit/constant"
+	genericoperation "github.com/tsoniclang/gotots/internal/emit/generic/operation"
 	basictype "github.com/tsoniclang/gotots/internal/emit/type/basic"
 	definedtype "github.com/tsoniclang/gotots/internal/emit/type/defined"
 	floatvalue "github.com/tsoniclang/gotots/internal/emit/value/float"
 	integervalue "github.com/tsoniclang/gotots/internal/emit/value/integer"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
-)
-
-type operation uint8
-
-const (
-	operationInvalid operation = iota
-	operationMax
-	operationMin
 )
 
 func Emit(
@@ -28,12 +21,12 @@ func Emit(
 	source *ast.CallExpr,
 	builtin *types.Builtin,
 ) (api.ExpressionEmission, bool, error) {
-	selected := operationInvalid
+	selected := api.GenericOperationInvalid
 	switch types.Object(builtin) {
 	case types.Universe.Lookup("max"):
-		selected = operationMax
+		selected = api.GenericOperationMax
 	case types.Universe.Lookup("min"):
-		selected = operationMin
+		selected = api.GenericOperationMin
 	default:
 		return api.ExpressionEmission{}, false, nil
 	}
@@ -69,22 +62,6 @@ func Emit(
 		)
 		return target, true, err
 	}
-	classifiedType := resultType
-	operationContext := context
-	defined, definedResult := definedtype.ResolveBasic(resultType)
-	if definedResult {
-		var err error
-		operationContext, err = defined.OperationContext(context)
-		if err != nil {
-			return api.ExpressionEmission{}, true, err
-		}
-		classifiedType = defined.Underlying()
-	}
-	family, ok := classify(operationContext, classifiedType)
-	if !ok {
-		return api.ExpressionEmission{}, true,
-			api.Unsupported(context, api.CategoryExpression, source)
-	}
 	emissions := make([]api.ExpressionEmission, 0, len(source.Args))
 	for _, argument := range source.Args {
 		argumentType := context.TypesInfo().TypeOf(argument)
@@ -103,21 +80,63 @@ func Emit(
 		}
 		emissions = append(emissions, target)
 	}
+	result, err := Apply(context, source, selected, resultType, emissions)
+	return result, true, err
+}
+
+func Apply(
+	context api.Context,
+	source ast.Node,
+	selected api.GenericOperation,
+	resultType types.Type,
+	emissions []api.ExpressionEmission,
+) (api.ExpressionEmission, error) {
+	if selected != api.GenericOperationMin && selected != api.GenericOperationMax || len(emissions) == 0 {
+		return api.ExpressionEmission{}, &api.InvariantError{Role: context.Role(), Reason: "invalid ordered reduction"}
+	}
 	if len(emissions) == 1 {
-		return emissions[0], true, nil
+		return emissions[0], nil
+	}
+	if _, generic := api.GenericTypeParameter(resultType); generic {
+		accumulator := emissions[0]
+		for _, operand := range emissions[1:] {
+			next, err := genericoperation.Call(context, source, selected, []types.Type{resultType, resultType},
+				[]types.Type{resultType}, []api.ExpressionEmission{accumulator, operand})
+			if err != nil {
+				return api.ExpressionEmission{}, err
+			}
+			accumulator = next
+		}
+		return accumulator, nil
+	}
+	classifiedType := resultType
+	operationContext := context
+	defined, definedResult := definedtype.ResolveBasic(resultType)
+	if definedResult {
+		var err error
+		operationContext, err = defined.OperationContext(context)
+		if err != nil {
+			return api.ExpressionEmission{}, err
+		}
+		classifiedType = defined.Underlying()
+	}
+	family, ok := classify(operationContext, classifiedType)
+	if !ok {
+		return api.ExpressionEmission{},
+			api.Unsupported(context, api.CategoryExpression, source)
 	}
 	if definedResult {
 		for index, emission := range emissions {
 			unwrapped, unwrapErr := defined.Project(context, emission)
 			if unwrapErr != nil {
-				return api.ExpressionEmission{}, true, unwrapErr
+				return api.ExpressionEmission{}, unwrapErr
 			}
 			emissions[index] = unwrapped
 		}
 	}
 	values, before, requests, err := arrange(operationContext, emissions)
 	if err != nil {
-		return api.ExpressionEmission{}, true, err
+		return api.ExpressionEmission{}, err
 	}
 	var target tsgo.Expression
 	switch family {
@@ -132,10 +151,10 @@ func Emit(
 			requests,
 		)
 		if err != nil {
-			return api.ExpressionEmission{}, true, err
+			return api.ExpressionEmission{}, err
 		}
 	default:
-		return api.ExpressionEmission{}, true,
+		return api.ExpressionEmission{},
 			&api.InvariantError{
 				Role:   context.Role(),
 				Reason: "ordered builtin family is invalid",
@@ -145,7 +164,7 @@ func Emit(
 	if err == nil && definedResult {
 		result, err = defined.Wrap(context, result)
 	}
-	return result, true, err
+	return result, err
 }
 
 type valueFamily uint8
@@ -233,11 +252,11 @@ func arrange(
 
 func mathCall(
 	context api.Context,
-	selected operation,
+	selected api.GenericOperation,
 	values []tsgo.Expression,
 ) tsgo.Expression {
 	member := "max"
-	if selected == operationMin {
+	if selected == api.GenericOperationMin {
 		member = "min"
 	}
 	factory := context.Factory()
@@ -257,20 +276,20 @@ func mathCall(
 
 func runtimeFold(
 	context api.Context,
-	selected operation,
+	selected api.GenericOperation,
 	family valueFamily,
 	values []tsgo.Expression,
 	requests []api.RootRequest,
 ) (tsgo.Expression, []api.RootRequest, error) {
 	symbol := api.RuntimeInvalid
 	switch {
-	case family == familyBigInt && selected == operationMax:
+	case family == familyBigInt && selected == api.GenericOperationMax:
 		symbol = api.RuntimeIntegerMax
-	case family == familyBigInt && selected == operationMin:
+	case family == familyBigInt && selected == api.GenericOperationMin:
 		symbol = api.RuntimeIntegerMin
-	case family == familyString && selected == operationMax:
+	case family == familyString && selected == api.GenericOperationMax:
 		symbol = api.RuntimeStringMax
-	case family == familyString && selected == operationMin:
+	case family == familyString && selected == api.GenericOperationMin:
 		symbol = api.RuntimeStringMin
 	}
 	reference, err := context.Names().Runtime(symbol, api.ImportPhaseValue)

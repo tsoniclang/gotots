@@ -19,7 +19,7 @@ func TestOrderedBuiltinScalesWithArguments(t *testing.T) {
 		directory := t.TempDir()
 		writeFile(t, filepath.Join(directory, "go.mod"), `module example.com/orderedbuiltins
 
-go 1.26.4
+go 1.28
 `)
 		writeFile(
 			t,

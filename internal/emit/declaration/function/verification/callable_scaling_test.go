@@ -68,7 +68,7 @@ func compileCallableScaling(t *testing.T, count int) (string, tsgo.SourceFile) {
 	writeFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/callablescaling\n\ngo 1.26.4\n",
+		"module example.com/callablescaling\n\ngo 1.28\n",
 	)
 	source := callableScalingSource(count)
 	writeFile(t, filepath.Join(directory, "source.go"), source)

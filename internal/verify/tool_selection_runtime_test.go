@@ -42,7 +42,7 @@ func TestSelectedToolOperationsDoNotReinspectCompleteGoRoot(t *testing.T) {
 	}
 	project := t.TempDir()
 	for name, content := range map[string]string{
-		"go.mod":   "module example.com/exact\n\ngo 1.26.4\n",
+		"go.mod":   "module example.com/exact\n\ngo 1.28\n",
 		"main.go":  "package main\nfunc main() {}\n",
 		"input.ts": "export const answer: number = 42;\n",
 	} {

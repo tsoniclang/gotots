@@ -5,6 +5,7 @@ import (
 	"go/types"
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	genericinstance "github.com/tsoniclang/gotots/internal/emit/generic/instance"
 )
 
 func Valid(
@@ -26,6 +27,21 @@ func Valid(
 	result := context.TypesInfo().TypeOf(source)
 	selectedReceiver := selected.Recv()
 	selectedResult := selected.Type()
+	if signature, ok := result.(*types.Signature); ok && kind != types.FieldVal && signature.TypeParams().Len() == 0 {
+		if instance, found := context.TypesInfo().InstanceOf(source.Sel); found {
+			if kind == types.MethodExpr {
+				if signature.Params().Len() == 0 || !types.Identical(signature.Params().At(0).Type(), selectedReceiver) {
+					return false
+				}
+				value, err := genericinstance.MethodExpressionSignature(signature)
+				if err != nil {
+					return false
+				}
+				result = value
+			}
+			selectedResult = instance.Type
+		}
+	}
 	return receiver != nil &&
 		result != nil &&
 		types.Identical(receiver, selectedReceiver) &&
@@ -87,8 +103,7 @@ func methodPath(
 	}
 	signature, ok := method.Type().(*types.Signature)
 	if !ok ||
-		signature.Recv() == nil ||
-		signature.TypeParams().Len() != 0 {
+		signature.Recv() == nil {
 		return path{}, nil, false
 	}
 	result, ok = contextualPath(context, result)

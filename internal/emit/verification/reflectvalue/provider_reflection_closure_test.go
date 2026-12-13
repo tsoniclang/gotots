@@ -1,7 +1,6 @@
 package reflectvalue_test
 
 import (
-	"encoding/binary"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -485,67 +484,71 @@ func measureReflectionRegistrations(
 	artifacts := materializeArtifacts(t, emission, workingDirectory)
 	waveThreeTypecheck(t, workingDirectory, artifacts.paths)
 	measurement := reflectionRegistrationMeasurement{count: count}
+	for _, module := range []string{"packages/reflectvalue", "language/scalars"} {
+		path, err := output.ReflectionTypeSupportPath(module)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(filepath.Join(workingDirectory, filepath.FromSlash(path))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var descriptorSource strings.Builder
 	for _, file := range emission.Files() {
-		if file.OutputPath() != output.ReflectionTypeSupportPath {
+		if file.OutputPath() != output.ReflectionInitializationPath &&
+			!strings.HasPrefix(file.OutputPath(), output.ReflectionTypeSupportRoot+"/") {
 			continue
 		}
 		encoded, err := tsgo.EncodeSourceFile(file.SourceFile())
 		if err != nil {
 			t.Fatal(err)
 		}
-		measurement.nodes = encodedReflectionNodes(t, encoded)
-		for _, path := range artifacts.paths {
-			if !strings.HasSuffix(
-				filepath.ToSlash(path),
-				output.ReflectionTypeSupportPath,
-			) {
-				continue
-			}
-			printed, readErr := os.ReadFile(path)
-			if readErr != nil {
-				t.Fatal(readErr)
-			}
-			measurement.bytes = len(printed)
-			text := string(printed)
-			if structs := strings.Count(text, ".$registerStruct("); structs != count {
-				t.Fatalf("struct registrations = %d, want %d", structs, count)
-			}
-			if pointers := strings.Count(text, ".$registerPointer("); pointers < count {
-				t.Fatalf("pointer registrations = %d, want at least %d", pointers, count)
-			}
-			lazyStructs := regexp.MustCompile(
-				`(?s)\.\$registerStruct\(\s*[^,]+,\s*\(\)\s*=>`,
-			).FindAllString(text, -1)
-			if len(lazyStructs) != count {
-				t.Fatalf("lazy struct registrations = %d, want %d", len(lazyStructs), count)
-			}
-			lazyStructFields := regexp.MustCompile(
-				`(?s)\.\$registerStruct\([^;]+,\s*fields\s*=>`,
-			).FindAllString(text, -1)
-			if len(lazyStructFields) != count {
-				t.Fatalf("lazy struct field factories = %d, want %d", len(lazyStructFields), count)
-			}
-			lazyPointers := regexp.MustCompile(
-				`(?s)\.\$registerPointer\(\s*[^,]+,\s*\(\)\s*=>`,
-			).FindAllString(text, -1)
-			if len(lazyPointers) < count {
-				t.Fatalf("lazy pointer registrations = %d, want at least %d", len(lazyPointers), count)
-			}
-			lazyPointerElements := regexp.MustCompile(
-				`(?s)\.\$registerPointer\([^;]+,\s*elements\s*=>`,
-			).FindAllString(text, -1)
-			if len(lazyPointerElements) < count {
-				t.Fatalf("lazy pointer element factories = %d, want at least %d", len(lazyPointerElements), count)
-			}
-			for _, forbidden := range []string{
-				"switch (index)",
-				".$registerValue($goReflectType$Named_reflectvalue$Record",
-				".$registerValue($goReflectType$PointerTo_Named_reflectvalue$Record",
-			} {
-				if strings.Contains(text, forbidden) {
-					t.Fatalf("reflection registrations retain %q", forbidden)
-				}
-			}
+		measurement.nodes += encodedReflectionNodes(t, encoded)
+		printed, err := os.ReadFile(filepath.Join(workingDirectory, filepath.FromSlash(file.OutputPath())))
+		if err != nil {
+			t.Fatal(err)
+		}
+		measurement.bytes += len(printed)
+		descriptorSource.Write(printed)
+	}
+	text := descriptorSource.String()
+	if structs := strings.Count(text, ".$registerStruct("); structs != count {
+		t.Fatalf("struct registrations = %d, want %d", structs, count)
+	}
+	if pointers := strings.Count(text, ".$registerPointer("); pointers < count {
+		t.Fatalf("pointer registrations = %d, want at least %d", pointers, count)
+	}
+	lazyStructs := regexp.MustCompile(
+		`(?s)\.\$registerStruct\(\s*[^,]+,\s*\(\)\s*=>`,
+	).FindAllString(text, -1)
+	if len(lazyStructs) != count {
+		t.Fatalf("lazy struct registrations = %d, want %d", len(lazyStructs), count)
+	}
+	lazyStructFields := regexp.MustCompile(
+		`(?s)\.\$registerStruct\([^;]+,\s*fields\s*=>`,
+	).FindAllString(text, -1)
+	if len(lazyStructFields) != count {
+		t.Fatalf("lazy struct field factories = %d, want %d", len(lazyStructFields), count)
+	}
+	lazyPointers := regexp.MustCompile(
+		`(?s)\.\$registerPointer\(\s*[^,]+,\s*\(\)\s*=>`,
+	).FindAllString(text, -1)
+	if len(lazyPointers) < count {
+		t.Fatalf("lazy pointer registrations = %d, want at least %d", len(lazyPointers), count)
+	}
+	lazyPointerElements := regexp.MustCompile(
+		`(?s)\.\$registerPointer\([^;]+,\s*elements\s*=>`,
+	).FindAllString(text, -1)
+	if len(lazyPointerElements) < count {
+		t.Fatalf("lazy pointer element factories = %d, want at least %d", len(lazyPointerElements), count)
+	}
+	for _, forbidden := range []string{
+		"switch (index)",
+		".$registerValue($goReflectType$Named_reflectvalue$Record",
+		".$registerValue($goReflectType$PointerTo_Named_reflectvalue$Record",
+	} {
+		if strings.Contains(text, forbidden) {
+			t.Fatalf("reflection registrations retain %q", forbidden)
 		}
 	}
 	runtimeSource, err := os.ReadFile(filepath.Join(
@@ -569,20 +572,9 @@ func measureReflectionRegistrations(
 
 func encodedReflectionNodes(t *testing.T, encoded []byte) int {
 	t.Helper()
-	const (
-		headerSize       = 44
-		nodesOffsetField = 40
-		nodeWidth        = 28
-	)
-	if len(encoded) < headerSize {
-		t.Fatalf("encoded target is %d bytes, want protocol header", len(encoded))
+	count, err := tsgo.EncodedNodeRecordCount(encoded)
+	if err != nil {
+		t.Fatal(err)
 	}
-	nodesOffset := int(binary.LittleEndian.Uint32(
-		encoded[nodesOffsetField:headerSize],
-	))
-	if nodesOffset < headerSize || nodesOffset > len(encoded) ||
-		(len(encoded)-nodesOffset)%nodeWidth != 0 {
-		t.Fatalf("encoded target has invalid node offset %d", nodesOffset)
-	}
-	return (len(encoded) - nodesOffset) / nodeWidth
+	return count
 }

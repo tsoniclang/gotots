@@ -15,9 +15,13 @@ func Reference(
 	if !api.ContainsGenericTypeParameter(signature) {
 		return context.Names().DeferredCallableRegistry(signature)
 	}
+	selection, err := api.SelectGenericOperation(api.GenericOperationDeferredCallableRegistry)
+	if err != nil {
+		return api.NameReference{}, err
+	}
 	operation, err := context.GenericOperation(
 		source,
-		api.GenericOperationDeferredCallableRegistry,
+		selection,
 		signature,
 	)
 	if err != nil {

@@ -375,6 +375,7 @@ func (s *programSession) ResolveCallableImplementation(
 	module := selected.Module()
 	selection, err := implementationselection.NewSelection(
 		selected.SourceIdentity(),
+		selected.Dependencies(),
 		module.OutputPath(),
 		selected.Export(),
 		targetVariant,

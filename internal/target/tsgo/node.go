@@ -60,7 +60,7 @@ type nodeCore struct {
 }
 
 func newNodeCore(kind SyntaxKind, flags NodeFlags) nodeCore {
-	return nodeCore{kind: kind, pos: -1, end: -1, flags: flags}
+	return nodeCore{kind: kind, pos: -1, end: -1, flags: flags | NodeFlagsSynthesized}
 }
 
 func (n nodeCore) Kind() SyntaxKind {
@@ -129,9 +129,6 @@ func cloneSourceFileData(value SourceFileData) SourceFileData {
 	value.ReferencedFiles = cloneSlice(value.ReferencedFiles)
 	value.TypeReferenceDirectives = cloneSlice(value.TypeReferenceDirectives)
 	value.LibReferenceDirectives = cloneSlice(value.LibReferenceDirectives)
-	value.Imports = cloneSlice(value.Imports)
-	value.ModuleAugmentations = cloneSlice(value.ModuleAugmentations)
-	value.AmbientModuleNames = cloneSlice(value.AmbientModuleNames)
 	return value
 }
 

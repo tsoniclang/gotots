@@ -10,14 +10,18 @@ import type {
   uintptr,
   uint8,
 } from "@gotots/gostdlib/internal/scalars.js";
+import { deadlineExceeded } from "./internal/portable/errors/sentinel.js";
+import { signalName } from "./internal/node/syscall/signal.js";
+import { fromHostString } from "./internal/portable/utf8/codec.js";
 import { integerFromHost } from "./internal/host-integer.js";
 import type {
   DirEntry,
   FS,
   FileInfo,
 } from "./io/fs.js";
+import { changeMode, makeDirectory, makeTemporaryDirectory } from "./internal/node/os/directory.js";
 import { FileMode } from "./io/fs.js";
-export { PathError } from "./io/fs.js";
+export { ModeSymlink, PathError } from "./io/fs.js";
 import type { Time } from "./time.js";
 import {
   changeTimes,
@@ -54,7 +58,7 @@ import {
   signalProcess,
 } from "./internal/node/os/process.js";
 import { isNotExistError } from "./internal/node/os/error.js";
-import { SIGINT } from "./syscall.js";
+import { SIGINT, Signal as SyscallSignal } from "./syscall.js";
 import { constants as nodeFileConstants } from "node:fs";
 
 export const O_APPEND: int = integerFromHost(nodeFileConstants.O_APPEND);
@@ -101,15 +105,41 @@ export class File {
 export class Process {
   constructor(public Pid: int = 0n) {}
 
+  static Kill(receiver: Process | undefined): GoError | undefined {
+    return signalProcess(receiver, new SyscallSignal(9n));
+  }
+
   static Signal(
     receiver: Process | undefined,
     signal: Signal | undefined,
   ): GoError | undefined {
-    return signalProcess(receiver, signal);
+    return signalProcess(receiver, signal instanceof SyscallSignal ? signal : undefined);
   }
 }
 
-export class ProcessState {}
+export class ProcessState {
+  constructor(private status: int = 0n) {}
+
+  static $assign(target: ProcessState, source: ProcessState): void {
+    target.status = source.status;
+  }
+
+  static $copy(source: ProcessState): ProcessState {
+    return new ProcessState(source.status);
+  }
+
+  static ExitCode(receiver: ProcessState | undefined): int {
+    return receiver && receiver.status >= 0n ? receiver.status : -1n;
+  }
+
+  static String(receiver: ProcessState | undefined): gostring {
+    if (receiver === undefined) {
+      return fromHostString("<nil>");
+    }
+    const status = receiver.status;
+    return fromHostString(status < 0n ? "signal: " + signalName(Number(-status)) : "exit status " + status);
+  }
+}
 
 export function Chtimes(
   name: gostring,
@@ -144,7 +174,15 @@ export function FindProcess(
 }
 
 export function Getenv(name: gostring): gostring {
+  return environment(name)[0];
+}
+
+export function LookupEnv(name: gostring): [gostring, bool] {
   return environment(name);
+}
+
+export function IsPathSeparator(character: uint8): bool {
+  return character === 47;
 }
 
 export function Getpid(): int {
@@ -163,6 +201,18 @@ export function Lstat(
   name: gostring,
 ): [FileInfo | undefined, GoError | undefined] {
   return lstat(name);
+}
+
+export function Mkdir(path: gostring, permissions: FileMode): GoError | undefined {
+  return makeDirectory(path, permissions);
+}
+
+export function MkdirTemp(dir: gostring, pattern: gostring): [gostring, GoError | undefined] {
+  return makeTemporaryDirectory(dir, pattern);
+}
+
+export function Chmod(path: gostring, permissions: FileMode): GoError | undefined {
+  return changeMode(path, permissions);
 }
 
 export function MkdirAll(
@@ -214,11 +264,13 @@ export function UserCacheDir(): [gostring, GoError | undefined] {
 
 export const state: {
   Args: RuntimeSlice<gostring>;
+  ErrDeadlineExceeded: GoError;
   Interrupt: Signal | undefined;
   Stderr: File | undefined;
   Stdin: File | undefined;
   Stdout: File | undefined;
 } = {
+  ErrDeadlineExceeded: deadlineExceeded,
   Args: RuntimeSlice.literal(Array.from(processArguments())),
   Interrupt: SIGINT,
   Stderr: newStandardFile(2, "/dev/stderr"),

@@ -324,7 +324,7 @@ func writeConstantModule(t *testing.T, files map[string]string) string {
 	writeFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/context\n\ngo 1.26.4\n",
+		"module example.com/context\n\ngo 1.28\n",
 	)
 	for path, content := range files {
 		writeFile(t, filepath.Join(directory, path), content)

@@ -75,6 +75,8 @@ func TestGenericContainerStorageBindsExactTargetFacets(t *testing.T) {
 		"class Arena<T>",
 		"RuntimeSlice<T>",
 		"RuntimeSlice<GoContainerStorage<T>>",
+		"let elements: RuntimeSlice<GoContainerStorage<T>> = ",
+		"let items: RuntimeSlice<Item$Storage> = ",
 		"Bag.$zero<PlainItem>()",
 		"Arena.$zero<Item>()",
 		"class Item implements GoContainerStoredValue<Item$Storage>",

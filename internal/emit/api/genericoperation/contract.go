@@ -1,7 +1,9 @@
 package genericoperation
 
 import (
+	"crypto/sha256"
 	"fmt"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"slices"
@@ -75,6 +77,13 @@ const (
 	GenericOperationReflectionType
 	GenericOperationReflectionValue
 	GenericOperationAssign
+	GenericOperationConstant
+	GenericOperationSizeof
+	GenericOperationAlignof
+	GenericOperationOffsetof
+	GenericOperationMin
+	GenericOperationMax
+	GenericOperationPointerView
 )
 
 var genericOperationIdentifiers = [...]string{
@@ -127,11 +136,18 @@ var genericOperationIdentifiers = [...]string{
 	GenericOperationReflectionType:           "reflection_type",
 	GenericOperationReflectionValue:          "reflection_value",
 	GenericOperationAssign:                   "assign",
+	GenericOperationConstant:                 "constant",
+	GenericOperationSizeof:                   "sizeof",
+	GenericOperationAlignof:                  "alignof",
+	GenericOperationOffsetof:                 "offsetof",
+	GenericOperationMin:                      "min",
+	GenericOperationMax:                      "max",
+	GenericOperationPointerView:              "pointer_view",
 }
 
 func (o GenericOperation) Valid() bool {
 	return o >= GenericOperationZero &&
-		o <= GenericOperationAssign
+		o <= GenericOperationPointerView
 }
 
 func (o GenericOperation) Identifier() string {
@@ -145,6 +161,8 @@ func (o GenericOperation) String() string {
 	switch o {
 	case GenericOperationZero:
 		return "zero"
+	case GenericOperationConstant, GenericOperationSizeof, GenericOperationAlignof, GenericOperationOffsetof, GenericOperationMin, GenericOperationMax:
+		return o.Identifier()
 	case GenericOperationCopy:
 		return "copy"
 	case GenericOperationAssign:
@@ -167,6 +185,8 @@ func (o GenericOperation) String() string {
 		return "capacity"
 	case GenericOperationConvert:
 		return "convert"
+	case GenericOperationPointerView:
+		return "pointer-view"
 	case GenericOperationIndex:
 		return "index"
 	case GenericOperationConstraintMethod:
@@ -299,16 +319,32 @@ func (o GenericOperation) BinaryToken() (token.Token, bool) {
 type GenericOperationSelection struct {
 	operation GenericOperation
 	method    *types.Func
+	value     constant.Value
+	field     *types.Selection
 }
 
 func SelectGenericOperation(
 	operation GenericOperation,
 ) (GenericOperationSelection, error) {
 	if !operation.Valid() ||
-		operation == GenericOperationConstraintMethod {
+		operation == GenericOperationConstraintMethod || operation == GenericOperationConstant || operation == GenericOperationOffsetof {
 		return GenericOperationSelection{}, &Error{Reason: "generic operation selection is invalid"}
 	}
 	return GenericOperationSelection{operation: operation}, nil
+}
+
+func SelectGenericOffset(field *types.Selection) (GenericOperationSelection, error) {
+	if field == nil || field.Kind() != types.FieldVal || len(field.Index()) == 0 {
+		return GenericOperationSelection{}, &Error{Reason: "generic offset requires a field selection"}
+	}
+	return GenericOperationSelection{operation: GenericOperationOffsetof, field: field}, nil
+}
+
+func SelectGenericConstant(value constant.Value) (GenericOperationSelection, error) {
+	if value == nil || value.Kind() == constant.Unknown {
+		return GenericOperationSelection{}, &Error{Reason: "generic constant has no exact value"}
+	}
+	return GenericOperationSelection{operation: GenericOperationConstant, value: value}, nil
 }
 
 func SelectGenericConstraintMethod(
@@ -330,7 +366,9 @@ func SelectGenericConstraintMethod(
 func (s GenericOperationSelection) Valid() bool {
 	return s.operation.Valid() &&
 		((s.operation == GenericOperationConstraintMethod) ==
-			(s.method != nil))
+			(s.method != nil)) &&
+		((s.operation == GenericOperationConstant) == (s.value != nil)) &&
+		((s.operation == GenericOperationOffsetof) == (s.field != nil))
 }
 
 func (s GenericOperationSelection) Operation() GenericOperation {
@@ -346,12 +384,51 @@ func (s GenericOperationSelection) Method() (*types.Func, bool) {
 			s.operation == GenericOperationConstraintMethod
 }
 
+func (s GenericOperationSelection) FieldPath() []int {
+	if s.field == nil {
+		return nil
+	}
+	return s.field.Index()
+}
+
+func (s GenericOperationSelection) Constant() (constant.Value, bool) {
+	return s.value, s.Valid() && s.operation == GenericOperationConstant
+}
+
+func (s GenericOperationSelection) Same(other GenericOperationSelection) bool {
+	if s.operation != other.operation || s.method != other.method || !slices.Equal(s.FieldPath(), other.FieldPath()) {
+		return false
+	}
+	if s.value == nil || other.value == nil {
+		return s.value == nil && other.value == nil
+	}
+	return s.value.Kind() == other.value.Kind() && s.value.ExactString() == other.value.ExactString()
+}
+
+func (s GenericOperationSelection) Identifier() string {
+	if s.field != nil {
+		identifier := s.operation.Identifier()
+		for _, index := range s.field.Index() {
+			identifier += fmt.Sprintf("_%d", index)
+		}
+		return identifier
+	}
+	if s.value == nil {
+		return s.operation.Identifier()
+	}
+	return fmt.Sprintf("%s_%d_%x", s.operation.Identifier(), s.value.Kind(), sha256.Sum256([]byte(s.value.ExactString())))
+}
+
 func (s GenericOperationSelection) IdentityPrefix() (string, error) {
 	if !s.Valid() {
 		return "", &Error{Reason: "generic operation selection is invalid"}
 	}
+	if s.value != nil {
+		exact := s.value.ExactString()
+		return fmt.Sprintf("%s|%d|%d:%s", s.operation.Identifier(), s.value.Kind(), len(exact), exact), nil
+	}
 	if s.operation != GenericOperationConstraintMethod {
-		return s.operation.Identifier(), nil
+		return s.Identifier(), nil
 	}
 	identity := s.operation.Identifier() + "|"
 	if s.method.Exported() {

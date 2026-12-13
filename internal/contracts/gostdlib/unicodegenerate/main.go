@@ -40,6 +40,7 @@ func main() {
 		},
 		[]table{
 			{name: "ideographic", value: unicode.Ideographic},
+			{name: "mn", value: unicode.Mn},
 			{name: "nd", value: unicode.Nd},
 			{name: "no", value: unicode.No},
 			{name: "zs", value: unicode.Zs},

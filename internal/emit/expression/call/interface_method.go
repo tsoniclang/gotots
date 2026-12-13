@@ -8,6 +8,7 @@ import (
 	"github.com/tsoniclang/gotots/internal/contracts/gostdlib"
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	"github.com/tsoniclang/gotots/internal/emit/expression/call/interfaceoperation"
+	selectionvalue "github.com/tsoniclang/gotots/internal/emit/selection"
 	providerboundary "github.com/tsoniclang/gotots/internal/emit/value/providerboundary"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
@@ -19,23 +20,19 @@ func emitInterfaceMethod(
 	selector *ast.SelectorExpr,
 	method *types.Func,
 	selection *types.Selection,
+	dispatch types.Type,
 	signature *types.Signature,
 	discarded bool,
 	_ bool,
 ) (api.ExpressionEmission, error) {
 	providerInterface, providerOwned, err :=
-		context.Names().ProviderInterface(selection.Recv())
+		context.Names().ProviderInterface(dispatch)
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
 	nativeProvider := providerOwned && providerInterface.Mode() ==
 		gostdlib.ProviderInterfaceModeSealedNative
-	receiver, err := children.Expression(
-		context.
-			WithRole(api.RoleReceiverValue).
-			WithExpectedType(selection.Recv()),
-		selector.X,
-	)
+	receiver, _, err := selectionvalue.DirectMethodReceiver(context, children, selector, selection)
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
@@ -72,7 +69,7 @@ func emitInterfaceMethod(
 		context,
 		children,
 		selector.X,
-		selection.Recv(),
+		dispatch,
 		receiver,
 		method,
 		arguments,

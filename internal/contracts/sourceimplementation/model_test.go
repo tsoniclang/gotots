@@ -18,7 +18,7 @@ import (
 
 func TestVerifySelectsCanonicalPackageAndOfficialSourceFile(t *testing.T) {
 	root := t.TempDir()
-	writeFixture(t, filepath.Join(root, "go.mod"), "module example.test/app\n\ngo 1.26.4\n")
+	writeFixture(t, filepath.Join(root, "go.mod"), "module example.test/app\n\ngo 1.28\n")
 	writeFixture(t, filepath.Join(root, "fast", "fast.go"), `package fast
 
 type Digest struct { Hi uint64; Lo uint64 }

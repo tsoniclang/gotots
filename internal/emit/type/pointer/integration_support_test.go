@@ -138,7 +138,7 @@ func compileTemporaryFunctionSource(t *testing.T, source string) error {
 	writeFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/pointerboundary\n\ngo 1.26.4\n",
+		"module example.com/pointerboundary\n\ngo 1.28\n",
 	)
 	writeFile(t, filepath.Join(directory, "source.go"), source)
 	loaded, err := load.One(context.Background(), load.Request{

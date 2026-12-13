@@ -99,42 +99,6 @@ func (c Context) WithGenericCallableResolver(
 	return c
 }
 
-func (c Context) ProjectGenericOperation(
-	source ast.Node,
-	origin *GenericOperationContract,
-	signature *types.Signature,
-) (GenericOperationReference, error) {
-	owner, ownerOK := c.genericSourceOwner()
-	if !ownerOK ||
-		!c.genericConsumer.Valid() ||
-		c.genericResolver == nil ||
-		source == nil ||
-		!origin.Valid() ||
-		!validGenericOperationSignature(signature) {
-		return GenericOperationReference{}, &ContextError{
-			Reason: "projected generic operation is unavailable",
-		}
-	}
-	contract, err := c.genericResolver.ResolveGenericOperation(
-		owner,
-		c.genericConsumer,
-		origin.Selection(),
-		signature,
-	)
-	if err != nil {
-		return GenericOperationReference{}, err
-	}
-	request, err := NewGenericOperationRequest(owner, contract)
-	if err != nil {
-		return GenericOperationReference{}, err
-	}
-	return NewGenericOperationReference(
-		contract,
-		contract.TargetName(),
-		request,
-	)
-}
-
 func (c Context) WithGenericParameters(
 	owner types.Object,
 	names map[*types.TypeParam]string,
@@ -214,30 +178,6 @@ func (c Context) WithGenericNamedStructOperation(
 }
 
 func (c Context) GenericOperation(
-	source ast.Node,
-	operation GenericOperation,
-	signature *types.Signature,
-) (GenericOperationReference, error) {
-	selection, err := SelectGenericOperation(operation)
-	if err != nil {
-		return GenericOperationReference{}, err
-	}
-	return c.genericOperation(source, selection, signature)
-}
-
-func (c Context) GenericConstraintMethod(
-	source ast.Node,
-	method *types.Func,
-	signature *types.Signature,
-) (GenericOperationReference, error) {
-	selection, err := SelectGenericConstraintMethod(method)
-	if err != nil {
-		return GenericOperationReference{}, err
-	}
-	return c.genericOperation(source, selection, signature)
-}
-
-func (c Context) genericOperation(
 	source ast.Node,
 	selection GenericOperationSelection,
 	signature *types.Signature,

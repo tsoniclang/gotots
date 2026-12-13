@@ -34,7 +34,7 @@ func sourceImplementationTestTool(t *testing.T, repository string) tsgo.Tool {
 
 func TestSourceImplementationAtomicallyReplacesGeneratedPackage(t *testing.T) {
 	root := t.TempDir()
-	writeSourceImplementationFixture(t, filepath.Join(root, "go.mod"), "module example.test/app\n\ngo 1.26.4\n")
+	writeSourceImplementationFixture(t, filepath.Join(root, "go.mod"), "module example.test/app\n\ngo 1.28\n")
 	writeSourceImplementationFixture(t, filepath.Join(root, "fast", "fast.go"), `package fast
 func Sum(value string) int { return helper(value) * 100 }
 func Read(value *int) int { return *value }
@@ -61,6 +61,9 @@ func identity[T any](value T) T { return value }
 func GenericValue() int { return identity(42) }
 func AZero() fast.Pair { return fast.Pair{} }
 func ZValues() []fast.Pair { return fast.PairValues() }
+type batch struct { Item fast.Pair }
+func EmptyBatch() *batch { return &batch{} }
+func BatchRows() []batch { return []batch{{}} }
 `)
 	implementationRoot := filepath.Join(root, "implementation")
 	writeSourceImplementationPointerContract(t, implementationRoot)

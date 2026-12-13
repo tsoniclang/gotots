@@ -6,6 +6,11 @@ module `@gotots/abi/layout.js`. GoToTS selects the token from its explicit Go
 build profile. Shared source-core validates the provider identity and writes
 the resulting neutral layout facts. Targets do not interpret Go metadata.
 
+During development the adapter consumes the selected source-core and
+target API packages and the same source-built checker as the transformer.
+The checker and its AST encoder come from `tsts-legacy/packages/tsts`;
+a separately built checker would break object identity at this boundary.
+
 Install this package locally; no publication is required. The TypeScript
 capability entry is `@gotots/abi/typescript` and its capability identity is
 `gotots.source-abi`. Select it through the host's existing capability selection.

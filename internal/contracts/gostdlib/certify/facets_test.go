@@ -380,8 +380,6 @@ func TestGenericCallableKernelRejectsProviderArityDrift(t *testing.T) {
 		TSGoTool:            selectedTSGo,
 		BuildProfile:        environmentcontract.DefaultBuildProfile(),
 		Backend:             "node",
-		MinimumGoVersion:    "go1.26.4",
-		MaximumGoVersion:    "go1.26.4",
 	})
 	if err == nil || !strings.Contains(err.Error(), "projection has 2") {
 		t.Fatalf("wrong generic callable kernel error = %v", err)
@@ -429,8 +427,6 @@ func TestGenericOperationRejectsCallableParameterArityDrift(t *testing.T) {
 		TSGoTool:            selectedTSGo,
 		BuildProfile:        environmentcontract.DefaultBuildProfile(),
 		Backend:             "node",
-		MinimumGoVersion:    "go1.26.4",
-		MaximumGoVersion:    "go1.26.4",
 	})
 	if err == nil || !strings.Contains(
 		err.Error(),
@@ -477,8 +473,6 @@ func TestRepresentationCertificationRejectsNonInterfaceSource(t *testing.T) {
 		TSGoTool:            selectedTSGo,
 		BuildProfile:        environmentcontract.DefaultBuildProfile(),
 		Backend:             "node",
-		MinimumGoVersion:    "go1.26.4",
-		MaximumGoVersion:    "go1.26.4",
 	})
 	if err == nil || !strings.Contains(err.Error(), "not an interface") {
 		t.Fatalf("wrong representation interface error = %v", err)
@@ -547,8 +541,6 @@ func TestStatefulNamedStructProfileRejectsAbsentCapabilityMember(t *testing.T) {
 		TSGoTool:            selectedTSGo,
 		BuildProfile:        environmentcontract.DefaultBuildProfile(),
 		Backend:             "node",
-		MinimumGoVersion:    "go1.26.4",
-		MaximumGoVersion:    "go1.26.4",
 	})
 	if err == nil ||
 		!strings.Contains(err.Error(), "DirectPathError.$zero") ||

@@ -21,7 +21,8 @@ func TestABIAdapterPackageMetadataIsolation(t *testing.T) {
 			}
 			mutations := []string{
 				strings.ReplaceAll(string(source), shared+"tsts", shared+"typescript-runtime"),
-				strings.ReplaceAll(string(source), "file:../../tsonic/packages/tsts", "file:../../foreign/checker"),
+				strings.ReplaceAll(string(source), "file:../../tsts-legacy/packages/tsts", "file:../../foreign/checker"),
+				strings.ReplaceAll(string(source), "file:../../tsts-legacy/packages/tsts", "file:../../tsonic/packages/tsts"),
 			}
 			var document map[string]json.RawMessage
 			if err := json.Unmarshal(source, &document); err != nil {

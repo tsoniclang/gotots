@@ -90,7 +90,8 @@ Every checkpoint runs, in dependency order:
 4. focused tests for changed owners;
 5. `go build ./...`;
 6. `go vet ./...`;
-7. `go test -count=1 ./...`;
+7. `go test -count=1 -timeout=120m ./...`; allow the outer guard enough
+   time for all packages, not just one package;
 8. race tests for materially concurrent compiler/runtime owners;
 9. representative TS-Go encode/print and strict canonical-source checks;
 10. TSTS fact totality and exact AST-node ownership;
@@ -187,9 +188,21 @@ The pinned TS-Go schema is copied under `schema/tsgo/`. Generation derives:
 - encoder validation.
 
 Tests exact-join generated bindings to the pinned schema and send actual
-protocol values through pinned `tsgo --api printNode`. Required-field
+protocol values through pinned `tsc --api printNode`. The independent
+oracle reads the same clean Microsoft repository revision as the tool
+pin, not the checked-in schema copies. Compare source and detached node
+encodings, absent and present-empty lists, Unicode, and a default clause
+containing statements without an expression slot. A JSDoc name-first
+flag affects common data, not child order. Required-field
 deletion, kind renumbering, field reordering, local object-shape substitution,
 or text-emitter fallback must fail.
+
+For a handwritten narrowing referenced from the schema, use the pinned
+declaration as well as the underlying node. For example, the receiver of
+a JSX tag property access can be an identifier, `this` or another such
+access, not a general expression. The factory restricts that child statically;
+the result retains the ordinary property access interface, layout and
+encoding. A general property access cannot satisfy the JSX tag slot.
 
 Broad walls reject:
 
@@ -692,7 +705,9 @@ ESM for:
   instantiated generic child whose pointer implements an asserted interface
   must carry that exact method contract and dispatch against the original
   location;
-- reflective map/slice/pointer construction and iterator behavior;
+- reflective map/slice/pointer construction and iterator behavior, including
+  fresh struct and fixed-array storage, element addressability and a detached
+  array copy after interface conversion;
 - pointer and aggregate slice index/append/make/grow behavior, including
   capacity reuse versus reallocation, fresh aggregate zeros, value-copy
   isolation, pointer nilness, and no writes when grow reuses capacity;
@@ -1461,7 +1476,11 @@ The generated wrapper and authored export are inspected in one strict staged
 project and must have the same checked callable shape. The final artifact must
 contain one static import and direct call, preserve every generated caller and
 declaration signature, contain the authored module exactly once, and contain no
-node from the translated source body. Required source-snapshot mutations change
+node from the translated source body. An ordinary method replacement must
+retain a claimed private helper and omit an unclaimed call from the same
+body. Reject an obsolete contract, missing or unordered dependency list,
+duplicate, self-reference, absent identity, or function not requested by that
+body. Required source-snapshot mutations change
 a referenced constant or helper while leaving the selected body unchanged,
 change selected dependency source, change an effective per-file Go version,
 and change selected non-Go or embedded bytes. Each must invalidate the

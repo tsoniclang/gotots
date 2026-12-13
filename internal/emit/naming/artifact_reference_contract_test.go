@@ -384,6 +384,8 @@ var Generic Box[func(chan int32) int32]
 var Other func(chan int64) int32
 
 func Parameter(value func(chan int32) int32) {}
+func (Box[Outer]) Apply[Inner any](left func(Outer), right func(Inner)) {}
+func Unrelated[Outer any](value func(Outer)) {}
 `, parser.SkipObjectResolution)
 	if err != nil {
 		t.Fatal(err)
@@ -471,6 +473,24 @@ func Parameter(value func(chan int32) int32) {}
 			api.GeneratedArtifactCallableABI,
 		)) != 2 {
 		t.Fatal("non-identical callable signatures shared one ABI")
+	}
+
+	method := sourcePackage.Scope().Lookup("Box").Type().(*types.Named).Method(0)
+	parameters := method.Signature().Params()
+	left, err := names.SourceCallableABI(method, callableSignature(t, parameters.At(0).Type()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	right, err := names.SourceCallableABI(method, callableSignature(t, parameters.At(1).Type()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if left.Artifact() == right.Artifact() || left.Artifact().TargetName() == right.Artifact().TargetName() {
+		t.Fatal("receiver and method parameters collapsed into one callable ABI")
+	}
+	foreign := sourcePackage.Scope().Lookup("Unrelated").(*types.Func).Signature().Params().At(0)
+	if _, err := names.SourceCallableABI(method, callableSignature(t, foreign.Type())); err == nil {
+		t.Fatal("a foreign type parameter acquired the receiver's position")
 	}
 }
 

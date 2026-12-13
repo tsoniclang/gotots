@@ -6,6 +6,7 @@ import { fromHostString } from "../src/internal/portable/utf8/codec.js";
 import {
   Parse,
   PathEscape,
+  PathUnescape,
   QueryEscape,
   URL,
 } from "../src/net/url.js";
@@ -29,6 +30,22 @@ test("net/url Parse preserves decoded and encoded fields", () => {
   assert.equal((parsed.Fragment)?.text(), "x/y");
   assert.equal((parsed.RawFragment)?.text(), "x%2fy");
   assert.notEqual(parsed.User, undefined);
+  assert.equal(URL.String(parsed).text(), "https://user:pass@example.com/a%2fb?q=1#x%2fy");
+  parsed.Path = GoString.fromText("two spaces +");
+  assert.equal(URL.String(parsed).text(), "https://user:pass@example.com/two%20spaces%20+?q=1#x%2fy");
+});
+
+test("opaque file paths retain literal plus and reject malformed escapes", () => {
+  const [file] = Parse(GoString.fromText("file:foo%20bar+baz"));
+  assert.ok(file);
+  const [decoded, failure] = PathUnescape(file.Opaque);
+  assert.equal(failure, undefined);
+  file.Path = GoString.fromText("/" + decoded.text());
+  file.Opaque = GoString.empty;
+  assert.equal(URL.String(file).text(), "file:///foo%20bar+baz");
+  const [empty, invalid] = PathUnescape(GoString.fromText("before%z0"));
+  assert.equal(empty.text(), "");
+  assert.equal(invalid?.Error().text(), 'invalid URL escape "%z0"');
 });
 
 test("net/url Parse preserves opaque and force-query forms", () => {

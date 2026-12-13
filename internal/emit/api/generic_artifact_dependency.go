@@ -21,6 +21,7 @@ const (
 	GenericOperationConsumerNamedStructStorage
 	GenericOperationConsumerNamedStructAssign
 	GenericOperationConsumerNamedStructStorageZero
+	GenericOperationConsumerNamedStructEnclosing
 )
 
 func GenericFunctionOperationConsumer() GenericOperationConsumer {
@@ -48,6 +49,8 @@ func GenericNamedStructOperationConsumer(
 		consumer = GenericOperationConsumerNamedStructAssign
 	case NamedStructOperationStorageZero:
 		consumer = GenericOperationConsumerNamedStructStorageZero
+	case NamedStructOperationEnclosing:
+		consumer = GenericOperationConsumerNamedStructEnclosing
 	default:
 		return GenericOperationConsumerInvalid, &InvariantError{
 			Role:   RoleFileDeclaration,
@@ -59,7 +62,7 @@ func GenericNamedStructOperationConsumer(
 
 func (c GenericOperationConsumer) Valid() bool {
 	return c >= GenericOperationConsumerFunction &&
-		c <= GenericOperationConsumerNamedStructStorageZero
+		c <= GenericOperationConsumerNamedStructEnclosing
 }
 
 func (c GenericOperationConsumer) NamedStructOperation() (
@@ -83,6 +86,8 @@ func (c GenericOperationConsumer) NamedStructOperation() (
 		return NamedStructOperationAssign, true
 	case GenericOperationConsumerNamedStructStorageZero:
 		return NamedStructOperationStorageZero, true
+	case GenericOperationConsumerNamedStructEnclosing:
+		return NamedStructOperationEnclosing, true
 	default:
 		return NamedStructOperationInvalid, false
 	}

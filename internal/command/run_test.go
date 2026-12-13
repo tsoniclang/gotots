@@ -42,7 +42,7 @@ func TestRunPrintsResolvedConfigWithoutBuilding(t *testing.T) {
 
 func TestRunBuildsSimpleProgramThroughPinnedTSGo(t *testing.T) {
 	root := t.TempDir()
-	writeCommandFixture(t, filepath.Join(root, "go.mod"), "module example.test/app\n\ngo 1.26.4\n")
+	writeCommandFixture(t, filepath.Join(root, "go.mod"), "module example.test/app\n\ngo 1.28\n")
 	writeCommandFixture(t, filepath.Join(root, "main.go"), "package main\nfunc main() {}\n")
 	writeCommandFixture(t, filepath.Join(root, "gotots.json"), `{
 	  "schemaVersion": 4,
@@ -102,7 +102,7 @@ func TestRunBuildsSimpleProgramThroughPinnedTSGo(t *testing.T) {
 
 func TestRunEmitsCanonicalMarkersWithoutFabricatingCorePackage(t *testing.T) {
 	root := t.TempDir()
-	writeCommandFixture(t, filepath.Join(root, "go.mod"), "module example.test/markers\n\ngo 1.26.4\n")
+	writeCommandFixture(t, filepath.Join(root, "go.mod"), "module example.test/markers\n\ngo 1.28\n")
 	writeCommandFixture(t, filepath.Join(root, "source.go"), `package markers
 
 func Increment(value int32) int32 {

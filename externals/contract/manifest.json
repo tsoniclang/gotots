@@ -3,7 +3,7 @@
   "packageName": "@gotots/externals",
   "packageVersion": "0.0.0",
   "backend": "node",
-  "goVersion": "go1.26.4",
+  "goVersion": "go1.28-devel_8b66a5f5 Fri Dec 11 16:23:03 2026 -0800",
   "goos": "linux",
   "goarch": "amd64",
   "cgoEnabled": false,
@@ -11,8 +11,8 @@
     "noasm"
   ],
   "providerIntegerRepresentation": "bigint",
-  "standardLibraryDigest": "c4ed14d4e18f092d7b070daf022718f301f712b2ae5c6441c59b5f7f93b088df",
-  "providerDigest": "9a8511faed04a2a82ff1173a3a3bd99a5fbdc5c8c8bed8ce8a9c07ab2614c3a0",
+  "standardLibraryDigest": "01e97e3d49a07d8004acea74feff7c87423399ae36b6cb15439be3a36f078542",
+  "providerDigest": "0708391e521e14cb7155112569c159e9dfcb36c642f6647f8f8e782ef606e849",
   "bindings": [
     {
       "sourceIdentity": "github.com/zeebo/xxh3|kind=4|receiver=|name=accumAVX2",
@@ -84,7 +84,7 @@
       "sourceIdentity": "golang.org/x/sys/unix|kind=4|receiver=|name=RawSyscall",
       "sourceSignature": "func(trap uintptr, a1 uintptr, a2 uintptr, a3 uintptr) (r1 uintptr, r2 uintptr, err syscall.Errno)|params=trap,a1,a2,a3|results=r1,r2,err",
       "sourceModulePath": "golang.org/x/sys",
-      "sourceModuleVersion": "v0.46.0",
+      "sourceModuleVersion": "v0.50.0",
       "sourceLocation": "syscall_unix_gc.go:13:1",
       "targetKind": "module",
       "moduleSpecifier": "@gotots/externals/golang.org/x/sys/unix.js",
@@ -96,7 +96,7 @@
       "sourceIdentity": "golang.org/x/sys/unix|kind=4|receiver=|name=Syscall",
       "sourceSignature": "func(trap uintptr, a1 uintptr, a2 uintptr, a3 uintptr) (r1 uintptr, r2 uintptr, err syscall.Errno)|params=trap,a1,a2,a3|results=r1,r2,err",
       "sourceModulePath": "golang.org/x/sys",
-      "sourceModuleVersion": "v0.46.0",
+      "sourceModuleVersion": "v0.50.0",
       "sourceLocation": "syscall_unix_gc.go:11:1",
       "targetKind": "module",
       "moduleSpecifier": "@gotots/externals/golang.org/x/sys/unix.js",
@@ -108,7 +108,7 @@
       "sourceIdentity": "golang.org/x/sys/unix|kind=4|receiver=|name=Syscall6",
       "sourceSignature": "func(trap uintptr, a1 uintptr, a2 uintptr, a3 uintptr, a4 uintptr, a5 uintptr, a6 uintptr) (r1 uintptr, r2 uintptr, err syscall.Errno)|params=trap,a1,a2,a3,a4,a5,a6|results=r1,r2,err",
       "sourceModulePath": "golang.org/x/sys",
-      "sourceModuleVersion": "v0.46.0",
+      "sourceModuleVersion": "v0.50.0",
       "sourceLocation": "syscall_unix_gc.go:12:1",
       "targetKind": "module",
       "moduleSpecifier": "@gotots/externals/golang.org/x/sys/unix.js",
@@ -117,5 +117,5 @@
       "targetFingerprint": "dfec101630ff03e42ce6deb72c0d47799ac2632e41e233881997134d617d1204"
     }
   ],
-  "manifestDigest": "b60d15c01dc5a9c5f2ee362357e10217630131a14102eaca569de2265947d25b"
+  "manifestDigest": "afc9e3bb58410404b36f0c6de2e32b31414d477853e4da387a524e3186377f95"
 }

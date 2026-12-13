@@ -123,7 +123,7 @@ func TestLoadRetainsExactEnvironmentContractPackages(t *testing.T) {
 	project := t.TempDir()
 	if err := os.WriteFile(
 		filepath.Join(project, "go.mod"),
-		[]byte("module example.com/environmentfixture\n\ngo 1.26.4\n"),
+		[]byte("module example.com/environmentfixture\n\ngo 1.28\n"),
 		0o644,
 	); err != nil {
 		t.Fatal(err)
@@ -170,6 +170,35 @@ func Use(value context.Context) error { return value.Err() }
 	if contract.Types().Scope().Lookup("Context") == nil {
 		t.Fatal("context contract lost exact go/types declarations")
 	}
+	if program.PackageByPath("internal/strconv") != nil {
+		t.Fatal("private dependency of an environment contract entered the source graph")
+	}
+	if err := os.WriteFile(filepath.Join(project, "number.go"), []byte(`package environmentfixture
+
+import "strconv"
+
+func Number(value string) (int, error) { return strconv.Atoi(value) }
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	withNumber, err := Load(context.Background(), Request{Directory: project, Pattern: "."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	numbers := withNumber.PackageByPath("strconv")
+	if numbers == nil || numbers.Kind() != PackageSource || numbers.ToolchainKey() == "" {
+		t.Fatal("explicit strconv did not load as selected toolchain source")
+	}
+	for _, dependency := range numbers.Types().Imports() {
+		switch dependency.Path() {
+		case "internal/strconv", "internal/stringslite":
+			nested := withNumber.PackageForTypes(dependency)
+			if nested == nil || nested.ToolchainKey() != numbers.ToolchainKey() ||
+				len(nested.Files()) == 0 || withNumber.EnvironmentForTypes(dependency) != nil {
+				t.Fatalf("%s did not retain exclusive source ownership", dependency.Path())
+			}
+		}
+	}
 }
 
 func TestLoadCanSelectExactExternalModuleContracts(t *testing.T) {
@@ -181,7 +210,7 @@ func TestLoadCanSelectExactExternalModuleContracts(t *testing.T) {
 	for path, content := range map[string]string{
 		"go.mod": `module example.com/application
 
-go 1.26.4
+go 1.28
 
 require example.com/dependency v1.2.3
 
@@ -195,7 +224,7 @@ func Use() dependency.Value { return dependency.New() }
 `,
 		"dependency/go.mod": `module example.com/dependency
 
-go 1.26.4
+go 1.28
 `,
 		"dependency/dependency.go": `package dependency
 

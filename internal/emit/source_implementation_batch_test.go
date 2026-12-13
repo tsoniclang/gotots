@@ -14,7 +14,7 @@ import (
 
 func TestSourceImplementationBundlesInstallAsOneTransaction(t *testing.T) {
 	root := t.TempDir()
-	writeSourceImplementationFixture(t, filepath.Join(root, "go.mod"), "module example.test/app\n\ngo 1.26.4\n")
+	writeSourceImplementationFixture(t, filepath.Join(root, "go.mod"), "module example.test/app\n\ngo 1.28\n")
 	writeSourceImplementationFixture(t, filepath.Join(root, "alpha", "alpha.go"), `package alpha
 func Add(left, right int) int { return left + right }
 `)

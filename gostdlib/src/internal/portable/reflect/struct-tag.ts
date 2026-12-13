@@ -1,6 +1,6 @@
 import { GoString } from "@gotots/runtime/string-value.js";
 import type { gostring } from "../../scalars.js";
-import { Unquote } from "../strconv/quote.js";
+import { decodeTagValue } from "./tag-value.js";
 
 export function lookupStructTag(tagValue: gostring, key: gostring): [gostring, boolean] {
   const text = tagValue.text();
@@ -24,8 +24,8 @@ export function lookupStructTag(tagValue: gostring, key: gostring): [gostring, b
     if (offset >= text.length) break;
     offset++;
     if (name === selectedKey) {
-      const [value, failure] = Unquote(tagValue.slice(quoteStart, offset));
-      return failure === undefined ? [value, true] : [GoString.empty, false];
+      const value = decodeTagValue(tagValue.slice(quoteStart, offset));
+      return value !== undefined ? [value, true] : [GoString.empty, false];
     }
   }
   return [GoString.empty, false];

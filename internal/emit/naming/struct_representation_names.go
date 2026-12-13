@@ -177,6 +177,13 @@ func (n *File) NamedStructOperation(
 	if err != nil {
 		return api.NameReference{}, err
 	}
+	if operation == api.NamedStructOperationEnclosing {
+		storage, err := n.namedStructOperationRequest(typeName, api.NamedStructOperationStorage)
+		if err != nil {
+			return api.NameReference{}, err
+		}
+		return n.staticStructMember(typeName, request, storage)
+	}
 	capability, err := providerNamedStructCapability(operation)
 	if err != nil {
 		return api.NameReference{}, err
@@ -215,6 +222,10 @@ func (n *File) NamedStructOperation(
 			)...,
 		)
 	}
+	return n.staticStructMember(typeName, request)
+}
+
+func (n *File) staticStructMember(typeName *types.TypeName, requirements ...api.RootRequest) (api.NameReference, error) {
 	reference, err := n.reference(
 		typeName,
 		api.ImportPhaseValue,
@@ -223,7 +234,7 @@ func (n *File) NamedStructOperation(
 	if err != nil {
 		return api.NameReference{}, err
 	}
-	requests := append(reference.Requests(), request)
+	requests := append(reference.Requests(), requirements...)
 	return reference.WithRequests(requests...)
 }
 

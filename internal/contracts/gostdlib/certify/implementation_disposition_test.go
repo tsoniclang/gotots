@@ -52,8 +52,6 @@ func TestCertificationDerivesImplementationDispositions(t *testing.T) {
 		TSGoTool:         selectedTSGo,
 		BuildProfile:     buildProfile,
 		Backend:          "node",
-		MinimumGoVersion: "go1.26.4",
-		MaximumGoVersion: "go1.26.4",
 	})
 	if err != nil {
 		t.Fatal(err)

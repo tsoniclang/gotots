@@ -220,7 +220,7 @@ func executeAggregateSliceGo(t *testing.T, directory string) string {
 	runnerDirectory := filepath.Join(directory, "go-runner-aggregate-slice")
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), `module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/aggregateslice v0.0.0
 

@@ -37,6 +37,7 @@ func Resolve(
 	source ast.Node,
 	method *types.Func,
 	signature *types.Signature,
+	methodArguments api.TypeArgumentList,
 ) (Selection, error) {
 	if method == nil ||
 		signature == nil ||
@@ -55,13 +56,10 @@ func Resolve(
 			"selected-method owner has no receiver signature",
 		)
 	}
-	selected := signature
-	if selected.Recv() == nil {
-		return Selection{}, invariant(
-			context,
-			"selected-method contextual signature is invalid",
-		)
+	if methodArguments.Len() != declaration.TypeParams().Len() {
+		return Selection{}, invariant(context, "method parameter arity is inconsistent")
 	}
+	selected := signature
 	concrete, err := genericinstance.ConcreteCallableSignature(selected)
 	if err != nil {
 		return Selection{}, err
@@ -70,7 +68,7 @@ func Resolve(
 	if err != nil {
 		return Selection{}, err
 	}
-	if declaration.RecvTypeParams().Len() == 0 {
+	if declaration.RecvTypeParams().Len() == 0 && methodArguments.Len() == 0 {
 		facet, facetErr := api.NewSourceCallableFacet(owner)
 		if facetErr != nil {
 			return Selection{}, facetErr
@@ -87,12 +85,9 @@ func Resolve(
 	if err != nil {
 		return Selection{}, err
 	}
-	arguments := genericinstance.ReceiverTypeArguments(
-		selected.Recv().Type(),
-	)
-	if !resolved ||
-		arguments == nil ||
-		arguments.Len() != len(operationSet.Parameters()) {
+	receiverArguments := genericinstance.ReceiverTypeArguments(selected.Recv().Type())
+	if !resolved || receiverArguments.Len() != declaration.RecvTypeParams().Len() ||
+		receiverArguments.Len()+methodArguments.Len() != len(operationSet.Parameters()) {
 		return Selection{}, invariant(
 			context,
 			"generic selected-method representation is unresolved",
@@ -102,7 +97,17 @@ func Resolve(
 	if err != nil {
 		return Selection{}, err
 	}
-	typeArgumentList := api.TypeArgumentsFromGo(arguments)
+	typeArgumentList := methodArguments
+	if receiverArguments.Len() != 0 {
+		values := make([]types.Type, 0, receiverArguments.Len()+methodArguments.Len())
+		for index := range receiverArguments.Len() {
+			values = append(values, receiverArguments.At(index))
+		}
+		typeArgumentList, err = api.NewTypeArgumentList(append(values, methodArguments.Values()...))
+		if err != nil {
+			return Selection{}, err
+		}
+	}
 	requiresConcretization, err :=
 		context.GenericCallableRequiresConcretization(owner)
 	if err != nil {
@@ -134,7 +139,7 @@ func Resolve(
 			context,
 			children,
 			source,
-			method,
+			owner,
 			typeArgumentList,
 		)
 	if err != nil {
@@ -155,9 +160,6 @@ func Resolve(
 		if err != nil {
 			return Selection{}, err
 		}
-	}
-	if api.ValueReceiverTypeName(owner) != nil {
-		typeArguments = nil
 	}
 	return resolveStatefulBoundary(context, Selection{
 		owner:         owner,

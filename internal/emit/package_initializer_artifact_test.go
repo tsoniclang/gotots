@@ -22,7 +22,7 @@ func TestPackageInitializerUsesDeclarationRequirementFixedPoint(
 	directory := t.TempDir()
 	if err := os.WriteFile(
 		filepath.Join(directory, "go.mod"),
-		[]byte("module example.com/initializer\n\ngo 1.26.4\n"),
+		[]byte("module example.com/initializer\n\ngo 1.28\n"),
 		0o600,
 	); err != nil {
 		t.Fatal(err)
@@ -186,7 +186,7 @@ func TestPackageInitializerLocalIdentityUsesExactInitializer(
 	directory := t.TempDir()
 	if err := os.WriteFile(
 		filepath.Join(directory, "go.mod"),
-		[]byte("module example.com/files\n\ngo 1.26.4\n"),
+		[]byte("module example.com/files\n\ngo 1.28\n"),
 		0o600,
 	); err != nil {
 		t.Fatal(err)
@@ -277,7 +277,7 @@ func TestFunctionValuedPackageStorageReconstructsFromCallableABI(
 	directory := t.TempDir()
 	if err := os.WriteFile(
 		filepath.Join(directory, "go.mod"),
-		[]byte("module example.com/packagecallable\n\ngo 1.26.4\n"),
+		[]byte("module example.com/packagecallable\n\ngo 1.28\n"),
 		0o600,
 	); err != nil {
 		t.Fatal(err)
@@ -383,7 +383,7 @@ func TestPackageAssemblyTracksCommittedExportSurface(t *testing.T) {
 	directory := t.TempDir()
 	if err := os.WriteFile(
 		filepath.Join(directory, "go.mod"),
-		[]byte("module example.com/exportfacet\n\ngo 1.26.4\n"),
+		[]byte("module example.com/exportfacet\n\ngo 1.28\n"),
 		0o600,
 	); err != nil {
 		t.Fatal(err)

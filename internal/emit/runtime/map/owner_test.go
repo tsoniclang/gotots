@@ -35,9 +35,12 @@ func TestBuildCreatesOneTypedGenericMapClass(t *testing.T) {
 		t.Fatalf("map heritage = %#v, want nominal GoMapValue base", heritage)
 	}
 	bases := heritage[0].Types()
-	if len(bases) != 1 ||
-		bases[0].Expression().(tsgo.Identifier).Text() != "GoMapValue" ||
-		len(bases[0].TypeArguments()) != 2 {
+	if len(bases) != 1 {
+		t.Fatalf("map base count = %d, want one", len(bases))
+	}
+	base, ok := bases[0].(tsgo.ExpressionWithTypeArguments)
+	if !ok || base.Expression().(tsgo.Identifier).Text() != "GoMapValue" ||
+		len(base.TypeArguments()) != 2 {
 		t.Fatalf("map base = %#v, want GoMapValue<K,V>", bases)
 	}
 	constructor := class.Members()[0].(tsgo.ConstructorDeclaration)

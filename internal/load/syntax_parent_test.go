@@ -14,7 +14,7 @@ func TestSelectedSyntaxHasExactParentRelations(t *testing.T) {
 	project := t.TempDir()
 	writeSyntaxParentFile(t, filepath.Join(project, "go.mod"), `module example.com/parents
 
-go 1.26.4
+go 1.28
 `)
 	writeSyntaxParentFile(t, filepath.Join(project, "source.go"), `package parents
 

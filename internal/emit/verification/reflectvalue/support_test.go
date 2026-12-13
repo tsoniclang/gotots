@@ -96,8 +96,6 @@ func linkedProviderCertificate(t *testing.T) *certify.Certificate {
 		TSGoTool:         selectedTSGo,
 		BuildProfile:     linkedProviderBuildProfile(t),
 		Backend:          "node",
-		MinimumGoVersion: "go1.26.4",
-		MaximumGoVersion: "go1.26.4",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -388,7 +386,7 @@ func tryCompileReflectFixture(
 	profiles ...emit.IntegerRepresentation,
 ) (emit.ProgramEmission, error) {
 	test.Helper()
-	writeProgramFile(test, filepath.Join(project, "go.mod"), "module example.com/reflectvalue\n\ngo 1.26.4\n")
+	writeProgramFile(test, filepath.Join(project, "go.mod"), "module example.com/reflectvalue\n\ngo 1.28\n")
 	writeProgramFile(test, filepath.Join(project, "source.go"), source)
 	program, err := load.Load(context.Background(), load.Request{
 		Directory:    project,

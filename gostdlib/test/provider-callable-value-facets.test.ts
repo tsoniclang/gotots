@@ -2,10 +2,6 @@ import { GoString } from "@gotots/runtime/string-value.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { int64 } from "../src/internal/scalars.js";
-import {
-  hostInteger,
-  integerFromHost,
-} from "../src/internal/host-integer.js";
 
 import type { CancelCauseFunc } from "../src/context.js";
 import type { WalkDirFunc } from "../src/io/fs.js";
@@ -14,11 +10,6 @@ import {
   IoFsFileInfoToDirEntryDirect,
   type ProviderFileInfo,
 } from "../src/internal/facets/provider-io-fs-direct.js";
-import {
-  SortDirect,
-  type SortInterfaceDirect,
-  SortSearchCanonical,
-} from "../src/internal/facets/provider-sort.js";
 import {
   StringsContainsFuncCanonical,
   StringsIndexFuncCanonical,
@@ -45,33 +36,6 @@ test("provider named callables keep source arity", () => {
   cancel(undefined);
   assert.equal(walk(GoString.fromText("."), undefined, undefined), undefined);
 });
-
-class Sortable extends ProviderInterfaceValue implements SortInterfaceDirect {
-  constructor(readonly values: number[]) {
-    super(Object.freeze({ comparable: true }));
-  }
-
-  Len(): int64 {
-    return integerFromHost(this.values.length);
-  }
-
-  Less(left: int64, right: int64): boolean {
-    return (this.values[hostInteger(left)] ?? 0)
-      < (this.values[hostInteger(right)] ?? 0);
-  }
-
-  Swap(left: int64, right: int64): void {
-    const leftIndex = hostInteger(left);
-    const rightIndex = hostInteger(right);
-    const saved = this.values[leftIndex];
-    const replacement = this.values[rightIndex];
-    if (saved === undefined || replacement === undefined) {
-      throw new Error("sort index is outside the test value");
-    }
-    this.values[leftIndex] = replacement;
-    this.values[rightIndex] = saved;
-  }
-}
 
 class FileInfoValue extends ProviderInterfaceValue implements ProviderFileInfo {
   constructor() {
@@ -104,14 +68,6 @@ class FileInfoValue extends ProviderInterfaceValue implements ProviderFileInfo {
 }
 
 test("provider callable profiles transport callbacks", () => {
-  assert.equal(
-    SortSearchCanonical(8n, (index): boolean => index >= 5n),
-    5n,
-  );
-  const sortable = new Sortable([3, 1, 2]);
-  SortDirect(sortable);
-  assert.deepEqual(sortable.values, [1, 2, 3]);
-
   const isLetterA = (rune: number): boolean => rune === 97;
   assert.equal(StringsContainsFuncCanonical(GoString.fromText("ba"), isLetterA), true);
   assert.equal(StringsIndexFuncCanonical(GoString.fromText("ba"), isLetterA), 1n);

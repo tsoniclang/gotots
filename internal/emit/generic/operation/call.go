@@ -2,6 +2,7 @@ package operation
 
 import (
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 
@@ -51,7 +52,24 @@ func Reference(
 	if err != nil {
 		return api.GenericOperationReference{}, err
 	}
-	return context.GenericOperation(source, selection.Operation(), signature)
+	return context.GenericOperation(source, selection, signature)
+}
+
+func Constant(context api.Context, source ast.Node, target types.Type, value constant.Value) (api.ExpressionEmission, error) {
+	selection, err := api.SelectGenericConstant(value)
+	if err != nil {
+		return api.ExpressionEmission{}, err
+	}
+	return call(context, source, selection, nil, []types.Type{target}, nil)
+}
+
+func Layout(context api.Context, source ast.Node, selection api.GenericOperationSelection, operand types.Type) (api.ExpressionEmission, error) {
+	witnessType := types.NewPointer(operand)
+	witness, err := context.Values().Zero(context, source, witnessType)
+	if err != nil {
+		return api.ExpressionEmission{}, err
+	}
+	return call(context, source, selection, []types.Type{witnessType}, []types.Type{types.Typ[types.Uintptr]}, []api.ExpressionEmission{witness})
 }
 
 func ConstraintMethod(
@@ -110,21 +128,7 @@ func call(
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	method, constraintMethod := selection.Method()
-	var reference api.GenericOperationReference
-	if constraintMethod {
-		reference, err = context.GenericConstraintMethod(
-			source,
-			method,
-			signature,
-		)
-	} else {
-		reference, err = context.GenericOperation(
-			source,
-			selection.Operation(),
-			signature,
-		)
-	}
+	reference, err := context.GenericOperation(source, selection, signature)
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}

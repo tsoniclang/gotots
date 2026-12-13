@@ -8,14 +8,9 @@ type SourceFileData struct {
 	Path                    Path
 	LanguageVariant         LanguageVariant
 	ScriptKind              ScriptKind
-	IsDeclarationFile       bool
 	ReferencedFiles         []FileReference
 	TypeReferenceDirectives []FileReference
 	LibReferenceDirectives  []FileReference
-	Imports                 []Node
-	ModuleAugmentations     []Node
-	AmbientModuleNames      []string
-	ExternalModuleIndicator Node
 }
 
 type HeritageClauseTokenKind SyntaxKind
@@ -42,8 +37,8 @@ const (
 type ModuleDeclarationKeywordKind SyntaxKind
 
 const (
-	ModuleDeclarationKeywordKindModuleKeyword    ModuleDeclarationKeywordKind = 144
-	ModuleDeclarationKeywordKindNamespaceKeyword ModuleDeclarationKeywordKind = 145
+	ModuleDeclarationKeywordKindModuleKeyword    ModuleDeclarationKeywordKind = 143
+	ModuleDeclarationKeywordKindNamespaceKeyword ModuleDeclarationKeywordKind = 144
 )
 
 type PostfixUnaryExpressionOperatorKind SyntaxKind
@@ -67,9 +62,9 @@ const (
 type TypeOperatorNodeOperatorKind SyntaxKind
 
 const (
-	TypeOperatorNodeOperatorKindKeyOfKeyword    TypeOperatorNodeOperatorKind = 143
-	TypeOperatorNodeOperatorKindReadonlyKeyword TypeOperatorNodeOperatorKind = 148
-	TypeOperatorNodeOperatorKindUniqueKeyword   TypeOperatorNodeOperatorKind = 158
+	TypeOperatorNodeOperatorKindKeyOfKeyword    TypeOperatorNodeOperatorKind = 142
+	TypeOperatorNodeOperatorKindReadonlyKeyword TypeOperatorNodeOperatorKind = 147
+	TypeOperatorNodeOperatorKindUniqueKeyword   TypeOperatorNodeOperatorKind = 157
 )
 
 type BodyBase interface {
@@ -77,13 +72,17 @@ type BodyBase interface {
 	isBodyBase()
 }
 
-type ClassElementBase interface {
+type CaseOrDefaultClauseBase interface {
 	Node
+	isCaseOrDefaultClauseBase()
+}
+
+type ClassElementBase interface {
+	DeclarationBase
 	isClassElementBase()
 }
 
 type ClassLikeBase interface {
-	DeclarationBase
 	ModifiersBase
 	isClassLikeBase()
 }
@@ -99,7 +98,7 @@ type ExpressionBase interface {
 }
 
 type FunctionLikeBase interface {
-	DeclarationBase
+	Node
 	isFunctionLikeBase()
 }
 
@@ -135,8 +134,8 @@ type LeftHandSideExpressionBase interface {
 }
 
 type LiteralExpressionBase interface {
-	LiteralLikeNodeBase
 	PrimaryExpressionBase
+	LiteralLikeNodeBase
 	isLiteralExpressionBase()
 }
 
@@ -156,7 +155,6 @@ type ModifiersBase interface {
 }
 
 type NamedMemberBase interface {
-	DeclarationBase
 	ModifiersBase
 	isNamedMemberBase()
 }
@@ -172,7 +170,7 @@ type NodeWithTypeArgumentsBase interface {
 }
 
 type ObjectLiteralElementBase interface {
-	Node
+	DeclarationBase
 	isObjectLiteralElementBase()
 }
 
@@ -192,7 +190,7 @@ type TemplateLiteralLikeNodeBase interface {
 }
 
 type TypeElementBase interface {
-	Node
+	DeclarationBase
 	isTypeElementBase()
 }
 
@@ -276,6 +274,11 @@ type CallOrNewExpression interface {
 	isCallOrNewExpression()
 }
 
+type CaseOrDefaultClause interface {
+	Node
+	isCaseOrDefaultClause()
+}
+
 type ClassElement interface {
 	ClassElementBase
 }
@@ -326,6 +329,11 @@ type FunctionBody interface {
 type FunctionLikeDeclaration interface {
 	Node
 	isFunctionLikeDeclaration()
+}
+
+type HeritageClauseElement interface {
+	Node
+	isHeritageClauseElement()
 }
 
 type ImportAttributeName interface {
@@ -567,6 +575,21 @@ type VariableOrPropertyDeclaration interface {
 	isVariableOrPropertyDeclaration()
 }
 
+type JSDocSignatureParameters interface {
+	Node
+	isJSDocSignatureParameters()
+}
+
+type JSDocTypedefTagTypeExpression interface {
+	Node
+	isJSDocTypedefTagTypeExpression()
+}
+
+type JsxTagNamePropertyAccessExpression interface {
+	Node
+	isJsxTagNamePropertyAccessExpression()
+}
+
 type MappedTypeNodeQuestionToken interface {
 	Node
 	isMappedTypeNodeQuestionToken()
@@ -608,6 +631,8 @@ type ExportSpecifierList []ExportSpecifier
 
 type ExpressionWithTypeArgumentsList []ExpressionWithTypeArguments
 
+type HeritageClauseElementList []HeritageClauseElement
+
 type HeritageClauseList []HeritageClause
 
 type ImportAttributeList []ImportAttribute
@@ -642,13 +667,6 @@ type BindingPattern interface {
 	NodeBase
 	isBindingPattern()
 	Elements() []BindingElement
-}
-
-type CaseOrDefaultClause interface {
-	NodeBase
-	isCaseOrDefaultClause()
-	Expression() Expression
-	Statements() []Statement
 }
 
 type ForInOrOfStatement interface {
@@ -1355,7 +1373,9 @@ type Identifier interface {
 	isJSDocFullName()
 	isJsxAttributeName()
 	isJsxTagNameExpression()
+	isJsxTagNamePropertyAccessExpression()
 	isMemberName()
+	isModuleBody()
 	isModuleExportName()
 	isModuleName()
 	isModuleReference()
@@ -1371,33 +1391,35 @@ type identifierNode struct {
 	text string
 }
 
-func (*identifierNode) isExpressionBase()             {}
-func (*identifierNode) isLeftHandSideExpressionBase() {}
-func (*identifierNode) isMemberExpressionBase()       {}
-func (*identifierNode) isNodeBase()                   {}
-func (*identifierNode) isPrimaryExpressionBase()      {}
-func (*identifierNode) isUnaryExpressionBase()        {}
-func (*identifierNode) isUpdateExpressionBase()       {}
-func (*identifierNode) isIdentifier()                 {}
-func (*identifierNode) isBindingName()                {}
-func (*identifierNode) isBlockOrExpression()          {}
-func (*identifierNode) isConciseBody()                {}
-func (*identifierNode) isDeclarationName()            {}
-func (*identifierNode) isEntityName()                 {}
-func (*identifierNode) isForInitializer()             {}
-func (*identifierNode) isImportAttributeName()        {}
-func (*identifierNode) isIncrementExpression()        {}
-func (*identifierNode) isJSDocFullName()              {}
-func (*identifierNode) isJsxAttributeName()           {}
-func (*identifierNode) isJsxTagNameExpression()       {}
-func (*identifierNode) isMemberName()                 {}
-func (*identifierNode) isModuleExportName()           {}
-func (*identifierNode) isModuleName()                 {}
-func (*identifierNode) isModuleReference()            {}
-func (*identifierNode) isNodeBody()                   {}
-func (*identifierNode) isPropertyName()               {}
-func (*identifierNode) isPropertyNameLiteral()        {}
-func (*identifierNode) isTypePredicateParameterName() {}
+func (*identifierNode) isExpressionBase()                     {}
+func (*identifierNode) isLeftHandSideExpressionBase()         {}
+func (*identifierNode) isMemberExpressionBase()               {}
+func (*identifierNode) isNodeBase()                           {}
+func (*identifierNode) isPrimaryExpressionBase()              {}
+func (*identifierNode) isUnaryExpressionBase()                {}
+func (*identifierNode) isUpdateExpressionBase()               {}
+func (*identifierNode) isIdentifier()                         {}
+func (*identifierNode) isBindingName()                        {}
+func (*identifierNode) isBlockOrExpression()                  {}
+func (*identifierNode) isConciseBody()                        {}
+func (*identifierNode) isDeclarationName()                    {}
+func (*identifierNode) isEntityName()                         {}
+func (*identifierNode) isForInitializer()                     {}
+func (*identifierNode) isImportAttributeName()                {}
+func (*identifierNode) isIncrementExpression()                {}
+func (*identifierNode) isJSDocFullName()                      {}
+func (*identifierNode) isJsxAttributeName()                   {}
+func (*identifierNode) isJsxTagNameExpression()               {}
+func (*identifierNode) isJsxTagNamePropertyAccessExpression() {}
+func (*identifierNode) isMemberName()                         {}
+func (*identifierNode) isModuleBody()                         {}
+func (*identifierNode) isModuleExportName()                   {}
+func (*identifierNode) isModuleName()                         {}
+func (*identifierNode) isModuleReference()                    {}
+func (*identifierNode) isNodeBody()                           {}
+func (*identifierNode) isPropertyName()                       {}
+func (*identifierNode) isPropertyNameLiteral()                {}
+func (*identifierNode) isTypePredicateParameterName()         {}
 
 func (n *identifierNode) Text() string {
 	return n.text
@@ -1514,7 +1536,6 @@ type FalseLiteral interface {
 	isBooleanLiteral()
 	isConciseBody()
 	isForInitializer()
-	isJsxTagNameExpression()
 	isNodeBody()
 }
 
@@ -1522,16 +1543,15 @@ type falseLiteralNode struct {
 	nodeCore
 }
 
-func (*falseLiteralNode) isExpressionBase()       {}
-func (*falseLiteralNode) isNodeBase()             {}
-func (*falseLiteralNode) isKeywordExpression()    {}
-func (*falseLiteralNode) isFalseLiteral()         {}
-func (*falseLiteralNode) isBlockOrExpression()    {}
-func (*falseLiteralNode) isBooleanLiteral()       {}
-func (*falseLiteralNode) isConciseBody()          {}
-func (*falseLiteralNode) isForInitializer()       {}
-func (*falseLiteralNode) isJsxTagNameExpression() {}
-func (*falseLiteralNode) isNodeBody()             {}
+func (*falseLiteralNode) isExpressionBase()    {}
+func (*falseLiteralNode) isNodeBase()          {}
+func (*falseLiteralNode) isKeywordExpression() {}
+func (*falseLiteralNode) isFalseLiteral()      {}
+func (*falseLiteralNode) isBlockOrExpression() {}
+func (*falseLiteralNode) isBooleanLiteral()    {}
+func (*falseLiteralNode) isConciseBody()       {}
+func (*falseLiteralNode) isForInitializer()    {}
+func (*falseLiteralNode) isNodeBody()          {}
 
 type ImportExpression interface {
 	KeywordExpression
@@ -1539,7 +1559,6 @@ type ImportExpression interface {
 	isBlockOrExpression()
 	isConciseBody()
 	isForInitializer()
-	isJsxTagNameExpression()
 	isNodeBody()
 }
 
@@ -1547,15 +1566,14 @@ type importExpressionNode struct {
 	nodeCore
 }
 
-func (*importExpressionNode) isExpressionBase()       {}
-func (*importExpressionNode) isNodeBase()             {}
-func (*importExpressionNode) isKeywordExpression()    {}
-func (*importExpressionNode) isImportExpression()     {}
-func (*importExpressionNode) isBlockOrExpression()    {}
-func (*importExpressionNode) isConciseBody()          {}
-func (*importExpressionNode) isForInitializer()       {}
-func (*importExpressionNode) isJsxTagNameExpression() {}
-func (*importExpressionNode) isNodeBody()             {}
+func (*importExpressionNode) isExpressionBase()    {}
+func (*importExpressionNode) isNodeBase()          {}
+func (*importExpressionNode) isKeywordExpression() {}
+func (*importExpressionNode) isImportExpression()  {}
+func (*importExpressionNode) isBlockOrExpression() {}
+func (*importExpressionNode) isConciseBody()       {}
+func (*importExpressionNode) isForInitializer()    {}
+func (*importExpressionNode) isNodeBody()          {}
 
 type InKeyword interface {
 	Token
@@ -1582,7 +1600,6 @@ type NullLiteral interface {
 	isBlockOrExpression()
 	isConciseBody()
 	isForInitializer()
-	isJsxTagNameExpression()
 	isNodeBody()
 }
 
@@ -1590,15 +1607,14 @@ type nullLiteralNode struct {
 	nodeCore
 }
 
-func (*nullLiteralNode) isExpressionBase()       {}
-func (*nullLiteralNode) isNodeBase()             {}
-func (*nullLiteralNode) isKeywordExpression()    {}
-func (*nullLiteralNode) isNullLiteral()          {}
-func (*nullLiteralNode) isBlockOrExpression()    {}
-func (*nullLiteralNode) isConciseBody()          {}
-func (*nullLiteralNode) isForInitializer()       {}
-func (*nullLiteralNode) isJsxTagNameExpression() {}
-func (*nullLiteralNode) isNodeBody()             {}
+func (*nullLiteralNode) isExpressionBase()    {}
+func (*nullLiteralNode) isNodeBase()          {}
+func (*nullLiteralNode) isKeywordExpression() {}
+func (*nullLiteralNode) isNullLiteral()       {}
+func (*nullLiteralNode) isBlockOrExpression() {}
+func (*nullLiteralNode) isConciseBody()       {}
+func (*nullLiteralNode) isForInitializer()    {}
+func (*nullLiteralNode) isNodeBody()          {}
 
 type SuperExpression interface {
 	KeywordExpression
@@ -1606,7 +1622,6 @@ type SuperExpression interface {
 	isBlockOrExpression()
 	isConciseBody()
 	isForInitializer()
-	isJsxTagNameExpression()
 	isNodeBody()
 }
 
@@ -1614,15 +1629,14 @@ type superExpressionNode struct {
 	nodeCore
 }
 
-func (*superExpressionNode) isExpressionBase()       {}
-func (*superExpressionNode) isNodeBase()             {}
-func (*superExpressionNode) isKeywordExpression()    {}
-func (*superExpressionNode) isSuperExpression()      {}
-func (*superExpressionNode) isBlockOrExpression()    {}
-func (*superExpressionNode) isConciseBody()          {}
-func (*superExpressionNode) isForInitializer()       {}
-func (*superExpressionNode) isJsxTagNameExpression() {}
-func (*superExpressionNode) isNodeBody()             {}
+func (*superExpressionNode) isExpressionBase()    {}
+func (*superExpressionNode) isNodeBase()          {}
+func (*superExpressionNode) isKeywordExpression() {}
+func (*superExpressionNode) isSuperExpression()   {}
+func (*superExpressionNode) isBlockOrExpression() {}
+func (*superExpressionNode) isConciseBody()       {}
+func (*superExpressionNode) isForInitializer()    {}
+func (*superExpressionNode) isNodeBody()          {}
 
 type ThisExpression interface {
 	KeywordExpression
@@ -1631,6 +1645,7 @@ type ThisExpression interface {
 	isConciseBody()
 	isForInitializer()
 	isJsxTagNameExpression()
+	isJsxTagNamePropertyAccessExpression()
 	isNodeBody()
 }
 
@@ -1638,15 +1653,16 @@ type thisExpressionNode struct {
 	nodeCore
 }
 
-func (*thisExpressionNode) isExpressionBase()       {}
-func (*thisExpressionNode) isNodeBase()             {}
-func (*thisExpressionNode) isKeywordExpression()    {}
-func (*thisExpressionNode) isThisExpression()       {}
-func (*thisExpressionNode) isBlockOrExpression()    {}
-func (*thisExpressionNode) isConciseBody()          {}
-func (*thisExpressionNode) isForInitializer()       {}
-func (*thisExpressionNode) isJsxTagNameExpression() {}
-func (*thisExpressionNode) isNodeBody()             {}
+func (*thisExpressionNode) isExpressionBase()                     {}
+func (*thisExpressionNode) isNodeBase()                           {}
+func (*thisExpressionNode) isKeywordExpression()                  {}
+func (*thisExpressionNode) isThisExpression()                     {}
+func (*thisExpressionNode) isBlockOrExpression()                  {}
+func (*thisExpressionNode) isConciseBody()                        {}
+func (*thisExpressionNode) isForInitializer()                     {}
+func (*thisExpressionNode) isJsxTagNameExpression()               {}
+func (*thisExpressionNode) isJsxTagNamePropertyAccessExpression() {}
+func (*thisExpressionNode) isNodeBody()                           {}
 
 type TrueLiteral interface {
 	KeywordExpression
@@ -1655,7 +1671,6 @@ type TrueLiteral interface {
 	isBooleanLiteral()
 	isConciseBody()
 	isForInitializer()
-	isJsxTagNameExpression()
 	isNodeBody()
 }
 
@@ -1663,16 +1678,15 @@ type trueLiteralNode struct {
 	nodeCore
 }
 
-func (*trueLiteralNode) isExpressionBase()       {}
-func (*trueLiteralNode) isNodeBase()             {}
-func (*trueLiteralNode) isKeywordExpression()    {}
-func (*trueLiteralNode) isTrueLiteral()          {}
-func (*trueLiteralNode) isBlockOrExpression()    {}
-func (*trueLiteralNode) isBooleanLiteral()       {}
-func (*trueLiteralNode) isConciseBody()          {}
-func (*trueLiteralNode) isForInitializer()       {}
-func (*trueLiteralNode) isJsxTagNameExpression() {}
-func (*trueLiteralNode) isNodeBody()             {}
+func (*trueLiteralNode) isExpressionBase()    {}
+func (*trueLiteralNode) isNodeBase()          {}
+func (*trueLiteralNode) isKeywordExpression() {}
+func (*trueLiteralNode) isTrueLiteral()       {}
+func (*trueLiteralNode) isBlockOrExpression() {}
+func (*trueLiteralNode) isBooleanLiteral()    {}
+func (*trueLiteralNode) isConciseBody()       {}
+func (*trueLiteralNode) isForInitializer()    {}
+func (*trueLiteralNode) isNodeBody()          {}
 
 type PrivateKeyword interface {
 	Token
@@ -1908,13 +1922,13 @@ type QualifiedName interface {
 	isEntityName()
 	isModuleReference()
 	Left() EntityName
-	Right() Identifier
+	Right() MemberName
 }
 
 type qualifiedNameNode struct {
 	nodeCore
 	left  EntityName
-	right Identifier
+	right MemberName
 }
 
 func (*qualifiedNameNode) isNodeBase()        {}
@@ -1926,7 +1940,7 @@ func (n *qualifiedNameNode) Left() EntityName {
 	return n.left
 }
 
-func (n *qualifiedNameNode) Right() Identifier {
+func (n *qualifiedNameNode) Right() MemberName {
 	return n.right
 }
 
@@ -2076,6 +2090,7 @@ func (n *decoratorNode) Expression() LeftHandSideExpression {
 
 type PropertySignatureDeclaration interface {
 	NodeBase
+	DeclarationBase
 	NamedMemberBase
 	TypeElementBase
 	isPropertySignatureDeclaration()
@@ -2124,6 +2139,7 @@ func (n *propertySignatureDeclarationNode) Initializer() Expression {
 
 type PropertyDeclaration interface {
 	NodeBase
+	DeclarationBase
 	NamedMemberBase
 	ClassElementBase
 	isPropertyDeclaration()
@@ -2174,6 +2190,7 @@ func (n *propertyDeclarationNode) Initializer() Expression {
 
 type MethodSignatureDeclaration interface {
 	NodeBase
+	DeclarationBase
 	NamedMemberBase
 	FunctionLikeBase
 	TypeElementBase
@@ -2232,6 +2249,7 @@ func (n *methodSignatureDeclarationNode) Type() TypeNode {
 
 type MethodDeclaration interface {
 	NodeBase
+	DeclarationBase
 	NamedMemberBase
 	FunctionLikeWithBodyBase
 	ClassElementBase
@@ -2395,12 +2413,13 @@ func (n *constructorDeclarationNode) Body() FunctionBody {
 }
 
 type GetAccessorDeclaration interface {
+	NodeBase
+	DeclarationBase
 	NamedMemberBase
 	FunctionLikeWithBodyBase
 	TypeElementBase
 	ClassElementBase
 	ObjectLiteralElementBase
-	NodeBase
 	isGetAccessorDeclaration()
 	isAccessorDeclaration()
 	isFunctionLikeDeclaration()
@@ -2465,12 +2484,13 @@ func (n *getAccessorDeclarationNode) Body() FunctionBody {
 }
 
 type SetAccessorDeclaration interface {
+	NodeBase
+	DeclarationBase
 	NamedMemberBase
 	FunctionLikeWithBodyBase
 	TypeElementBase
 	ClassElementBase
 	ObjectLiteralElementBase
-	NodeBase
 	isSetAccessorDeclaration()
 	isAccessorDeclaration()
 	isFunctionLikeDeclaration()
@@ -2686,6 +2706,7 @@ func (n *typePredicateNodeNode) Type() TypeNode {
 type TypeReferenceNode interface {
 	NodeWithTypeArgumentsBase
 	isTypeReferenceNode()
+	isHeritageClauseElement()
 	TypeName() EntityName
 	TypeArguments() []TypeNode
 }
@@ -2700,6 +2721,7 @@ func (*typeReferenceNodeNode) isNodeBase()                  {}
 func (*typeReferenceNodeNode) isNodeWithTypeArgumentsBase() {}
 func (*typeReferenceNodeNode) isTypeNodeBase()              {}
 func (*typeReferenceNodeNode) isTypeReferenceNode()         {}
+func (*typeReferenceNodeNode) isHeritageClauseElement()     {}
 
 func (n *typeReferenceNodeNode) TypeName() EntityName {
 	return n.typeName
@@ -2711,6 +2733,7 @@ func (n *typeReferenceNodeNode) TypeArguments() []TypeNode {
 
 type FunctionTypeNode interface {
 	TypeNodeBase
+	DeclarationBase
 	ModifiersBase
 	FunctionLikeBase
 	isFunctionTypeNode()
@@ -2749,6 +2772,7 @@ func (n *functionTypeNodeNode) Type() TypeNode {
 
 type ConstructorTypeNode interface {
 	TypeNodeBase
+	DeclarationBase
 	ModifiersBase
 	FunctionLikeBase
 	isConstructorTypeNode()
@@ -2917,7 +2941,6 @@ func (n *restTypeNodeNode) Type() TypeNode {
 }
 
 type UnionTypeNode interface {
-	TypeNodeBase
 	UnionOrIntersectionTypeNodeBase
 	isUnionTypeNode()
 	isUnionOrIntersectionTypeNode()
@@ -2940,7 +2963,6 @@ func (n *unionTypeNodeNode) Types() []TypeNode {
 }
 
 type IntersectionTypeNode interface {
-	TypeNodeBase
 	UnionOrIntersectionTypeNodeBase
 	isIntersectionTypeNode()
 	isUnionOrIntersectionTypeNode()
@@ -3481,15 +3503,42 @@ func (n *objectLiteralExpressionNode) MultiLine() bool {
 	return n.multiLine
 }
 
+type JsxTagNamePropertyAccess interface {
+	PropertyAccessExpression
+	isJsxTagNamePropertyAccess()
+	isAccessExpression()
+	isBlockOrExpression()
+	isConciseBody()
+	isDeclarationName()
+	isForInitializer()
+	isIncrementExpression()
+	isJsxTagNameExpression()
+	isJsxTagNamePropertyAccessExpression()
+	isNodeBody()
+}
+
+type jsxTagNamePropertyAccessNode struct{ propertyAccessExpressionNode }
+
+func (*jsxTagNamePropertyAccessNode) isJsxTagNamePropertyAccess()           {}
+func (*jsxTagNamePropertyAccessNode) isAccessExpression()                   {}
+func (*jsxTagNamePropertyAccessNode) isBlockOrExpression()                  {}
+func (*jsxTagNamePropertyAccessNode) isConciseBody()                        {}
+func (*jsxTagNamePropertyAccessNode) isDeclarationName()                    {}
+func (*jsxTagNamePropertyAccessNode) isForInitializer()                     {}
+func (*jsxTagNamePropertyAccessNode) isIncrementExpression()                {}
+func (*jsxTagNamePropertyAccessNode) isJsxTagNameExpression()               {}
+func (*jsxTagNamePropertyAccessNode) isJsxTagNamePropertyAccessExpression() {}
+func (*jsxTagNamePropertyAccessNode) isNodeBody()                           {}
+
 type PropertyAccessExpression interface {
 	MemberExpressionBase
 	isPropertyAccessExpression()
 	isAccessExpression()
 	isBlockOrExpression()
 	isConciseBody()
+	isDeclarationName()
 	isForInitializer()
 	isIncrementExpression()
-	isJsxTagNameExpression()
 	isNodeBody()
 	Expression() Expression
 	QuestionDotToken() QuestionDotToken
@@ -3513,9 +3562,9 @@ func (*propertyAccessExpressionNode) isPropertyAccessExpression()   {}
 func (*propertyAccessExpressionNode) isAccessExpression()           {}
 func (*propertyAccessExpressionNode) isBlockOrExpression()          {}
 func (*propertyAccessExpressionNode) isConciseBody()                {}
+func (*propertyAccessExpressionNode) isDeclarationName()            {}
 func (*propertyAccessExpressionNode) isForInitializer()             {}
 func (*propertyAccessExpressionNode) isIncrementExpression()        {}
-func (*propertyAccessExpressionNode) isJsxTagNameExpression()       {}
 func (*propertyAccessExpressionNode) isNodeBody()                   {}
 
 func (n *propertyAccessExpressionNode) Expression() Expression {
@@ -4363,6 +4412,7 @@ func (n *spreadElementNode) Expression() Expression {
 
 type ClassExpression interface {
 	PrimaryExpressionBase
+	DeclarationBase
 	ClassLikeBase
 	isClassExpression()
 	isBlockOrExpression()
@@ -4456,6 +4506,7 @@ type ExpressionWithTypeArguments interface {
 	isBlockOrExpression()
 	isConciseBody()
 	isForInitializer()
+	isHeritageClauseElement()
 	isIncrementExpression()
 	isNodeBody()
 	Expression() Expression
@@ -4478,6 +4529,7 @@ func (*expressionWithTypeArgumentsNode) isExpressionWithTypeArguments() {}
 func (*expressionWithTypeArgumentsNode) isBlockOrExpression()           {}
 func (*expressionWithTypeArgumentsNode) isConciseBody()                 {}
 func (*expressionWithTypeArgumentsNode) isForInitializer()              {}
+func (*expressionWithTypeArgumentsNode) isHeritageClauseElement()       {}
 func (*expressionWithTypeArgumentsNode) isIncrementExpression()         {}
 func (*expressionWithTypeArgumentsNode) isNodeBody()                    {}
 
@@ -5253,8 +5305,8 @@ func (n *variableDeclarationListNode) Declarations() []VariableDeclaration {
 }
 
 type FunctionDeclaration interface {
-	DeclarationBase
 	StatementBase
+	DeclarationBase
 	ModifiersBase
 	FunctionLikeWithBodyBase
 	isFunctionDeclaration()
@@ -5320,8 +5372,8 @@ func (n *functionDeclarationNode) Body() FunctionBody {
 }
 
 type ClassDeclaration interface {
-	DeclarationBase
 	StatementBase
+	DeclarationBase
 	ClassLikeBase
 	isClassDeclaration()
 	isClassLikeDeclaration()
@@ -5372,8 +5424,8 @@ func (n *classDeclarationNode) Members() []ClassElement {
 }
 
 type InterfaceDeclaration interface {
-	DeclarationBase
 	StatementBase
+	DeclarationBase
 	ModifiersBase
 	isInterfaceDeclaration()
 	isObjectTypeDeclaration()
@@ -5421,8 +5473,8 @@ func (n *interfaceDeclarationNode) Members() []TypeElement {
 }
 
 type TypeAliasDeclaration interface {
-	DeclarationBase
 	StatementBase
+	DeclarationBase
 	ModifiersBase
 	isTypeAliasDeclaration()
 	Modifiers() []ModifierLike
@@ -5462,8 +5514,8 @@ func (n *typeAliasDeclarationNode) Type() TypeNode {
 }
 
 type EnumDeclaration interface {
-	DeclarationBase
 	StatementBase
+	DeclarationBase
 	ModifiersBase
 	isEnumDeclaration()
 	Modifiers() []ModifierLike
@@ -5497,8 +5549,8 @@ func (n *enumDeclarationNode) Members() []EnumMember {
 }
 
 type ModuleDeclaration interface {
-	DeclarationBase
 	StatementBase
+	DeclarationBase
 	ModifiersBase
 	BodyBase
 	isModuleDeclaration()
@@ -5508,15 +5560,17 @@ type ModuleDeclaration interface {
 	Modifiers() []ModifierLike
 	Keyword() ModuleDeclarationKeywordKind
 	Name() ModuleName
+	Attributes() TypeLiteralNode
 	Body() ModuleBody
 }
 
 type moduleDeclarationNode struct {
 	nodeCore
-	modifiers []ModifierLike
-	keyword   ModuleDeclarationKeywordKind
-	name      ModuleName
-	body      ModuleBody
+	modifiers  []ModifierLike
+	keyword    ModuleDeclarationKeywordKind
+	name       ModuleName
+	attributes TypeLiteralNode
+	body       ModuleBody
 }
 
 func (*moduleDeclarationNode) isBodyBase()          {}
@@ -5539,6 +5593,10 @@ func (n *moduleDeclarationNode) Keyword() ModuleDeclarationKeywordKind {
 
 func (n *moduleDeclarationNode) Name() ModuleName {
 	return n.name
+}
+
+func (n *moduleDeclarationNode) Attributes() TypeLiteralNode {
+	return n.attributes
 }
 
 func (n *moduleDeclarationNode) Body() ModuleBody {
@@ -5587,8 +5645,8 @@ func (n *caseBlockNode) Clauses() []CaseOrDefaultClause {
 }
 
 type NamespaceExportDeclaration interface {
-	DeclarationBase
 	StatementBase
+	DeclarationBase
 	ModifiersBase
 	isNamespaceExportDeclaration()
 	Modifiers() []ModifierLike
@@ -5616,8 +5674,8 @@ func (n *namespaceExportDeclarationNode) Name() Identifier {
 }
 
 type ImportEqualsDeclaration interface {
-	DeclarationBase
 	StatementBase
+	DeclarationBase
 	ModifiersBase
 	isImportEqualsDeclaration()
 	isAnyImportSyntax()
@@ -5812,8 +5870,8 @@ func (n *importSpecifierNode) Name() Identifier {
 }
 
 type ExportAssignment interface {
-	DeclarationBase
 	StatementBase
+	DeclarationBase
 	ModifiersBase
 	isExportAssignment()
 	Modifiers() []ModifierLike
@@ -5853,8 +5911,8 @@ func (n *exportAssignmentNode) Expression() Expression {
 }
 
 type ExportDeclaration interface {
-	DeclarationBase
 	StatementBase
+	DeclarationBase
 	ModifiersBase
 	isExportDeclaration()
 	Modifiers() []ModifierLike
@@ -5980,7 +6038,6 @@ type MissingDeclaration interface {
 	DeclarationBase
 	ModifiersBase
 	isMissingDeclaration()
-	isForInitializer()
 	Modifiers() []ModifierLike
 }
 
@@ -5994,7 +6051,6 @@ func (*missingDeclarationNode) isModifiersBase()      {}
 func (*missingDeclarationNode) isNodeBase()           {}
 func (*missingDeclarationNode) isStatementBase()      {}
 func (*missingDeclarationNode) isMissingDeclaration() {}
-func (*missingDeclarationNode) isForInitializer()     {}
 
 func (n *missingDeclarationNode) Modifiers() []ModifierLike {
 	return cloneSlice(n.modifiers)
@@ -6342,8 +6398,8 @@ func (n *jsxAttributesNode) Properties() []JsxAttributeLike {
 }
 
 type JsxSpreadAttribute interface {
-	ObjectLiteralElementBase
 	NodeBase
+	ObjectLiteralElementBase
 	isJsxSpreadAttribute()
 	isJsxAttributeLike()
 	Expression() Expression
@@ -6354,6 +6410,7 @@ type jsxSpreadAttributeNode struct {
 	expression Expression
 }
 
+func (*jsxSpreadAttributeNode) isDeclarationBase()          {}
 func (*jsxSpreadAttributeNode) isNodeBase()                 {}
 func (*jsxSpreadAttributeNode) isObjectLiteralElementBase() {}
 func (*jsxSpreadAttributeNode) isJsxSpreadAttribute()       {}
@@ -6438,8 +6495,10 @@ func (n *jsxNamespacedNameNode) Name() Identifier {
 }
 
 type CaseClause interface {
-	CaseOrDefaultClause
+	NodeBase
+	CaseOrDefaultClauseBase
 	isCaseClause()
+	isCaseOrDefaultClause()
 	Expression() Expression
 	Statements() []Statement
 }
@@ -6450,9 +6509,10 @@ type caseClauseNode struct {
 	statements []Statement
 }
 
-func (*caseClauseNode) isNodeBase()            {}
-func (*caseClauseNode) isCaseOrDefaultClause() {}
-func (*caseClauseNode) isCaseClause()          {}
+func (*caseClauseNode) isCaseOrDefaultClauseBase() {}
+func (*caseClauseNode) isNodeBase()                {}
+func (*caseClauseNode) isCaseClause()              {}
+func (*caseClauseNode) isCaseOrDefaultClause()     {}
 
 func (n *caseClauseNode) Expression() Expression {
 	return n.expression
@@ -6463,25 +6523,22 @@ func (n *caseClauseNode) Statements() []Statement {
 }
 
 type DefaultClause interface {
-	CaseOrDefaultClause
+	NodeBase
+	CaseOrDefaultClauseBase
 	isDefaultClause()
-	Expression() Expression
+	isCaseOrDefaultClause()
 	Statements() []Statement
 }
 
 type defaultClauseNode struct {
 	nodeCore
-	expression Expression
 	statements []Statement
 }
 
-func (*defaultClauseNode) isNodeBase()            {}
-func (*defaultClauseNode) isCaseOrDefaultClause() {}
-func (*defaultClauseNode) isDefaultClause()       {}
-
-func (n *defaultClauseNode) Expression() Expression {
-	return n.expression
-}
+func (*defaultClauseNode) isCaseOrDefaultClauseBase() {}
+func (*defaultClauseNode) isNodeBase()                {}
+func (*defaultClauseNode) isDefaultClause()           {}
+func (*defaultClauseNode) isCaseOrDefaultClause()     {}
 
 func (n *defaultClauseNode) Statements() []Statement {
 	return cloneSlice(n.statements)
@@ -6491,13 +6548,13 @@ type HeritageClause interface {
 	NodeBase
 	isHeritageClause()
 	Token() HeritageClauseTokenKind
-	Types() []ExpressionWithTypeArguments
+	Types() []HeritageClauseElement
 }
 
 type heritageClauseNode struct {
 	nodeCore
 	token HeritageClauseTokenKind
-	types []ExpressionWithTypeArguments
+	types []HeritageClauseElement
 }
 
 func (*heritageClauseNode) isNodeBase()       {}
@@ -6507,7 +6564,7 @@ func (n *heritageClauseNode) Token() HeritageClauseTokenKind {
 	return n.token
 }
 
-func (n *heritageClauseNode) Types() []ExpressionWithTypeArguments {
+func (n *heritageClauseNode) Types() []HeritageClauseElement {
 	return cloneSlice(n.types)
 }
 
@@ -6591,6 +6648,7 @@ func (n *importAttributeNode) Value() Expression {
 
 type PropertyAssignment interface {
 	NodeBase
+	DeclarationBase
 	NamedMemberBase
 	ObjectLiteralElementBase
 	isPropertyAssignment()
@@ -6641,6 +6699,7 @@ func (n *propertyAssignmentNode) Initializer() Expression {
 
 type ShorthandPropertyAssignment interface {
 	NodeBase
+	DeclarationBase
 	NamedMemberBase
 	ObjectLiteralElementBase
 	isShorthandPropertyAssignment()
@@ -6721,6 +6780,7 @@ func (n *spreadAssignmentNode) Expression() Expression {
 
 type EnumMember interface {
 	NodeBase
+	DeclarationBase
 	NamedMemberBase
 	isEnumMember()
 	Name() PropertyName
@@ -6782,6 +6842,7 @@ func (n *sourceFileNode) SourceData() SourceFileData {
 type JSDocTypeExpression interface {
 	TypeNodeBase
 	isJSDocTypeExpression()
+	isJSDocTypedefTagTypeExpression()
 	Type() TypeNode
 }
 
@@ -6790,9 +6851,10 @@ type jsDocTypeExpressionNode struct {
 	typeNode TypeNode
 }
 
-func (*jsDocTypeExpressionNode) isNodeBase()            {}
-func (*jsDocTypeExpressionNode) isTypeNodeBase()        {}
-func (*jsDocTypeExpressionNode) isJSDocTypeExpression() {}
+func (*jsDocTypeExpressionNode) isNodeBase()                      {}
+func (*jsDocTypeExpressionNode) isTypeNodeBase()                  {}
+func (*jsDocTypeExpressionNode) isJSDocTypeExpression()           {}
+func (*jsDocTypeExpressionNode) isJSDocTypedefTagTypeExpression() {}
 
 func (n *jsDocTypeExpressionNode) Type() TypeNode {
 	return n.typeNode
@@ -6960,6 +7022,7 @@ type JSDocTypeLiteral interface {
 	JSDocTypeBase
 	DeclarationBase
 	isJSDocTypeLiteral()
+	isJSDocTypedefTagTypeExpression()
 	JSDocPropertyTags() []JSDocTag
 	IsArrayType() bool
 }
@@ -6970,11 +7033,12 @@ type jsDocTypeLiteralNode struct {
 	isArrayType       bool
 }
 
-func (*jsDocTypeLiteralNode) isDeclarationBase()  {}
-func (*jsDocTypeLiteralNode) isJSDocTypeBase()    {}
-func (*jsDocTypeLiteralNode) isNodeBase()         {}
-func (*jsDocTypeLiteralNode) isTypeNodeBase()     {}
-func (*jsDocTypeLiteralNode) isJSDocTypeLiteral() {}
+func (*jsDocTypeLiteralNode) isDeclarationBase()               {}
+func (*jsDocTypeLiteralNode) isJSDocTypeBase()                 {}
+func (*jsDocTypeLiteralNode) isNodeBase()                      {}
+func (*jsDocTypeLiteralNode) isTypeNodeBase()                  {}
+func (*jsDocTypeLiteralNode) isJSDocTypeLiteral()              {}
+func (*jsDocTypeLiteralNode) isJSDocTypedefTagTypeExpression() {}
 
 func (n *jsDocTypeLiteralNode) JSDocPropertyTags() []JSDocTag {
 	return cloneSlice(n.jSDocPropertyTags)
@@ -6986,36 +7050,35 @@ func (n *jsDocTypeLiteralNode) IsArrayType() bool {
 
 type JSDocSignature interface {
 	JSDocTypeBase
-	FunctionLikeBase
+	DeclarationBase
 	isJSDocSignature()
-	TypeParameters() []TypeParameterDeclaration
-	Parameters() []ParameterDeclaration
-	Type() TypeNode
+	TypeParameters() []JSDocTemplateTag
+	Parameters() []JSDocSignatureParameters
+	Type() JSDocReturnTag
 }
 
 type jsDocSignatureNode struct {
 	nodeCore
-	typeParameters []TypeParameterDeclaration
-	parameters     []ParameterDeclaration
-	typeNode       TypeNode
+	typeParameters []JSDocTemplateTag
+	parameters     []JSDocSignatureParameters
+	typeNode       JSDocReturnTag
 }
 
-func (*jsDocSignatureNode) isDeclarationBase()  {}
-func (*jsDocSignatureNode) isFunctionLikeBase() {}
-func (*jsDocSignatureNode) isJSDocTypeBase()    {}
-func (*jsDocSignatureNode) isNodeBase()         {}
-func (*jsDocSignatureNode) isTypeNodeBase()     {}
-func (*jsDocSignatureNode) isJSDocSignature()   {}
+func (*jsDocSignatureNode) isDeclarationBase() {}
+func (*jsDocSignatureNode) isJSDocTypeBase()   {}
+func (*jsDocSignatureNode) isNodeBase()        {}
+func (*jsDocSignatureNode) isTypeNodeBase()    {}
+func (*jsDocSignatureNode) isJSDocSignature()  {}
 
-func (n *jsDocSignatureNode) TypeParameters() []TypeParameterDeclaration {
+func (n *jsDocSignatureNode) TypeParameters() []JSDocTemplateTag {
 	return cloneSlice(n.typeParameters)
 }
 
-func (n *jsDocSignatureNode) Parameters() []ParameterDeclaration {
+func (n *jsDocSignatureNode) Parameters() []JSDocSignatureParameters {
 	return cloneSlice(n.parameters)
 }
 
-func (n *jsDocSignatureNode) Type() TypeNode {
+func (n *jsDocSignatureNode) Type() JSDocReturnTag {
 	return n.typeNode
 }
 
@@ -7129,14 +7192,14 @@ type JSDocAugmentsTag interface {
 	JSDocTagBase
 	isJSDocAugmentsTag()
 	TagName() Identifier
-	ClassName() ExpressionWithTypeArguments
+	ClassName() TypeReferenceNode
 	Comment() []JSDocComment
 }
 
 type jsDocAugmentsTagNode struct {
 	nodeCore
 	tagName   Identifier
-	className ExpressionWithTypeArguments
+	className TypeReferenceNode
 	comment   []JSDocComment
 }
 
@@ -7148,7 +7211,7 @@ func (n *jsDocAugmentsTagNode) TagName() Identifier {
 	return n.tagName
 }
 
-func (n *jsDocAugmentsTagNode) ClassName() ExpressionWithTypeArguments {
+func (n *jsDocAugmentsTagNode) ClassName() TypeReferenceNode {
 	return n.className
 }
 
@@ -7160,14 +7223,14 @@ type JSDocImplementsTag interface {
 	JSDocTagBase
 	isJSDocImplementsTag()
 	TagName() Identifier
-	ClassName() ExpressionWithTypeArguments
+	ClassName() TypeReferenceNode
 	Comment() []JSDocComment
 }
 
 type jsDocImplementsTagNode struct {
 	nodeCore
 	tagName   Identifier
-	className ExpressionWithTypeArguments
+	className TypeReferenceNode
 	comment   []JSDocComment
 }
 
@@ -7179,7 +7242,7 @@ func (n *jsDocImplementsTagNode) TagName() Identifier {
 	return n.tagName
 }
 
-func (n *jsDocImplementsTagNode) ClassName() ExpressionWithTypeArguments {
+func (n *jsDocImplementsTagNode) ClassName() TypeReferenceNode {
 	return n.className
 }
 
@@ -7408,6 +7471,7 @@ func (n *jsDocOverloadTagNode) Comment() []JSDocComment {
 type JSDocParameterTag interface {
 	JSDocParameterOrPropertyTag
 	isJSDocParameterTag()
+	isJSDocSignatureParameters()
 	TagName() Identifier
 	Name() EntityName
 	IsBracketed() bool
@@ -7430,6 +7494,7 @@ func (*jsDocParameterTagNode) isJSDocTagBase()                {}
 func (*jsDocParameterTagNode) isNodeBase()                    {}
 func (*jsDocParameterTagNode) isJSDocParameterOrPropertyTag() {}
 func (*jsDocParameterTagNode) isJSDocParameterTag()           {}
+func (*jsDocParameterTagNode) isJSDocSignatureParameters()    {}
 
 func (n *jsDocParameterTagNode) TagName() Identifier {
 	return n.tagName
@@ -7489,6 +7554,7 @@ func (n *jsDocReturnTagNode) Comment() []JSDocComment {
 type JSDocThisTag interface {
 	JSDocTagBase
 	isJSDocThisTag()
+	isJSDocSignatureParameters()
 	TagName() Identifier
 	TypeExpression() TypeNode
 	Comment() []JSDocComment
@@ -7501,9 +7567,10 @@ type jsDocThisTagNode struct {
 	comment        []JSDocComment
 }
 
-func (*jsDocThisTagNode) isJSDocTagBase() {}
-func (*jsDocThisTagNode) isNodeBase()     {}
-func (*jsDocThisTagNode) isJSDocThisTag() {}
+func (*jsDocThisTagNode) isJSDocTagBase()             {}
+func (*jsDocThisTagNode) isNodeBase()                 {}
+func (*jsDocThisTagNode) isJSDocThisTag()             {}
+func (*jsDocThisTagNode) isJSDocSignatureParameters() {}
 
 func (n *jsDocThisTagNode) TagName() Identifier {
 	return n.tagName
@@ -7589,7 +7656,7 @@ type JSDocTypedefTag interface {
 	JSDocTagBase
 	isJSDocTypedefTag()
 	TagName() Identifier
-	TypeExpression() Node
+	TypeExpression() JSDocTypedefTagTypeExpression
 	Name() JSDocFullName
 	Comment() []JSDocComment
 }
@@ -7597,7 +7664,7 @@ type JSDocTypedefTag interface {
 type jsDocTypedefTagNode struct {
 	nodeCore
 	tagName        Identifier
-	typeExpression Node
+	typeExpression JSDocTypedefTagTypeExpression
 	name           JSDocFullName
 	comment        []JSDocComment
 }
@@ -7610,7 +7677,7 @@ func (n *jsDocTypedefTagNode) TagName() Identifier {
 	return n.tagName
 }
 
-func (n *jsDocTypedefTagNode) TypeExpression() Node {
+func (n *jsDocTypedefTagNode) TypeExpression() JSDocTypedefTagTypeExpression {
 	return n.typeExpression
 }
 
@@ -7914,6 +7981,7 @@ type notEmittedTypeElementNode struct {
 	nodeCore
 }
 
+func (*notEmittedTypeElementNode) isDeclarationBase()       {}
 func (*notEmittedTypeElementNode) isNodeBase()              {}
 func (*notEmittedTypeElementNode) isTypeElementBase()       {}
 func (*notEmittedTypeElementNode) isNotEmittedTypeElement() {}

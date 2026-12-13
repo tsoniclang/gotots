@@ -110,7 +110,7 @@ func Build(
 		},
 		[]tsgo.HeritageClause{factory.HeritageClause(
 			tsgo.HeritageClauseTokenKindExtendsKeyword,
-			[]tsgo.ExpressionWithTypeArguments{
+			[]tsgo.HeritageClauseElement{
 				factory.ExpressionWithTypeArguments(
 					factory.Identifier(valueContract.ExportedName()),
 					[]tsgo.TypeNode{keyType, valueType},

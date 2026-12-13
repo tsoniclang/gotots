@@ -232,20 +232,9 @@ func emitCallableVariant(
 	deferred := !context.SourceImplementationContract() && source.Body != nil &&
 		context.CallableControlFor(source).Recovery()
 	var body api.BlockEmission
-	implementationBody, implemented, implementationErr :=
-		emitCallableImplementationBody(
-			context,
-			function,
-			signature,
-			kernel,
-			moduleFunction,
-			moduleExport,
-			valueReceiver,
-			name,
-			parameters,
-		)
-	if implementationErr != nil {
-		return callableVariantEmission{}, implementationErr
+	selection, implemented, err := context.ResolveCallableImplementation(function, kernel)
+	if err != nil {
+		return callableVariantEmission{}, err
 	}
 	if implemented && deferred {
 		return callableVariantEmission{}, &api.InvariantError{
@@ -254,13 +243,16 @@ func emitCallableVariant(
 		}
 	}
 	if implemented {
+		implementationBody, implementationErr := emitCallableImplementationBody(
+			context, function, signature, selection, moduleFunction,
+			moduleExport, valueReceiver, name, parameters,
+		)
+		if implementationErr != nil {
+			return callableVariantEmission{}, implementationErr
+		}
 		body, err = retainCallableImplementationRequirements(
-			context,
-			children,
-			source,
-			function,
-			signature,
-			implementationBody,
+			context, children, source, function, signature,
+			implementationBody, selection.Dependencies(),
 		)
 	} else if context.SourceImplementationContract() {
 		body, err = sourceImplementationContractBody(context, function)

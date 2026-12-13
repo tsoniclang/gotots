@@ -13,35 +13,28 @@ func emitCallableImplementationBody(
 	context api.Context,
 	function *types.Func,
 	signature *types.Signature,
-	kernel bool,
+	selection api.CallableImplementationSelection,
 	moduleFunction bool,
 	moduleExport bool,
 	valueReceiver bool,
 	targetName string,
 	parameters []tsgo.ParameterDeclaration,
-) (api.BlockEmission, bool, error) {
-	selection, selected, err := context.ResolveCallableImplementation(
-		function,
-		kernel,
-	)
-	if err != nil || !selected {
-		return api.BlockEmission{}, selected, err
-	}
+) (api.BlockEmission, error) {
 	if valueReceiver && !moduleFunction {
-		return api.BlockEmission{}, true, &api.InvariantError{
+		return api.BlockEmission{}, &api.InvariantError{
 			Role:   context.Role(),
 			Reason: "callable implementation cannot replace an instance method",
 		}
 	}
 	if moduleFunction && !moduleExport {
-		return api.BlockEmission{}, true, &api.InvariantError{
+		return api.BlockEmission{}, &api.InvariantError{
 			Role:   context.Role(),
 			Reason: "callable implementation requires an exported generated wrapper",
 		}
 	}
 	names, ok := context.Names().(api.CallableImplementationNames)
 	if !ok {
-		return api.BlockEmission{}, true, &api.InvariantError{
+		return api.BlockEmission{}, &api.InvariantError{
 			Role:   context.Role(),
 			Reason: "callable implementation name owner is unavailable",
 		}
@@ -51,13 +44,13 @@ func emitCallableImplementationBody(
 		selection.Export(),
 	)
 	if err != nil {
-		return api.BlockEmission{}, true, err
+		return api.BlockEmission{}, err
 	}
 	arguments := make([]tsgo.Expression, len(parameters))
 	for index, parameter := range parameters {
 		identifier, ok := parameter.Name().(tsgo.Identifier)
 		if !ok {
-			return api.BlockEmission{}, true, &api.InvariantError{
+			return api.BlockEmission{}, &api.InvariantError{
 				Role:   context.Role(),
 				Reason: "callable implementation parameter is not an identifier",
 			}
@@ -86,14 +79,14 @@ func emitCallableImplementationBody(
 	} else {
 		receiver := api.MethodReceiverTypeName(function)
 		if receiver == nil || !receiver.Exported() {
-			return api.BlockEmission{}, true, &api.InvariantError{
+			return api.BlockEmission{}, &api.InvariantError{
 				Role:   context.Role(),
 				Reason: "callable implementation static method has no exported receiver type",
 			}
 		}
 		className, nameErr := context.Names().Declare(receiver)
 		if nameErr != nil {
-			return api.BlockEmission{}, true, nameErr
+			return api.BlockEmission{}, nameErr
 		}
 		target, err = api.NewCallableImplementationStaticMethodTarget(
 			names.TargetModulePath(),
@@ -102,15 +95,15 @@ func emitCallableImplementationBody(
 		)
 	}
 	if err != nil {
-		return api.BlockEmission{}, true, err
+		return api.BlockEmission{}, err
 	}
 	if err := context.AcceptCallableImplementation(selection, target); err != nil {
-		return api.BlockEmission{}, true, err
+		return api.BlockEmission{}, err
 	}
 	return api.DirectBlock(
 		context.Factory().Block([]tsgo.Statement{statement}, true),
 		reference.Requests()...,
-	), true, nil
+	), nil
 }
 
 func retainCallableImplementationRequirements(
@@ -120,8 +113,9 @@ func retainCallableImplementationRequirements(
 	function *types.Func,
 	signature *types.Signature,
 	implementation api.BlockEmission,
+	dependencies []*types.Func,
 ) (api.BlockEmission, error) {
-	if len(api.GenericDeclarationParameters(function)) == 0 || source.Body == nil {
+	if source.Body == nil {
 		return implementation, nil
 	}
 	evidence, err := callable.EmitBody(
@@ -140,8 +134,54 @@ func retainCallableImplementationRequirements(
 	if err != nil {
 		return api.BlockEmission{}, err
 	}
+	if len(dependencies) != 0 {
+		requests, err := sourceDependencyRequests(context, evidence.Requests(), dependencies)
+		if err != nil {
+			return api.BlockEmission{}, err
+		}
+		requirements = api.CombineRequests(requirements, requests)
+	}
 	return api.DirectBlock(
 		implementation.Value(),
 		api.CombineRequests(implementation.Requests(), requirements)...,
 	), nil
+}
+
+func sourceDependencyRequests(
+	context api.Context,
+	requests []api.RootRequest,
+	dependencies []*types.Func,
+) ([]api.RootRequest, error) {
+	required := make(map[types.Object]bool, len(dependencies))
+	for _, function := range dependencies {
+		required[function] = false
+	}
+	var selected []api.RootRequest
+	err := api.WalkUniqueRootRequestPayloads(requests, func(request api.RootRequest) error {
+		dependency, ok := request.ArtifactDependency()
+		if !ok {
+			return nil
+		}
+		source, ok := dependency.Provider().Source()
+		if !ok {
+			return nil
+		}
+		if _, claimed := required[source]; claimed {
+			required[source] = true
+			selected = append(selected, request)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, function := range dependencies {
+		if !required[function] {
+			return nil, &api.InvariantError{
+				Role:   context.Role(),
+				Reason: "callable implementation dependency is not requested by its source body: " + function.FullName(),
+			}
+		}
+	}
+	return selected, nil
 }

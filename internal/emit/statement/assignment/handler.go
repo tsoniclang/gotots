@@ -60,9 +60,7 @@ func emitCompound(
 	)
 	if supportsInteger &&
 		!context.ScalarABI().RequiresExactIntegerResult(integerAlias) &&
-		!target.IsAccessor() &&
-		!target.IsProperty() &&
-		(!target.UsesCanonicalStorage() || !requiresStorageProjection) &&
+		target.CanUpdateDirectly(requiresStorageProjection) &&
 		source.Tok == token.ADD_ASSIGN &&
 		types.AssignableTo(
 			context.TypesInfo().TypeOf(source.Rhs[0]),

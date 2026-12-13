@@ -240,14 +240,14 @@ func validateProviderCallableProfileSeeds(
 		if key == "" || key == previousKey ||
 			seed.SourceIdentity == "" ||
 			seed.Specifier == "" || seed.SourcePath == "" || seed.Export == "" ||
-			len(seed.CanonicalParameters) == 0 {
+			!gostdlib.HasCanonicalBoundary(seed.CanonicalParameters, seed.CanonicalResults, seed.Required) {
 			return nil, certifyError(
 				"configure provider callable profiles",
 				key,
 				"profile identity or shape is incomplete or duplicated",
 			)
 		}
-		if seed.Required != (len(seed.Protocols) != 0) {
+		if seed.Required != gostdlib.RequiresCanonicalProfile(len(seed.Protocols), seed.CanonicalValues) {
 			return nil, certifyError(
 				"configure provider callable profiles",
 				key,

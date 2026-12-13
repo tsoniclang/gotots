@@ -40,11 +40,7 @@ func TestReflectTypeForUsesCanonicalGeneratedMetadata(t *testing.T) {
 			)
 		}
 	}
-	reflectionSource := readGeneratedArtifact(
-		t,
-		workingDirectory,
-		output.ReflectionTypeSupportPath,
-	)
+	reflectionSource := readReflectionModules(t, emission, workingDirectory)
 	for _, required := range []string{".$create(() => ({"} {
 		if !strings.Contains(reflectionSource, required) {
 			t.Fatalf(
@@ -146,7 +142,7 @@ func TestReflectTypeOfUsesRegisteredCanonicalDynamicType(t *testing.T) {
 	}
 	reflectionImport, err := output.ModuleSpecifier(
 		rootSourcePath,
-		output.ReflectionTypeSupportPath,
+		output.ReflectionInitializationPath,
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -157,11 +153,26 @@ func TestReflectTypeOfUsesRegisteredCanonicalDynamicType(t *testing.T) {
 	) {
 		t.Fatalf("TypeOf emitted no static metadata initialization import:\n%s", artifacts.printed)
 	}
-	reflectionSource := readGeneratedArtifact(
-		t,
-		workingDirectory,
-		output.ReflectionTypeSupportPath,
-	)
+	initialization := readGeneratedArtifact(t, workingDirectory, output.ReflectionInitializationPath)
+	moduleCount := 0
+	for _, file := range emission.Files() {
+		if !strings.HasPrefix(file.OutputPath(), output.ReflectionTypeSupportRoot+"/") {
+			continue
+		}
+		moduleCount++
+		specifier, err := output.ModuleSpecifier(output.ReflectionInitializationPath, file.OutputPath())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Count(initialization, `import "`+specifier+`";`) != 1 {
+			t.Fatalf("expected one registration import of %s", specifier)
+		}
+	}
+	if moduleCount < 2 || strings.Count(initialization, "import ") != moduleCount ||
+		strings.Contains(initialization, ".$create(") {
+		t.Fatalf("expected only the reached reflection imports, got %q", initialization)
+	}
+	reflectionSource := readReflectionModules(t, emission, workingDirectory)
 	if strings.Contains(reflectionSource, "providerruntime.Unrelated") {
 		t.Fatalf(
 			"unrelated interface adapter acquired reflection metadata:\n%s",
@@ -331,11 +342,7 @@ func TestSelectedProviderSupportsCertifiedBigIntProfile(t *testing.T) {
 		!strings.Contains(artifacts.printed, "export type int64 = TsonicInt64;") {
 		t.Fatalf("bigint provider profile lacks exact scalar aliases:\n%s", artifacts.printed)
 	}
-	reflectionSource := readGeneratedArtifact(
-		t,
-		workingDirectory,
-		output.ReflectionTypeSupportPath,
-	)
+	reflectionSource := readReflectionModules(t, emission, workingDirectory)
 	if !strings.Contains(reflectionSource, "kind: 25n") ||
 		!strings.Contains(reflectionSource, "size: 16n") ||
 		!strings.Contains(reflectionSource, "align: 8n") {
@@ -382,7 +389,7 @@ func TestProviderStructFieldsProjectEveryValueOperation(t *testing.T) {
 	for _, required := range []string{
 		"UnicodeRangeTableOperations.$make(",
 		"BigInt.asIntN(64, goNumberToBigInt(5))",
-		"BigInt.asUintN(64, goNumberToBigInt($productValue))",
+		"BigInt.asUintN(64, goNumberToBigInt(7))",
 		"globalThis.Number(BigInt.asUintN(64,",
 		"projectPointer<",
 	} {
@@ -454,7 +461,7 @@ func loadProviderRuntimeProgram(t *testing.T) *load.Program {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/providerruntime\n\ngo 1.26.4\n",
+		"module example.com/providerruntime\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package providerruntime
 
@@ -516,6 +523,20 @@ func UnicodeDecimal(value rune) bool {
 		t.Fatal(err)
 	}
 	return program
+}
+
+func readReflectionModules(t *testing.T, emission emit.ProgramEmission, workingDirectory string) string {
+	t.Helper()
+	var source strings.Builder
+	for _, file := range emission.Files() {
+		if strings.HasPrefix(file.OutputPath(), output.ReflectionTypeSupportRoot+"/") {
+			source.WriteString(readGeneratedArtifact(t, workingDirectory, file.OutputPath()))
+		}
+	}
+	if source.Len() == 0 {
+		t.Fatal("reflection descriptors are absent")
+	}
+	return source.String()
 }
 
 func readGeneratedArtifact(

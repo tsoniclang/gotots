@@ -4,6 +4,7 @@ import (
 	genericoperation "github.com/tsoniclang/gotots/internal/emit/api/genericoperation"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"slices"
@@ -213,60 +214,39 @@ func NewFunctionStoreTargetEmission(
 	}, nil
 }
 
+type ProviderStorageValues interface {
+	FromProviderStorage(Context, ast.Node, types.Type, ExpressionEmission) (ExpressionEmission, error)
+	ToProviderStorage(Context, ast.Node, types.Type, ExpressionEmission) (ExpressionEmission, error)
+}
+
+func (e StoreTargetEmission) WithProviderStorage(values ProviderStorageValues) (StoreTargetEmission, error) {
+	if !e.Valid() || e.accessor || e.storage != StoreTargetStorageLogical || values == nil {
+		return StoreTargetEmission{}, &ResultError{
+			Result: "provider store target",
+			Reason: "expected a direct location and its storage operations",
+		}
+	}
+	e.storage, e.provider = StoreTargetStorageProvider, values
+	return e, nil
+}
+
+func (e StoreTargetEmission) CanUpdateDirectly(storageProjection bool) bool {
+	return !e.accessor && !e.property &&
+		(e.storage == StoreTargetStorageLogical ||
+			e.storage == StoreTargetStorageCanonical && !storageProjection)
+}
+
 func (e StoreTargetEmission) ReadValue(
 	context Context,
 	source ast.Node,
 ) (ExpressionEmission, error) {
-	var value ExpressionEmission
-	if e.accessor {
-		target, err := e.accessorRead(context)
-		if err != nil {
-			return ExpressionEmission{}, err
-		}
-		value = target
-	} else {
-		var err error
-		value, err = NewExpressionEmission(
-			e.Before(),
-			e.value,
-			e.Requests(),
-		)
-		if err != nil {
-			return ExpressionEmission{}, err
-		}
+	value, err := e.MutableValue(context, source)
+	if err != nil || !e.stableIdentity || e.storage != StoreTargetStorageLogical {
+		return value, err
 	}
-	switch e.storage {
-	case StoreTargetStorageLogical:
-		if !e.stableIdentity {
-			return value, nil
-		}
-		return context.Values().Transfer(
-			context,
-			source,
-			e.sourceType,
-			e.sourceType,
-			ValueTransferCopy,
-			value,
-		)
-	case StoreTargetStorageCanonical:
-		return context.Values().FromStorage(
-			context,
-			source,
-			e.sourceType,
-			value,
-		)
-	case StoreTargetStorageContainer:
-		return context.ContainerStorage().FromContainerStorage(
-			context,
-			source,
-			e.sourceType,
-			value,
-		)
-	}
-	return ExpressionEmission{}, &ResultError{
-		Result: "store target read",
-		Reason: "storage disposition is invalid",
-	}
+	return context.Values().Transfer(
+		context, source, e.sourceType, e.sourceType, ValueTransferCopy, value,
+	)
 }
 
 func (e StoreTargetEmission) MutableValue(
@@ -294,6 +274,8 @@ func (e StoreTargetEmission) MutableValue(
 	switch e.storage {
 	case StoreTargetStorageLogical:
 		return value, nil
+	case StoreTargetStorageProvider:
+		return e.provider.FromProviderStorage(context, source, e.sourceType, value)
 	case StoreTargetStorageCanonical:
 		return context.Values().FromStorage(
 			context,
@@ -377,6 +359,12 @@ func (e StoreTargetEmission) storeConcreteValue(context Context, source ast.Node
 		return NewExpressionEmission(append(location.Before(), assigned.Before()...), assigned.Value(), CombineRequests(location.Requests(), assigned.Requests()))
 	}
 	switch e.storage {
+	case StoreTargetStorageProvider:
+		var err error
+		value, err = e.provider.ToProviderStorage(context, source, e.sourceType, value)
+		if err != nil {
+			return ExpressionEmission{}, err
+		}
 	case StoreTargetStorageCanonical:
 		var err error
 		value, err = context.Values().ToStorage(
@@ -442,6 +430,13 @@ type GenericOperation = genericoperation.GenericOperation
 
 const (
 	GenericOperationInvalid                  = genericoperation.GenericOperationInvalid
+	GenericOperationConstant                 = genericoperation.GenericOperationConstant
+	GenericOperationSizeof                   = genericoperation.GenericOperationSizeof
+	GenericOperationAlignof                  = genericoperation.GenericOperationAlignof
+	GenericOperationOffsetof                 = genericoperation.GenericOperationOffsetof
+	GenericOperationMin                      = genericoperation.GenericOperationMin
+	GenericOperationMax                      = genericoperation.GenericOperationMax
+	GenericOperationPointerView              = genericoperation.GenericOperationPointerView
 	GenericOperationZero                     = genericoperation.GenericOperationZero
 	GenericOperationCopy                     = genericoperation.GenericOperationCopy
 	GenericOperationEqual                    = genericoperation.GenericOperationEqual
@@ -534,6 +529,14 @@ func SelectGenericOperation(
 		}
 	}
 	return selection, err
+}
+
+func SelectGenericOffset(field *types.Selection) (GenericOperationSelection, error) {
+	return genericoperation.SelectGenericOffset(field)
+}
+
+func SelectGenericConstant(value constant.Value) (GenericOperationSelection, error) {
+	return genericoperation.SelectGenericConstant(value)
 }
 
 func SelectGenericConstraintMethod(

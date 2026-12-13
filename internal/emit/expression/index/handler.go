@@ -7,21 +7,28 @@ import (
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	mapindexexpression "github.com/tsoniclang/gotots/internal/emit/expression/mapindex"
 	expressionoperands "github.com/tsoniclang/gotots/internal/emit/expression/operands"
+	selectorexpression "github.com/tsoniclang/gotots/internal/emit/expression/selector"
+	genericinstance "github.com/tsoniclang/gotots/internal/emit/generic/instance"
 	genericoperation "github.com/tsoniclang/gotots/internal/emit/generic/operation"
 	basictype "github.com/tsoniclang/gotots/internal/emit/type/basic"
 	definedtype "github.com/tsoniclang/gotots/internal/emit/type/defined"
-	pointertype "github.com/tsoniclang/gotots/internal/emit/type/pointer"
 	arrayvalue "github.com/tsoniclang/gotots/internal/emit/value/array"
 	integeroperand "github.com/tsoniclang/gotots/internal/emit/value/integer/operand"
 	"github.com/tsoniclang/gotots/internal/emit/value/maprepresentation"
-	slicevalue "github.com/tsoniclang/gotots/internal/emit/value/slice"
 )
 
 func Emit(
 	context api.Context,
 	children api.ChildEmitter,
-	source *ast.IndexExpr,
+	expression ast.Expr,
 ) (api.ExpressionEmission, error) {
+	if selector, selected := genericinstance.MethodSelector(context.TypesInfo(), expression); selected != nil {
+		return selectorexpression.Emit(context, children, selector, expression)
+	}
+	source, ok := expression.(*ast.IndexExpr)
+	if !ok {
+		return api.ExpressionEmission{}, api.Unsupported(context, api.CategoryExpression, expression)
+	}
 	operandType := context.TypesInfo().TypeOf(source.X)
 	if _, ok := maprepresentation.Source(context, operandType); ok {
 		return mapindexexpression.Emit(context, children, source)
@@ -32,25 +39,13 @@ func Emit(
 	if array, ok := arrayvalue.Resolve(context, operandType); ok {
 		return array.EmitIndex(context, children, source)
 	}
-	if _, pointedType, ok := pointertype.Resolve(operandType); ok {
-		if array, arrayOK := arrayvalue.Resolve(context, pointedType); arrayOK {
-			return emitPointerArrayIndex(context, children, source, array)
+	if pointer, ok := operandType.Underlying().(*types.Pointer); ok {
+		if array, arrayOK := arrayvalue.Resolve(context, pointer.Elem()); arrayOK {
+			return emitSequenceIndex(context, children, source, array.ElementType())
 		}
 	}
-	if defined, ok := definedtype.ResolvePointer(operandType); ok {
-		pointer, _ := defined.Pointer()
-		if array, arrayOK := arrayvalue.Resolve(
-			context,
-			pointer.Elem(),
-		); arrayOK {
-			return emitPointerArrayIndex(context, children, source, array)
-		}
-	}
-	if _, _, ok := slicevalue.Resolve(operandType); ok {
-		return emitSliceIndex(context, children, source)
-	}
-	if _, ok := definedtype.ResolveSlice(operandType); ok {
-		return emitSliceIndex(context, children, source)
+	if sequence, ok := operandType.Underlying().(*types.Slice); ok {
+		return emitSequenceIndex(context, children, source, sequence.Elem())
 	}
 	indexType := context.TypesInfo().TypeOf(source.Index)
 	resultType := context.TypesInfo().TypeOf(source)
@@ -105,6 +100,7 @@ func Emit(
 	}
 	target, handled, err := Apply(
 		context,
+		children,
 		source,
 		stringType,
 		indexType,
@@ -122,56 +118,19 @@ func Emit(
 	return target, nil
 }
 
-func emitPointerArrayIndex(
-	context api.Context,
-	children api.ChildEmitter,
-	source *ast.IndexExpr,
-	array arrayvalue.RuntimeArray,
-) (api.ExpressionEmission, error) {
-	elementType := array.ElementType()
-	if !types.Identical(context.TypesInfo().TypeOf(source), elementType) ||
-		context.ExpectedType() == nil ||
-		!types.AssignableTo(elementType, context.ExpectedType()) {
-		return api.ExpressionEmission{},
-			api.Unsupported(context, api.CategoryExpression, source)
-	}
-	address, err := children.Address(
-		context.
-			WithRole(api.RoleIndexOperand).
-			WithExpectedType(types.NewPointer(elementType)),
-		source,
-	)
-	if err != nil {
-		return api.ExpressionEmission{}, err
-	}
-	return context.Values().Pointee(
-		context,
-		source,
-		types.NewPointer(elementType),
-		address,
-	)
-}
-
 func isByte(sourceType types.Type) bool {
 	basic, ok := types.Unalias(sourceType).(*types.Basic)
 	return ok && basic.Kind() == types.Uint8
 }
 
-func emitSliceIndex(
+func emitSequenceIndex(
 	context api.Context,
 	children api.ChildEmitter,
 	source *ast.IndexExpr,
+	elementType types.Type,
 ) (api.ExpressionEmission, error) {
 	sourceType := context.TypesInfo().TypeOf(source.X)
-	_, elementType, ok := slicevalue.Resolve(sourceType)
-	defined, definedOK := definedtype.ResolveSlice(sourceType)
-	if definedOK {
-		sliceType, _ := defined.Slice()
-		elementType = sliceType.Elem()
-		ok = true
-	}
-	if !ok ||
-		context.TypesInfo().TypeOf(source) == nil ||
+	if context.TypesInfo().TypeOf(source) == nil ||
 		!types.Identical(context.TypesInfo().TypeOf(source), elementType) ||
 		context.ExpectedType() == nil ||
 		!types.AssignableTo(elementType, context.ExpectedType()) {
@@ -206,6 +165,7 @@ func emitSliceIndex(
 	}
 	target, handled, err := Apply(
 		context,
+		children,
 		source,
 		sourceType,
 		indexType,

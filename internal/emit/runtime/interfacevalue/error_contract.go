@@ -43,8 +43,8 @@ func errorInterface(
 		[]tsgo.HeritageClause{
 			factory.HeritageClause(
 				tsgo.HeritageClauseTokenKindExtendsKeyword,
-				[]tsgo.ExpressionWithTypeArguments{
-					factory.ExpressionWithTypeArguments(
+				[]tsgo.HeritageClauseElement{
+					factory.TypeReferenceNode(
 						factory.Identifier(valueName),
 						nil,
 					),

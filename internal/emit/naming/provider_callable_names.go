@@ -388,21 +388,40 @@ func (r *Registry) ProviderGenericOperations(
 
 func (n *File) providerCallableProfileValues(
 	profile gostdlib.ProviderCallableProfile,
-) ([]types.Object, error) {
+) ([]api.ProviderCanonicalValue, error) {
 	canonical := profile.CanonicalValues()
-	values := make([]types.Object, 0, len(canonical))
+	values := make([]api.ProviderCanonicalValue, 0, len(canonical))
 	for _, selected := range canonical {
 		identity := selected.SourceIdentity
 		object := n.owner.registry.providerObjectByIdentity[identity]
-		variable, ok := object.(*types.Var)
-		if !ok || variable.IsField() || variable.Pkg() == nil ||
-			variable.Parent() != variable.Pkg().Scope() {
-			return nil, &api.NameError{
-				Name:   identity,
-				Reason: "provider callable-profile canonical value has no exact source variable",
+		var contract types.Type
+		var err error
+		if selected.AdapterInterface != "" {
+			contract, err = n.providerProfileInterfaceType(selected.AdapterInterface)
+			if err != nil {
+				return nil, err
 			}
 		}
-		values = append(values, variable)
+		concrete, valid := gostdlibsource.CanonicalProfileObject(object, contract, selected.PointerFactory)
+		if !valid {
+			return nil, &api.NameError{
+				Name:   identity,
+				Reason: "canonical source does not satisfy its variable or adapter slot",
+			}
+		}
+		if variable, ok := object.(*types.Var); ok {
+			values = append(values, api.ProviderCanonicalValue{Variable: variable})
+			continue
+		}
+		adapter, err := n.InterfaceAdapter(concrete, contract)
+		if err != nil {
+			return nil, err
+		}
+		value := api.ProviderCanonicalValue{Adapter: adapter}
+		if selected.PointerFactory {
+			value.PointerFactory = concrete
+		}
+		values = append(values, value)
 	}
 	return values, nil
 }

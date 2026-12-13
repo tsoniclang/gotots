@@ -80,7 +80,7 @@ func emitVariantParameters(
 		genericParameters.Requests(),
 		targetSignature.Requests(),
 	)
-	if signature.RecvTypeParams().Len() != 0 {
+	if signature.Recv() != nil && len(api.GenericDeclarationParameters(function)) != 0 {
 		sourceBindings, bindErr := genericabi.SourceParameters(
 			function,
 			sourceParameters,

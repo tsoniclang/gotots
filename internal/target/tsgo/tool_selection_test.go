@@ -60,7 +60,7 @@ func TestResolveToolUsesSelectedGoAndProducesRelocatableIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(invocations), "tool -n tsgo") {
+	if !strings.Contains(string(invocations), "tool -n tsc") {
 		t.Fatalf("default TS-Go did not use selected Go executable:\n%s", invocations)
 	}
 }

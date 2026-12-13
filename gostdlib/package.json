@@ -60,17 +60,25 @@
       "types": "./dist/src/errors.d.ts",
       "default": "./dist/src/errors.js"
     },
-    "./flag.js": {
-      "types": "./dist/src/flag.d.ts",
-      "default": "./dist/src/flag.js"
-    },
     "./fmt.js": {
       "types": "./dist/src/fmt.d.ts",
       "default": "./dist/src/fmt.js"
     },
+    "./hash/maphash.js": {
+      "types": "./dist/src/hash/maphash.d.ts",
+      "default": "./dist/src/hash/maphash.js"
+    },
     "./internal/abi.js": {
       "types": "./dist/src/internal/abi.d.ts",
       "default": "./dist/src/internal/abi.js"
+    },
+    "./internal/bytealg.js": {
+      "types": "./dist/src/internal/bytealg.d.ts",
+      "default": "./dist/src/internal/bytealg.js"
+    },
+    "./internal/reflectlite.js": {
+      "types": "./dist/src/internal/reflectlite.d.ts",
+      "default": "./dist/src/internal/reflectlite.js"
     },
     "./internal/scalars.js": {
       "types": "./dist/src/internal/scalars.d.ts",
@@ -108,9 +116,9 @@
       "types": "./dist/src/internal/facets/named-bytes.d.ts",
       "default": "./dist/src/internal/facets/named-bytes.js"
     },
-    "./internal/facets/named-flag.js": {
-      "types": "./dist/src/internal/facets/named-flag.d.ts",
-      "default": "./dist/src/internal/facets/named-flag.js"
+    "./internal/facets/named-hash-maphash.js": {
+      "types": "./dist/src/internal/facets/named-hash-maphash.d.ts",
+      "default": "./dist/src/internal/facets/named-hash-maphash.js"
     },
     "./internal/facets/named-internal-abi.js": {
       "types": "./dist/src/internal/facets/named-internal-abi.d.ts",
@@ -248,10 +256,6 @@
       "types": "./dist/src/internal/facets/provider-os-signal.d.ts",
       "default": "./dist/src/internal/facets/provider-os-signal.js"
     },
-    "./internal/facets/provider-sort.js": {
-      "types": "./dist/src/internal/facets/provider-sort.d.ts",
-      "default": "./dist/src/internal/facets/provider-sort.js"
-    },
     "./internal/facets/provider-strings.js": {
       "types": "./dist/src/internal/facets/provider-strings.d.ts",
       "default": "./dist/src/internal/facets/provider-strings.js"
@@ -364,14 +368,6 @@
       "types": "./dist/src/slices.d.ts",
       "default": "./dist/src/slices.js"
     },
-    "./sort.js": {
-      "types": "./dist/src/sort.d.ts",
-      "default": "./dist/src/sort.js"
-    },
-    "./strconv.js": {
-      "types": "./dist/src/strconv.d.ts",
-      "default": "./dist/src/strconv.js"
-    },
     "./strings.js": {
       "types": "./dist/src/strings.d.ts",
       "default": "./dist/src/strings.js"
@@ -418,12 +414,12 @@
     "core:resolve": "cd .. && go run ./internal/testfixture/tsoniccore/install -root gostdlib",
     "unicode:generate": "cd .. && go run ./internal/contracts/gostdlib/unicodegenerate -output gostdlib/src/internal/portable/unicode/classification-data.generated.ts",
     "unicode:check": "cd .. && go run ./internal/contracts/gostdlib/unicodegenerate -output gostdlib/src/internal/portable/unicode/classification-data.generated.ts -check",
-    "contract:generate": "npm run core:resolve && cd .. && go run ./internal/contracts/gostdlib/generate -repository . -provider gostdlib -manifest gostdlib/contract/manifest.json -modules gostdlib/contract/modules.json -facets gostdlib/contract/facets.json -runtime gostdlib/contract/runtime.json -tsconfig gostdlib/tsconfig.json -scratch .temp/gostdlib-certify -goos linux -goarch amd64 -tags noasm -backend node -minimum-go go1.26.4 -maximum-go go1.26.4",
-    "contract:check": "npm run core:resolve && cd .. && go run ./internal/contracts/gostdlib/generate -repository . -provider gostdlib -manifest gostdlib/contract/manifest.json -modules gostdlib/contract/modules.json -facets gostdlib/contract/facets.json -runtime gostdlib/contract/runtime.json -tsconfig gostdlib/tsconfig.json -scratch .temp/gostdlib-certify -goos linux -goarch amd64 -tags noasm -backend node -minimum-go go1.26.4 -maximum-go go1.26.4 -check",
+    "contract:generate": "npm run core:resolve && cd .. && go run ./internal/contracts/gostdlib/generate -repository . -provider gostdlib -manifest gostdlib/contract/manifest.json -modules gostdlib/contract/modules.json -facets gostdlib/contract/facets.json -runtime gostdlib/contract/runtime.json -tsconfig gostdlib/tsconfig.json -scratch .temp/gostdlib-certify -goos linux -goarch amd64 -tags noasm -backend node",
+    "contract:check": "npm run core:resolve && cd .. && go run ./internal/contracts/gostdlib/generate -repository . -provider gostdlib -manifest gostdlib/contract/manifest.json -modules gostdlib/contract/modules.json -facets gostdlib/contract/facets.json -runtime gostdlib/contract/runtime.json -tsconfig gostdlib/tsconfig.json -scratch .temp/gostdlib-certify -goos linux -goarch amd64 -tags noasm -backend node -check",
     "runtime:generate": "cd .. && go run ./internal/emit/runtime/generate -contract gostdlib/contract/runtime.json -module . -output gostdlib/test/runtime-package -profile number -assembly provider-certification",
     "runtime:check": "cd .. && go run ./internal/emit/runtime/generate -contract gostdlib/contract/runtime.json -module . -output gostdlib/test/runtime-package -profile number -assembly provider-certification -check",
-    "runtime:build": "npm run core:resolve && go tool tsgo -p test/runtime-package/tsconfig.json",
-    "build:provider": "go tool tsgo -p tsconfig.json",
+    "runtime:build": "npm run core:resolve && go tool tsc -p test/runtime-package/tsconfig.json",
+    "build:provider": "go tool tsc -p tsconfig.json",
     "build": "npm run clean && npm run unicode:check && npm run contract:check && npm run runtime:check && npm run runtime:build && npm run build:provider",
     "check": "npm run build && node scripts/check-public-surface.mjs && node --test \"dist/test/**/*.test.js\"",
     "clean": "node scripts/clean.mjs"
@@ -433,6 +429,6 @@
   },
   "devDependencies": {
     "@gotots/runtime": "file:test/runtime-package",
-    "@types/node": "25.9.1"
+    "@types/node": "26.6.11"
   }
 }

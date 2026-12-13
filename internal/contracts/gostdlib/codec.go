@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"strings"
 
 	environmentcontract "github.com/tsoniclang/gotots/internal/contracts/environment"
 )
@@ -181,12 +180,10 @@ func validateDocument(document Document, sealed bool) error {
 		return manifestError("packageVersion", "value is empty")
 	case document.Backend == "":
 		return manifestError("backend", "value is empty")
-	case !strings.HasPrefix(document.GoVersion, "go"):
-		return manifestError("goVersion", "value is invalid")
-	case !strings.HasPrefix(document.MinimumGoVersion, "go"):
-		return manifestError("minimumGoVersion", "value is invalid")
-	case !strings.HasPrefix(document.MaximumGoVersion, "go"):
-		return manifestError("maximumGoVersion", "value is invalid")
+	case document.MinimumGoVersion != document.GoVersion:
+		return manifestError("minimumGoVersion", "does not match the certified Go version")
+	case document.MaximumGoVersion != document.GoVersion:
+		return manifestError("maximumGoVersion", "does not match the certified Go version")
 	case !validDigest(document.RuntimeDigest):
 		return manifestError("runtimeDigest", "value is not a sha256 digest")
 	case !validDigest(document.ProviderDigest):

@@ -220,9 +220,6 @@ func Build(
 		if typeErr != nil {
 			return nil, nil, typeErr
 		}
-		if api.ValueReceiverTypeName(owner) != nil {
-			typeArguments = nil
-		}
 		typeRequests = requests
 		sourceBindings, bindErr := genericabi.SourceParameters(
 			owner,

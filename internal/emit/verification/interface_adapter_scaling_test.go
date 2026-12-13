@@ -67,7 +67,7 @@ func measureZeroMethodAdapters(
 	writeProgramFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/interfaceadapterscaling\n\ngo 1.26.4\n",
+		"module example.com/interfaceadapterscaling\n\ngo 1.28\n",
 	)
 	var source strings.Builder
 	source.WriteString("package interfaceadapterscaling\n\n")

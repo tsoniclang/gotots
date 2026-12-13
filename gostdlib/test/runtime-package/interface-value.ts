@@ -1,5 +1,9 @@
 import type { GoString } from "./string-value.js";
 export abstract class GoInterfaceValue {
+    $go$generated?(): GoInterfaceValue;
+    $go$assignError?(failure: GoInterfaceValue): boolean | undefined;
+    $go$sliceLength?(): number;
+    $go$sliceSwap?(left: number, right: number): void;
     abstract readonly $go$type: {
         readonly comparable: boolean;
     };

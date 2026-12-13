@@ -3,7 +3,7 @@ import type { bool, gostring } from "@gotots/gostdlib/internal/scalars.js";
 
 import {
   decode,
-  decodedPathMatches,
+  decodedMatches,
   escapeFragment,
   escapePath,
   EscapeMode,
@@ -300,7 +300,7 @@ export function parseURL(rawURL: gostring): ParsedURL {
   if (fragment >= 0) {
     setFragment(result, rawURL.slice(fragment + 1));
   }
-  if (result.RawPath.text() !== "" && !decodedPathMatches(result.RawPath, result.Path)) {
+  if (result.RawPath.text() !== "" && !decodedMatches(result.RawPath, result.Path, EscapeMode.Path)) {
     result.RawPath = GoString.empty;
   }
   return result;

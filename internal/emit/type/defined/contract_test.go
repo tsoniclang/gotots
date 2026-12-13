@@ -472,7 +472,7 @@ func compileDefinedSource(t *testing.T, source string) string {
 	writeDefinedFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/spelling\n\ngo 1.26.4\n",
+		"module example.com/spelling\n\ngo 1.28\n",
 	)
 	writeDefinedFile(t, filepath.Join(directory, "source.go"), source)
 	loaded, err := load.One(context.Background(), load.Request{

@@ -236,8 +236,8 @@ func build(
 			[]tsgo.HeritageClause{
 				context.Factory().HeritageClause(
 					tsgo.HeritageClauseTokenKindExtendsKeyword,
-					[]tsgo.ExpressionWithTypeArguments{
-						context.Factory().ExpressionWithTypeArguments(
+					[]tsgo.HeritageClauseElement{
+						context.Factory().TypeReferenceNode(
 							context.Factory().Identifier(
 								runtimeValue.Name(),
 							),

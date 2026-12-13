@@ -4,11 +4,11 @@ import { GoPanic } from "@gotots/runtime/panic.js";
 
 import type { Type } from "../../../reflect.js";
 
-export interface RuntimeValueAdapter<T> {
-  new (value: T): GoInterfaceValue & { readonly $go$value: T };
+export interface RuntimeValueAdapter<T, Value extends GoInterfaceValue = GoInterfaceValue> {
+  new (value: T): Value & { readonly $go$value: T };
   $is(
     value: GoInterfaceValue | undefined,
-  ): value is GoInterfaceValue & { readonly $go$value: T };
+  ): value is Value & { readonly $go$value: T };
 }
 
 export type RuntimeValueAdapterResolver<T> = () => RuntimeValueAdapter<T>;

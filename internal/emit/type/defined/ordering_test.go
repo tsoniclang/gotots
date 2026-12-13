@@ -102,7 +102,7 @@ func executeCompoundOrderGo(
 	runnerDirectory := filepath.Join(workingDirectory, "order-go")
 	writeDefinedFile(t, filepath.Join(runnerDirectory, "go.mod"), `module example.com/order
 
-go 1.26.4
+go 1.28
 
 require example.com/definedbasic v0.0.0
 

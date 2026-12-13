@@ -57,9 +57,9 @@ func main() {
 		goRunner,
 		func(artifacts renderedArtifacts) {
 			for _, required := range []string{
-				"allocatePointer(new DefinedText",
+				"allocatePointer<DefinedText__from_reflectvalue>(new DefinedText__from_reflectvalue(",
 				"loadPointer(pointer)",
-				"allocatePointer(0)",
+				"allocatePointer<DefinedCount__from_reflectvalue>(0)",
 			} {
 				if !strings.Contains(artifacts.printed, required) {
 					t.Fatalf("defined scalar reflection artifact lacks %q", required)

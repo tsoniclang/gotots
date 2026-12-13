@@ -15,7 +15,7 @@ func TestProviderGenericCallsUseCertifiedTargetProjection(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/providerprojection\n\ngo 1.26.4\n",
+		"module example.com/providerprojection\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package providerprojection
 
@@ -302,16 +302,16 @@ func TimeAddress() time.Time {
 		"SlicesDeleteFuncKernel<",
 		"MapsEqualFuncKernel<",
 		"SlicesContainsFuncKernel<",
-		"export function SortDirect(source: RuntimeSlice<gostring>): void",
-		"export function SortStableDirect(source: RuntimeSlice<gostring>): void",
-		"export function SortNamed(source: RuntimeSlice<gostring>): void",
-		"export function SortLocal(source: RuntimeSlice<gostring>): void",
-		"export function SortGenericNamed(source: RuntimeSlice<gostring>): void",
-		"export function SortMethod(source: RuntimeSlice<gostring>): void",
+		"export function SortDirect(__go_source: RuntimeSlice<gostring>): void",
+		"export function SortStableDirect(__go_source: RuntimeSlice<gostring>): void",
+		"export function SortNamed(__go_source: RuntimeSlice<gostring>): void",
+		"export function SortLocal(__go_source: RuntimeSlice<gostring>): void",
+		"export function SortGenericNamed(__go_source: RuntimeSlice<gostring>): void",
+		"export function SortMethod(__go_source: RuntimeSlice<gostring>): void",
 		"export function SortVariable(",
 		"export function SortOpen(",
 		"export function SortChannelBacked(",
-		"export function SortRecovering(source: RuntimeSlice<gostring>): void",
+		"export function SortRecovering(__go_source: RuntimeSlice<gostring>): void",
 		"export function BinarySearchDirect(",
 		"export function CompareDirect(",
 		"export function ContainsDirect(",
@@ -328,7 +328,7 @@ func TimeAddress() time.Time {
 		"BigInt.asIntN(64, goNumberToBigInt(argument26))",
 	} {
 		if !strings.Contains(printed, exact) {
-			t.Fatalf("provider generic projection lacks %q:\n%s", exact, printed)
+			t.Fatalf("provider generic projection lacks %q", exact)
 		}
 	}
 	for _, forbidden := range []string{
@@ -340,7 +340,7 @@ func TimeAddress() time.Time {
 		"Awaitable<",
 	} {
 		if strings.Contains(printed, forbidden) {
-			t.Fatalf("provider generic projection retains %q:\n%s", forbidden, printed)
+			t.Fatalf("provider generic projection retains %q", forbidden)
 		}
 	}
 	for _, superseded := range []string{
@@ -365,7 +365,7 @@ func TimeAddress() time.Time {
 		"export async function MapsEqualDirect(",
 	} {
 		if strings.Contains(printed, superseded) {
-			t.Fatalf("provider generic projection retained %q:\n%s", superseded, printed)
+			t.Fatalf("provider generic projection retained %q", superseded)
 		}
 	}
 	waveThreeTypecheck(t, workingDirectory, artifacts.paths)
@@ -376,7 +376,7 @@ func TestProviderGenericCallableAndTupleBoundary(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/genericproviderboundary\n\ngo 1.26.4\n",
+		"module example.com/genericproviderboundary\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package genericproviderboundary
 

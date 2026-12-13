@@ -7,55 +7,51 @@ import (
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
-type reflectionSliceElement struct {
+type reflectionIndexedElement struct {
+	role       api.Role
 	member     reflectionMemberBox
 	storage    api.TypeEmission
 	descriptor api.NameReference
+}
+
+type reflectionSliceElement struct {
+	reflectionIndexedElement
 	zero       api.ExpressionEmission
 	structural bool
 }
 
-func newReflectionSliceElement(
+func newReflectionIndexedElement(
 	context api.Context,
 	names api.ReflectionNames,
 	reflectionType *types.TypeName,
 	elementType types.Type,
+	role api.Role,
 	scaffold *locationScaffold,
-) (reflectionSliceElement, error) {
+) (reflectionIndexedElement, error) {
 	member, err := newReflectionMemberBox(context, elementType)
 	if err != nil {
-		return reflectionSliceElement{}, err
+		return reflectionIndexedElement{}, err
 	}
 	descriptor, err := names.ReflectionValueType(elementType, reflectionType)
 	if err != nil {
-		return reflectionSliceElement{}, err
+		return reflectionIndexedElement{}, err
 	}
 	storage, err := context.ContainerStorage().ContainerStorageType(
-		context.WithRole(api.RoleSliceElementType),
+		context.WithRole(role),
 		nil,
 		elementType,
 	)
 	if err != nil {
-		return reflectionSliceElement{}, err
-	}
-	zero, err := context.ContainerStorage().ContainerStorageZero(
-		context.WithRole(api.RoleSliceElement),
-		nil,
-		elementType,
-	)
-	if err != nil {
-		return reflectionSliceElement{}, err
+		return reflectionIndexedElement{}, err
 	}
 	scaffold.requests = append(scaffold.requests, member.requests()...)
 	scaffold.requests = append(scaffold.requests, descriptor.Requests()...)
 	scaffold.requests = append(scaffold.requests, storage.Requests()...)
-	scaffold.requests = append(scaffold.requests, zero.Requests()...)
-	return reflectionSliceElement{
+	return reflectionIndexedElement{
+		role:       role,
 		member:     member,
 		storage:    storage,
 		descriptor: descriptor,
-		zero:       zero,
-		structural: context.Values().RequiresStructuralCopy(context, elementType),
 	}, nil
 }
 
@@ -69,14 +65,14 @@ func (e reflectionSliceElement) copyToStorage(
 		return api.ExpressionEmission{}, err
 	}
 	return context.ContainerStorage().ToContainerStorage(
-		context.WithRole(api.RoleSliceElement),
+		context.WithRole(e.role),
 		nil,
 		e.member.sourceType,
 		copied,
 	)
 }
 
-func (e reflectionSliceElement) copyFromBox(
+func (e reflectionIndexedElement) copyFromBox(
 	context api.Context,
 	operation string,
 	scaffold *locationScaffold,
@@ -91,7 +87,7 @@ func (e reflectionSliceElement) copyFromBox(
 		return api.ExpressionEmission{}, err
 	}
 	copied, err := context.Values().Transfer(
-		context.WithRole(api.RoleSliceElement),
+		context.WithRole(e.role),
 		nil,
 		e.member.sourceType,
 		e.member.sourceType,
@@ -104,7 +100,7 @@ func (e reflectionSliceElement) copyFromBox(
 	return copied, nil
 }
 
-func (e reflectionSliceElement) indexOperation(
+func (e reflectionIndexedElement) indexOperation(
 	context api.Context,
 	names api.ReflectionNames,
 	indexType api.NameReference,
@@ -122,7 +118,7 @@ func (e reflectionSliceElement) indexOperation(
 		return nil, err
 	}
 	read, err := target.ReadValue(
-		context.WithRole(api.RoleSliceElement),
+		context.WithRole(e.role),
 		nil,
 	)
 	if err != nil {
@@ -146,7 +142,7 @@ func (e reflectionSliceElement) indexOperation(
 		return nil, err
 	}
 	stored, err := target.StoreValue(
-		context.WithRole(api.RoleSliceElement),
+		context.WithRole(e.role),
 		nil,
 		value,
 	)
@@ -158,10 +154,18 @@ func (e reflectionSliceElement) indexOperation(
 		setStatements,
 		factory.ExpressionStatement(stored.Value()),
 	)
-	addressOperation, err := context.Names().Runtime(
-		api.RuntimeSliceAddress,
-		api.ImportPhaseValue,
-	)
+	var storage tsgo.Expression = factory.Identifier("instance")
+	addressSymbol := api.RuntimeSliceAddress
+	if e.role == api.RoleArrayElement {
+		addressSymbol = api.RuntimeRegionAddress
+		location, err := context.Names().Runtime(api.RuntimeArrayLocation, api.ImportPhaseValue)
+		if err != nil {
+			return nil, err
+		}
+		scaffold.requests = append(scaffold.requests, location.Requests()...)
+		storage = factory.CallExpression(location.Expression(factory), nil, nil, []tsgo.Expression{storage}, tsgo.NodeFlagsNone)
+	}
+	addressOperation, err := context.Names().Runtime(addressSymbol, api.ImportPhaseValue)
 	if err != nil {
 		return nil, err
 	}
@@ -172,7 +176,7 @@ func (e reflectionSliceElement) indexOperation(
 			nil,
 			[]tsgo.TypeNode{e.storage.Value()},
 			[]tsgo.Expression{
-				factory.Identifier("instance"),
+				storage,
 				factory.Identifier("index"),
 			},
 			tsgo.NodeFlagsNone,
@@ -186,7 +190,7 @@ func (e reflectionSliceElement) indexOperation(
 		return nil, err
 	}
 	pointer, err := context.Values().ProjectStoragePointer(
-		context.WithRole(api.RoleSliceElement),
+		context.WithRole(e.role),
 		nil,
 		e.member.sourceType,
 		storagePointer,

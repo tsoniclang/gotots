@@ -235,7 +235,7 @@ type variadicProject struct {
 func loadVariadicProject(t *testing.T) variadicProject {
 	t.Helper()
 	directory := t.TempDir()
-	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/variadic\n\ngo 1.26.4\n")
+	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/variadic\n\ngo 1.28\n")
 	writeFile(t, filepath.Join(directory, "source.go"), `package variadic
 
 type Accumulator struct {
@@ -375,7 +375,7 @@ func runVariadicGo(t *testing.T, projectDirectory string) string {
 	}
 	writeFile(t, filepath.Join(workingDirectory, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/variadic v0.0.0
 
@@ -464,7 +464,7 @@ type expressionNewProject struct {
 func loadExpressionNewProject(t *testing.T) expressionNewProject {
 	t.Helper()
 	directory := t.TempDir()
-	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/expressionnew\n\ngo 1.26.4\n")
+	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/expressionnew\n\ngo 1.28\n")
 	writeFile(t, filepath.Join(directory, "source.go"), `package expressionnew
 
 type Box struct {
@@ -521,7 +521,7 @@ func runExpressionNewGo(t *testing.T, projectDirectory string) string {
 	}
 	writeFile(t, filepath.Join(workingDirectory, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/expressionnew v0.0.0
 

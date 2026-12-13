@@ -6,7 +6,12 @@ import type { RuntimeSlice } from "@gotots/runtime/slice.js";
 import type { gostring, int, uint8 } from "@gotots/gostdlib/internal/scalars.js";
 
 import type { Time } from "./time.js";
+import { closed, listenUnix } from "./internal/node/net/unix.js";
 import { ProviderError } from "./internal/runtime/error.js";
+
+export const state: { ErrClosed: GoError } = {
+  ErrClosed: closed,
+};
 
 export interface Addr extends GoInterfaceValue {
   Network(): gostring;
@@ -32,8 +37,11 @@ export interface Listener extends GoInterfaceValue {
 
 export function Listen(
   network: gostring,
-  _address: gostring,
+  address: gostring,
 ): [Listener | undefined, GoError | undefined] {
+  if (network.text() === "unix") {
+    return listenUnix(address);
+  }
   return [
     undefined,
     ProviderError.fromText(`net.Listen ${network.text()} is not implemented by this backend`),

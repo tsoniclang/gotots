@@ -147,7 +147,7 @@ func compilePointerCallableFixture(
 	writeSourceImplementationFixture(
 		t,
 		filepath.Join(root, "go.mod"),
-		"module "+module+"\n\ngo 1.26.4\n",
+		"module "+module+"\n\ngo 1.28\n",
 	)
 	writeSourceImplementationFixture(
 		t,

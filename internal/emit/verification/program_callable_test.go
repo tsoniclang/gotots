@@ -265,7 +265,7 @@ func executeDemandGo(t *testing.T, workingDirectory string) string {
 	}
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/demand v0.0.0
 
@@ -475,7 +475,7 @@ func executeGenericReceiverDeferGo(
 		fmt.Sprintf(
 			`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/genericreceiverdefer v0.0.0
 

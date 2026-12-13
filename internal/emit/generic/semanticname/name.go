@@ -17,19 +17,6 @@ func ConcretizationSuffix(
 	)
 }
 
-func OperationName(
-	operation string,
-	method *types.Func,
-	signature *types.Signature,
-) (string, error) {
-	return operationName(
-		operation,
-		method,
-		signature,
-		typeIdentityResolver{},
-	)
-}
-
 func CapabilityModule(operation string) (string, error) {
 	if operation == "" {
 		return "", invalid("generic capability operation is empty")
@@ -83,30 +70,32 @@ func ConcretizationName(owner *types.Func, suffix string) (string, error) {
 }
 
 func Type(source types.Type) (string, error) {
-	return typeWithIdentity(source, typeIdentityResolver{})
+	return typeWithIdentity(source, nil, typeIdentityResolver{})
 }
 
 func TypeWithLocalIdentity(
 	source types.Type,
+	binders []*types.TypeParam,
 	localIdentity LocalNamedIdentity,
 ) (string, error) {
 	if localIdentity == nil {
 		return "", invalid("semantic local identity owner is nil")
 	}
-	return typeWithIdentity(source, typeIdentityResolver{
+	return typeWithIdentity(source, binders, typeIdentityResolver{
 		localIdentity: localIdentity,
 	})
 }
 
 func TypeWithIdentityTokens(
 	source types.Type,
+	binders []*types.TypeParam,
 	namedToken NamedTypeToken,
 	packageToken PackageToken,
 ) (string, error) {
 	if namedToken == nil || packageToken == nil {
 		return "", invalid("semantic identity-token owner is nil")
 	}
-	return typeWithIdentity(source, typeIdentityResolver{
+	return typeWithIdentity(source, binders, typeIdentityResolver{
 		namedToken:   namedToken,
 		packageToken: packageToken,
 	})
@@ -118,15 +107,26 @@ func Identifier(source string) string {
 
 func typeWithIdentity(
 	source types.Type,
+	binders []*types.TypeParam,
 	identity typeIdentityResolver,
 ) (string, error) {
 	if source == nil {
 		return "", invalid("semantic type is nil")
 	}
+	positions := make(map[*types.TypeParam]int, len(binders))
+	for index, parameter := range binders {
+		if parameter == nil {
+			return "", invalid("semantic parameter is missing")
+		}
+		if _, duplicate := positions[parameter]; duplicate {
+			return "", invalid("semantic parameter is duplicated")
+		}
+		positions[parameter] = index
+	}
 	return typeToken(
 		types.Unalias(source),
 		make(map[types.Type]struct{}),
-		make(map[*types.TypeParam]int),
+		positions,
 		identity,
 	)
 }
@@ -242,15 +242,9 @@ func typeToken(
 		if object == nil {
 			return "", invalid("semantic type parameter has no object")
 		}
-		index := selected.Index()
-		if index < 0 {
-			var ok bool
-			index, ok = parameters[selected]
-			if ok {
-				return "T" + strconv.Itoa(index), nil
-			}
-			index = len(parameters)
-			parameters[selected] = index
+		index, found := parameters[selected]
+		if !found {
+			return "", invalid("semantic type parameter has no declaration position")
 		}
 		return "T" + strconv.Itoa(index), nil
 	case *types.Union:
@@ -276,15 +270,6 @@ func typeToken(
 	default:
 		return "", invalid("unsupported semantic type " + types.TypeString(source, nil))
 	}
-}
-
-func signatureToken(signature *types.Signature) (string, error) {
-	return signatureTokenWithPending(
-		signature,
-		make(map[types.Type]struct{}),
-		make(map[*types.TypeParam]int),
-		typeIdentityResolver{},
-	)
 }
 
 func signatureTokenWithPending(

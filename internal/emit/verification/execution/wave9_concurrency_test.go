@@ -27,6 +27,7 @@ func TestWaveNineSerialExecutionCompilesWithoutAsyncArtifacts(t *testing.T) {
 		"WhollySynchronous",
 		"Buffered",
 		"CloseDrain",
+
 		"DirectionAndMeasure",
 		"ChannelRange",
 		"SelectDefault",
@@ -108,6 +109,35 @@ func TestWaveNineSerialExecutionCompilesWithoutAsyncArtifacts(t *testing.T) {
 	goOutput := executeSerialWaveNineGo(t, workingDirectory)
 	if targetOutput != goOutput {
 		t.Fatalf("serial execution mismatch:\nGo: %s\nTypeScript: %s", goOutput, targetOutput)
+	}
+}
+
+func TestDeferredCloseCapturesOriginalChannel(t *testing.T) {
+	program, err := load.Load(context.Background(), load.Request{
+		Directory: waveNineConcurrencyDirectory(), Pattern: ".",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := emit.NewRoot(program.Roots()[0].Types().Scope().Lookup("DeferredClose"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	emission, err := emit.CompileWithOptions(program, []emit.Root{root}, waveNineOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	working := t.TempDir()
+	artifacts := materializeArtifacts(t, emission, working)
+	runner := filepath.Join(working, "deferred-close.ts")
+	writeProgramFile(t, runner, `import "./program.js";
+import { DeferredClose } from "`+artifacts.packageModules["wave9concurrency"]+`";
+console.log(DeferredClose());
+`)
+	writeProgramFile(t, filepath.Join(working, "package.json"), "{\"type\":\"module\"}\n")
+	waveThreeTypecheck(t, working, append(artifacts.paths, runner))
+	if result := runProgram(t, working, "node", filepath.Join(working, "out", "deferred-close.js")); strings.TrimSpace(result) != "56" {
+		t.Fatalf("deferred channel result: %q", result)
 	}
 }
 
@@ -313,7 +343,7 @@ func executeSerialWaveNineGo(t *testing.T, workingDirectory string) string {
 	runnerDirectory := filepath.Join(workingDirectory, "go-serial-runner")
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/serial-runner
 
-go 1.26.4
+go 1.28
 
 require example.com/wave9concurrency v0.0.0
 

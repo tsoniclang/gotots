@@ -24,7 +24,7 @@ func TestMapSitesScaleLinearlyWithOneRuntimeDefinition(t *testing.T) {
 	for _, count := range counts {
 		directory := t.TempDir()
 		source := scalingSource(count)
-		writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/mapscaling\n\ngo 1.26.4\n")
+		writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/mapscaling\n\ngo 1.28\n")
 		writeFile(t, filepath.Join(directory, "source.go"), source)
 		loaded, err := load.One(context.Background(), load.Request{
 			Directory: directory,

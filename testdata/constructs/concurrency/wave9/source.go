@@ -34,6 +34,25 @@ func Ordering() int32 {
 		secondUnbuffered
 }
 
+func DeferredClose() int32 {
+	first := make(chan int32, 1)
+	second := make(chan int32, 1)
+	func(output chan<- int32) {
+		defer close(output)
+		output = second
+		first <- 12
+		output <- 44
+	}(first)
+	result := <-first
+	if _, ok := <-first; ok {
+		return -1
+	}
+	if value, ok := <-second; ok {
+		return result + value
+	}
+	return -2
+}
+
 func CloseDrain() int32 {
 	values := make(chan int32, 1)
 	values <- 5

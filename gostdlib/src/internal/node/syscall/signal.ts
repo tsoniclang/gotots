@@ -1,3 +1,19 @@
+import type { int, int64, uintptr } from "../../scalars.js";
+
+export function signalProcessID(pid: int, signal: int64): uintptr {
+  const number = Number(BigInt.asIntN(32, signal));
+  if (number < 0 || number > 64) return 22n;
+  try {
+    process.kill(Number(BigInt.asIntN(32, pid)), number);
+    return 0n;
+  } catch (failure) {
+    if (failure instanceof Error && "errno" in failure && typeof failure.errno === "number") {
+      return BigInt(-failure.errno);
+    }
+    throw failure;
+  }
+}
+
 export function signalName(number: number): string {
   switch (number) {
     case 1:

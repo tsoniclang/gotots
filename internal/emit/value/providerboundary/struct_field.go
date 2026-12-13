@@ -8,7 +8,6 @@ import (
 	"github.com/tsoniclang/gotots/internal/contracts/tsoniccore"
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	pointermarker "github.com/tsoniclang/gotots/internal/emit/marker/pointer"
-	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
 func StructField(
@@ -35,28 +34,12 @@ func ReadStructField(
 	if err != nil || !providerOwned {
 		return api.ExpressionEmission{}, providerOwned, err
 	}
-	raw, err := api.NewExpressionEmission(
-		receiver.Before(),
-		context.Factory().PropertyAccessExpression(
-			receiver.Value(),
-			nil,
-			context.Factory().Identifier(selected.Member()),
-			tsgo.NodeFlagsNone,
-		),
-		receiver.Requests(),
-	)
+	target, err := propertyStorage(context, children, receiver, selected.Member(), field.Type())
 	if err != nil {
 		return api.ExpressionEmission{}, true, err
 	}
-	converted, _, err := FromProviderValue(
-		context.WithRole(api.RoleStructField),
-		children,
-		nil,
-		"",
-		field.Type(),
-		raw,
-	)
-	return converted, true, err
+	value, err := target.ReadValue(context.WithRole(api.RoleStructField), source)
+	return value, true, err
 }
 
 func ToProviderStructField(
@@ -94,128 +77,77 @@ func StructFieldStoreTarget(
 	if err != nil || !providerOwned {
 		return api.StoreTargetEmission{}, providerOwned, err
 	}
-	ownerName := "$providerOwner"
-	productName := "$productValue"
-	raw := api.DirectExpression(context.Factory().PropertyAccessExpression(
-		context.Factory().Identifier(ownerName),
-		nil,
-		context.Factory().Identifier(selected.Member()),
-		tsgo.NodeFlagsNone,
-	))
-	read, readChanged, err := FromProviderValue(
-		context.WithRole(api.RoleStructField),
-		children,
-		nil,
-		"",
-		field.Type(),
-		raw,
-	)
-	if err != nil {
-		return api.StoreTargetEmission{}, true, err
-	}
-	write, writeChanged, err := ToProviderValue(
-		context.WithRole(api.RoleStructAssignField),
-		children,
-		nil,
-		"",
-		field.Type(),
-		api.DirectExpression(context.Factory().Identifier(productName)),
-	)
-	if err != nil {
-		return api.StoreTargetEmission{}, true, err
-	}
-	if !readChanged && !writeChanged {
-		target, directErr := api.NewPropertyStoreTargetEmission(
-			context.Factory(),
-			receiver,
-			selected.Member(),
-			field.Type(),
-		)
-		return target, true, directErr
-	}
-	providerContext, err := providerRepresentationContext(context, nil)
-	if err != nil {
-		return api.StoreTargetEmission{}, true, err
-	}
-	productField, err := children.RepresentedType(
-		context.WithRole(api.RoleStructField),
-		source,
-		field.Type(),
-	)
-	if err != nil {
-		return api.StoreTargetEmission{}, true, err
-	}
-	providerOwner, err := children.RepresentedType(
-		providerContext.WithRole(api.RoleStructField),
-		source,
-		ownerType,
-	)
-	if err != nil {
-		return api.StoreTargetEmission{}, true, err
-	}
-	getter := conversionArrow(
-		context,
-		ownerName,
-		providerOwner.Value(),
-		productField.Value(),
-		read,
-	)
-	setterBody := append(write.Before(), context.Factory().ExpressionStatement(
-		context.Factory().BinaryExpression(
-			nil,
-			context.Factory().PropertyAccessExpression(
-				context.Factory().Identifier(ownerName),
-				nil,
-				context.Factory().Identifier(selected.Member()),
-				tsgo.NodeFlagsNone,
-			),
-			nil,
-			context.Factory().BinaryOperatorToken(tsgo.BinaryOperatorEqualsToken),
-			write.Value(),
-		),
-	))
-	setterBody = append(
-		setterBody,
-		context.Factory().ReturnStatement(context.Factory().Identifier(productName)),
-	)
-	setter := context.Factory().ArrowFunction(
-		nil,
-		nil,
-		[]tsgo.ParameterDeclaration{
-			context.Factory().ParameterDeclaration(
-				nil,
-				nil,
-				context.Factory().Identifier(ownerName),
-				nil,
-				providerOwner.Value(),
-				nil,
-			),
-			context.Factory().ParameterDeclaration(
-				nil,
-				nil,
-				context.Factory().Identifier(productName),
-				nil,
-				productField.Value(),
-				nil,
-			),
-		},
-		productField.Value(),
-		context.Factory().EqualsGreaterThanToken(),
-		context.Factory().Block(setterBody, true),
-	)
-	requests := api.CombineRequests(
-		providerOwner.Requests(),
-		productField.Requests(),
-		read.Requests(),
-		write.Requests(),
-	)
-	target, err := api.NewFunctionStoreTargetEmission(
-		api.DirectExpression(getter, requests...),
-		api.DirectExpression(setter, requests...),
-		[]api.ExpressionEmission{receiver},
-		field.Type(),
-	)
+	target, err := propertyStorage(context, children, receiver, selected.Member(), field.Type())
 	return target, true, err
+}
+
+func propertyStorage(
+	context api.Context,
+	children api.ChildEmitter,
+	receiver api.ExpressionEmission,
+	member string,
+	sourceType types.Type,
+) (api.StoreTargetEmission, error) {
+	raw, err := api.NewPropertyStoreTargetEmission(context.Factory(), receiver, member, sourceType)
+	if err != nil {
+		return api.StoreTargetEmission{}, err
+	}
+	return raw.WithProviderStorage(providerStorage{children})
+}
+
+func PackageVariable(
+	context api.Context,
+	children api.ChildEmitter,
+	variable *types.Var,
+) (api.StoreTargetEmission, error) {
+	reference, err := context.Names().PackageVariable(variable)
+	if err != nil {
+		return api.StoreTargetEmission{}, err
+	}
+	if !reference.ProviderBoundary() {
+		return api.NewCanonicalStorageTargetEmission(
+			reference.Expression(context.Factory()), variable.Type(), reference.Requests(),
+		)
+	}
+	receiver := api.DirectExpression(reference.StateExpression(context.Factory()), reference.Requests()...)
+	return propertyStorage(context, children, receiver, reference.FieldName(), variable.Type())
+}
+
+func ReadPackageVariable(
+	context api.Context,
+	children api.ChildEmitter,
+	source ast.Node,
+	variable *types.Var,
+) (api.ExpressionEmission, error) {
+	target, err := PackageVariable(context, children, variable)
+	if err != nil {
+		return api.ExpressionEmission{}, err
+	}
+	return target.ReadValue(context, source)
+}
+
+type providerStorage struct {
+	children api.ChildEmitter
+}
+
+func (storage providerStorage) FromProviderStorage(
+	context api.Context,
+	_ ast.Node,
+	sourceType types.Type,
+	value api.ExpressionEmission,
+) (api.ExpressionEmission, error) {
+	projected, _, err := FromProviderValue(context, storage.children, nil, "", sourceType, value)
+	return projected, err
+}
+
+func (storage providerStorage) ToProviderStorage(
+	context api.Context,
+	_ ast.Node,
+	sourceType types.Type,
+	value api.ExpressionEmission,
+) (api.ExpressionEmission, error) {
+	projected, _, err := ToProviderValue(context, storage.children, nil, "", sourceType, value)
+	return projected, err
 }
 
 func AddressStructField(
@@ -230,18 +162,6 @@ func AddressStructField(
 	if err != nil || !providerOwned {
 		return api.ExpressionEmission{}, providerOwned, err
 	}
-	providerContext, err := providerRepresentationContext(context, nil)
-	if err != nil {
-		return api.ExpressionEmission{}, true, err
-	}
-	providerStorage, err := providerContext.Values().StorageType(
-		providerContext.WithRole(api.RoleStorageType),
-		source,
-		field.Type(),
-	)
-	if err != nil {
-		return api.ExpressionEmission{}, true, err
-	}
 	raw, err := api.NewPropertyStoreTargetEmission(
 		context.Factory(),
 		receiver,
@@ -251,100 +171,70 @@ func AddressStructField(
 	if err != nil {
 		return api.ExpressionEmission{}, true, err
 	}
-	raw, err = raw.CaptureLocation(context)
+	projected, err := AddressStorage(context, children, source, raw)
+	return projected, true, err
+}
+
+func AddressStorage(
+	context api.Context,
+	children api.ChildEmitter,
+	source ast.Node,
+	target api.StoreTargetEmission,
+) (api.ExpressionEmission, error) {
+	raw, err := target.CaptureLocation(context)
 	if err != nil {
-		return api.ExpressionEmission{}, true, err
+		return api.ExpressionEmission{}, err
+	}
+	provider, err := providerRepresentationContext(context, nil)
+	if err != nil {
+		return api.ExpressionEmission{}, err
+	}
+	providerStorage, err := children.RepresentedType(
+		provider.WithRole(api.RoleStorageType), source, raw.SourceType(),
+	)
+	if err != nil {
+		return api.ExpressionEmission{}, err
+	}
+	location, err := api.NewExpressionEmission(raw.Before(), raw.Value(), raw.Requests())
+	if err != nil {
+		return api.ExpressionEmission{}, err
 	}
 	address, err := pointermarker.Operation(
 		context,
 		tsoniccore.SymbolAddressOf,
 		[]api.TypeEmission{providerStorage},
-		[]api.ExpressionEmission{api.DirectExpression(
-			raw.Value(),
-			raw.Requests()...,
-		)},
+		[]api.ExpressionEmission{location},
 	)
 	if err != nil {
-		return api.ExpressionEmission{}, true, err
+		return api.ExpressionEmission{}, err
 	}
-	address, err = api.NewExpressionEmission(
-		append(raw.Before(), address.Before()...),
-		address.Value(),
-		address.Requests(),
-	)
-	if err != nil {
-		return api.ExpressionEmission{}, true, err
-	}
-	projected, err := ProjectStructFieldPointer(
-		context,
-		providerContext,
-		children,
-		source,
-		field.Type(),
-		address,
-	)
-	return projected, true, err
+	return projectStoragePointer(context, providerStorage, children, source, raw.SourceType(), address)
 }
 
-func ProjectStructFieldPointer(
+func projectStoragePointer(
 	context api.Context,
-	providerContext api.Context,
+	providerStorage api.TypeEmission,
 	children api.ChildEmitter,
 	source ast.Node,
 	fieldType types.Type,
 	pointer api.ExpressionEmission,
 ) (api.ExpressionEmission, error) {
-	fromProvider, fromChanged, err := structFieldStorageConversion(
-		context,
-		providerContext,
-		children,
-		source,
-		fieldType,
-		"$providerField",
-		true,
+	fromProvider, fromChanged, err := FromProviderValue(
+		context, children, nil, "", fieldType, api.DirectExpression(context.Factory().Identifier("$providerField")),
 	)
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	toProvider, toChanged, err := structFieldStorageConversion(
-		context,
-		providerContext,
-		children,
-		source,
-		fieldType,
-		"$productField",
-		false,
+	toProvider, toChanged, err := ToProviderValue(
+		context, children, nil, "", fieldType, api.DirectExpression(context.Factory().Identifier("$productField")),
 	)
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	productStorageRequired, err := context.Values().RequiresStorageProjection(
-		context,
-		fieldType,
-	)
-	if err != nil {
-		return api.ExpressionEmission{}, err
-	}
-	providerStorageRequired, err := providerContext.Values().RequiresStorageProjection(
-		providerContext,
-		fieldType,
-	)
-	if err != nil {
-		return api.ExpressionEmission{}, err
-	}
-	storageChanged := productStorageRequired || providerStorageRequired
-	if !fromChanged && !toChanged && !storageChanged {
+	if !fromChanged && !toChanged {
 		return pointer, nil
 	}
-	productStorage, err := context.Values().StorageType(context, source, fieldType)
-	if err != nil {
-		return api.ExpressionEmission{}, err
-	}
-	providerStorage, err := providerContext.Values().StorageType(
-		providerContext,
-		source,
-		fieldType,
-	)
+	productStorage, err := children.RepresentedType(context.WithRole(api.RoleUnaryOperand), source, fieldType)
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
@@ -376,60 +266,4 @@ func ProjectStructFieldPointer(
 			),
 		},
 	)
-}
-
-func structFieldStorageConversion(
-	context api.Context,
-	providerContext api.Context,
-	children api.ChildEmitter,
-	source ast.Node,
-	fieldType types.Type,
-	parameter string,
-	fromProvider bool,
-) (api.ExpressionEmission, bool, error) {
-	sourceContext := context
-	targetContext := providerContext
-	if fromProvider {
-		sourceContext = providerContext
-		targetContext = context
-	}
-	logical, err := sourceContext.Values().FromStorage(
-		sourceContext,
-		source,
-		fieldType,
-		api.DirectExpression(context.Factory().Identifier(parameter)),
-	)
-	if err != nil {
-		return api.ExpressionEmission{}, false, err
-	}
-	changed := false
-	if fromProvider {
-		logical, changed, err = FromProviderValue(
-			context,
-			children,
-			nil,
-			"",
-			fieldType,
-			logical,
-		)
-	} else {
-		logical, changed, err = ToProviderValue(
-			context,
-			children,
-			nil,
-			"",
-			fieldType,
-			logical,
-		)
-	}
-	if err != nil {
-		return api.ExpressionEmission{}, false, err
-	}
-	stored, err := targetContext.Values().ToStorage(
-		targetContext,
-		source,
-		fieldType,
-		logical,
-	)
-	return stored, changed, err
 }

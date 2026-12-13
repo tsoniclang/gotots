@@ -31,7 +31,7 @@ func BuildPointerSlice(factory tsgo.Factory, name, sliceName, panicName string, 
 	}
 	return typescriptclass.Declaration(factory, []tsgo.ModifierLike{factory.ExportKeyword()}, factory.Identifier(name),
 		[]tsgo.TypeParameterDeclaration{target.typeParameter()}, []tsgo.HeritageClause{factory.HeritageClause(
-			tsgo.HeritageClauseTokenKindExtendsKeyword, []tsgo.ExpressionWithTypeArguments{
+			tsgo.HeritageClauseTokenKindExtendsKeyword, []tsgo.HeritageClauseElement{
 				factory.ExpressionWithTypeArguments(factory.Identifier(sliceName), []tsgo.TypeNode{target.typeT()}),
 			})}, members)
 }

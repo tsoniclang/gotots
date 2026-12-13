@@ -6,6 +6,7 @@ import (
 	"github.com/tsoniclang/gotots/internal/contracts/gostdlib"
 	gostdlibsource "github.com/tsoniclang/gotots/internal/contracts/gostdlib/sourcecontract"
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	interfacecontract "github.com/tsoniclang/gotots/internal/emit/runtime/interfacevalue/contract"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
@@ -216,13 +217,7 @@ func BuildProfile(
 				protocolConflicts,
 				panicReference.Name(),
 			),
-			profileFromMethod(
-				context.Factory(),
-				name,
-				reverseName,
-				contractName,
-				canonical.TypeName(),
-			),
+			fromMethod(context.Factory(), name, profileNullableType(context.Factory(), contractName), canonical),
 			profileToMethod(
 				context.Factory(),
 				name,
@@ -244,10 +239,7 @@ func BuildProfile(
 				protocolConflicts,
 				panicReference.Name(),
 			),
-			profileGeneratedValueMethod(
-				context.Factory(),
-				canonical.TypeName(),
-			),
+			interfacecontract.GeneratedMethod(context.Factory(), profileNamedType(context.Factory(), canonical.TypeName()), payload(context.Factory())),
 		},
 		reverseMembers...,
 	)

@@ -44,9 +44,11 @@ import {
   FullRuneInString,
   RuneError,
   RuneCount,
+  RuneCountInString,
   RuneSelf,
   RuneStart,
   UTFMax,
+  Valid,
   ValidString,
 } from "../src/unicode/utf8.js";
 
@@ -63,6 +65,10 @@ test("unicode properties and case mappings match selected Go tables", () => {
   assert.equal(IsSpace(0x3000), true);
   assert.equal(ToUpper(0x00b5), 0x039c);
   assert.equal(ToLower(0x0130), 0x0069);
+  assert.equal(Is(state.Mn, 0x0301), true);
+  assert.equal(Is(state.Mn, 0xe0100), true);
+  assert.equal(Is(state.Mn, 0x0903), false);
+  assert.equal(Is(state.Mn, 0x00e9), false);
   assert.equal(Is(state.Zs, 0x202f), true);
   assert.equal(Is(state.Nd, 0x0665), true);
   assert.equal(Is(state.Nd, 0x2165), false);
@@ -151,3 +157,12 @@ function goText(value: string): string {
 function byteSlice(value: string): RuntimeSlice<number> {
   return RuntimeSlice.literal([...value].map((character) => character.charCodeAt(0)));
 }
+test("UTF-8 validity distinguishes a real replacement rune from broken bytes", () => {
+  const valid = String.fromCharCode(0xef, 0xbf, 0xbd, 0xc2, 0x80);
+  const invalid = valid + String.fromCharCode(0xf0, 0x90);
+  assert.equal(Valid(byteSlice(valid)), true);
+  assert.equal(Valid(byteSlice(invalid)), false);
+  assert.equal(Valid(RuntimeSlice.nil()), true);
+  assert.equal(RuneCountInString(GoString.fromText(valid)), 2n);
+  assert.equal(RuneCountInString(GoString.fromText(invalid)), 4n);
+});

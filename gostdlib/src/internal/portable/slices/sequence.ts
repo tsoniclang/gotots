@@ -1,9 +1,9 @@
 import { GoPanic } from "@gotots/runtime/panic.js";
-import type { bool, int64 } from "@gotots/gostdlib/internal/scalars.js";
-import { hostInteger } from "../../host-integer.js";
+import type { bool, int, int64 } from "@gotots/gostdlib/internal/scalars.js";
+import { hostInteger, integerFromHost } from "../../host-integer.js";
 import { RuntimeSlice } from "@gotots/runtime/slice.js";
 
-import { Seq } from "../iter/sequence.js";
+import { Seq, Seq2 } from "../iter/sequence.js";
 import {
   type BinaryLess,
   type Convert,
@@ -152,6 +152,64 @@ export function SortedFunc<E, EStorage>(
   return RuntimeSlice.literal(
     values.map((value): EStorage => toStorage(copyElement(value))),
   );
+}
+
+export function Backward<S, E, EStorage>(
+  toSlice: Convert<S, RuntimeSlice<EStorage>>,
+  copyElement: CopyValue<E>,
+  fromStorage: FromContainerStorage<E, EStorage>,
+  source: S,
+): Seq2<int, E> {
+  const values = toSlice(source);
+  return new Seq2<int, E>((yieldValue): void => {
+    for (let index = values.length - 1; index >= 0; index--) {
+      if (yieldValue === undefined) {
+        GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+      }
+      if (!yieldValue(integerFromHost(index), readElement(values, index, copyElement, fromStorage))) {
+        return;
+      }
+    }
+  });
+}
+
+type Extremum<Element> = (left: Element, right: Element) => Element;
+
+export function Max<S, E, EStorage>(
+  maximum: Extremum<E>,
+  toSlice: Convert<S, RuntimeSlice<EStorage>>,
+  copyElement: CopyValue<E>,
+  fromStorage: FromContainerStorage<E, EStorage>,
+  source: S,
+): E {
+  return extremum("Max", maximum, toSlice(source), copyElement, fromStorage);
+}
+
+export function Min<S, E, EStorage>(
+  minimum: Extremum<E>,
+  toSlice: Convert<S, RuntimeSlice<EStorage>>,
+  copyElement: CopyValue<E>,
+  fromStorage: FromContainerStorage<E, EStorage>,
+  source: S,
+): E {
+  return extremum("Min", minimum, toSlice(source), copyElement, fromStorage);
+}
+
+function extremum<E, EStorage>(
+  operation: "Min" | "Max",
+  reduce: Extremum<E>,
+  values: RuntimeSlice<EStorage>,
+  copyElement: CopyValue<E>,
+  fromStorage: FromContainerStorage<E, EStorage>,
+): E {
+  if (values.length === 0) {
+    GoPanic.raiseRuntime("slices." + operation + ": empty list");
+  }
+  let result = readElement(values, 0, copyElement, fromStorage);
+  for (let index = 1; index < values.length; index++) {
+    result = reduce(result, readElement(values, index, copyElement, fromStorage));
+  }
+  return result;
 }
 
 export function Values<S, E, EStorage>(

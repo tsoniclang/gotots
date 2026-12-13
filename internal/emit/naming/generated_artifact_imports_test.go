@@ -290,7 +290,7 @@ func TestPrivateMethodNamesDoNotCollideWithExportedPortableIdentifier(t *testing
 	}
 }
 
-func TestInterfaceAdapterSupportModulesFollowSemanticOwnership(t *testing.T) {
+func TestTypeSupportModulesFollowSemanticOwnership(t *testing.T) {
 	modelPackage := types.NewPackage("example.com/model", "model")
 	dependencyPackage := types.NewPackage("example.com/dependency", "dependency")
 	modelType := installNamedStructType(t, modelPackage, "Item")
@@ -325,12 +325,13 @@ func TestInterfaceAdapterSupportModulesFollowSemanticOwnership(t *testing.T) {
 		want   string
 	}{
 		{name: "language scalar", source: types.Typ[types.Int32], want: "language/scalars"},
+		{name: "language interface", source: types.NewInterfaceType(nil, nil).Complete(), want: "language/values"},
 		{name: "package-associated named type", source: modelType, want: "packages/model"},
 		{name: "cross-package generic instance", source: instantiatedModelType, want: "composites/structs"},
 		{name: "cross-package composite", source: composite, want: "composites/structs"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			got, err := registry.interfaceAdapterSupportModule(test.source)
+			got, err := registry.typeSupportModule(test.source)
 			if err != nil {
 				t.Fatal(err)
 			}

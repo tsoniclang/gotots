@@ -10,6 +10,7 @@ import (
 	selectionvalue "github.com/tsoniclang/gotots/internal/emit/selection"
 	pointertype "github.com/tsoniclang/gotots/internal/emit/type/pointer"
 	arrayvalue "github.com/tsoniclang/gotots/internal/emit/value/array"
+	"github.com/tsoniclang/gotots/internal/emit/value/providerboundary"
 )
 
 func Emit(
@@ -79,11 +80,7 @@ func emitAddressedOperand(context api.Context, children api.ChildEmitter, source
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	address, err := array.PointerToValue(context, children, source, value)
-	if err != nil {
-		return api.ExpressionEmission{}, err
-	}
-	return pointermarker.Guard(context, address)
+	return array.PointerToValue(context, children, source, value)
 }
 
 func emitOperand(
@@ -182,9 +179,12 @@ func packageVariable(
 		return api.ExpressionEmission{},
 			api.Unsupported(context, api.CategoryExpression, source)
 	}
-	target, err := context.Names().PackageVariable(variable)
+	target, err := providerboundary.PackageVariable(context, children, variable)
 	if err != nil {
 		return api.ExpressionEmission{}, err
+	}
+	if !target.UsesCanonicalStorage() {
+		return providerboundary.AddressStorage(context, children, source, target)
 	}
 	storageType, err := context.Values().StorageType(
 		context.WithRole(api.RoleStorageType),
@@ -199,7 +199,7 @@ func packageVariable(
 		tsoniccore.SymbolAddressOf,
 		[]api.TypeEmission{storageType},
 		[]api.ExpressionEmission{api.DirectExpression(
-			target.Expression(context.Factory()),
+			target.Value(),
 			target.Requests()...,
 		)},
 	)

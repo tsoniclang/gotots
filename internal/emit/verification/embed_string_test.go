@@ -17,7 +17,7 @@ func TestEmbeddedStringPrintsTypechecksAndExecutesExactBytes(t *testing.T) {
 	project := t.TempDir()
 	writeProgramFile(t, filepath.Join(project, "go.mod"), `module example.com/embedstring
 
-go 1.26.4
+go 1.28
 `)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package embedstring
 
@@ -87,7 +87,7 @@ console.log(Array.from(Audit().text(), (value) => value.charCodeAt(0).toString(1
 	writeProgramFile(t, filepath.Join(goRunner, "go.mod"), fmt.Sprintf(
 		`module example.com/embedstring-runner
 
-go 1.26.4
+go 1.28
 
 require example.com/embedstring v0.0.0
 

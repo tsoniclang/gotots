@@ -470,7 +470,7 @@ func TestQualifiedNameReferenceBuildsTypedValueAndTypePaths(t *testing.T) {
 		!valueNameOK ||
 		valueName.Text() != "Builder" ||
 		entity.Left().(tsgo.Identifier).Text() != "strings" ||
-		entity.Right().Text() != "Builder" ||
+		entity.Right().(tsgo.Identifier).Text() != "Builder" ||
 		!memberNameOK ||
 		memberName.Text() != "String" ||
 		len(reference.Requests()) != 1 {

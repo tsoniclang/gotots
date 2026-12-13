@@ -15,7 +15,7 @@ func TestDisabledFmtWriterCallablesSelectDirectProfiles(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/directfmtwriter\n\ngo 1.26.4\n",
+		"module example.com/directfmtwriter\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package directfmtwriter
 
@@ -84,7 +84,7 @@ func TestDisabledIoFsCallablesSelectDirectProfiles(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/directiofs\n\ngo 1.26.4\n",
+		"module example.com/directiofs\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package directiofs
 
@@ -196,7 +196,7 @@ func TestDisabledIoReadFullSelectsDirectProfile(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/directioread\n\ngo 1.26.4\n",
+		"module example.com/directioread\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package directioread
 
@@ -250,7 +250,7 @@ func TestDisabledStatefulProfileSelectsDirectCarrier(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/directstatefulprofile\n\ngo 1.26.4\n",
+		"module example.com/directstatefulprofile\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package directstatefulprofile
 

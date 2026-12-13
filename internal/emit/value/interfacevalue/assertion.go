@@ -5,7 +5,6 @@ import (
 	"go/types"
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
-	interfaceadapter "github.com/tsoniclang/gotots/internal/emit/declaration/interfaceadapter"
 	interfacecontract "github.com/tsoniclang/gotots/internal/emit/runtime/interfacevalue/contract"
 	panicnilruntime "github.com/tsoniclang/gotots/internal/emit/runtime/panicnil"
 	interfacetype "github.com/tsoniclang/gotots/internal/emit/type/interfacevalue"
@@ -72,7 +71,7 @@ func Test(
 			context.Factory().PropertyAccessExpression(
 				context.Factory().Identifier(adapter.Name()),
 				nil,
-				context.Factory().Identifier(interfaceadapter.GuardMember),
+				context.Factory().Identifier(interfacecontract.GuardMember),
 				tsgo.NodeFlagsNone,
 			),
 			nil,
@@ -127,7 +126,7 @@ func Extract(
 	payload := context.Factory().PropertyAccessExpression(
 		value,
 		nil,
-		context.Factory().Identifier(interfaceadapter.ValueMember),
+		context.Factory().Identifier(interfacecontract.PayloadMember),
 		tsgo.NodeFlagsNone,
 	)
 	target, err := context.Values().Transfer(

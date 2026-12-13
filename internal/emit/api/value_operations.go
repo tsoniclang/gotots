@@ -199,7 +199,7 @@ func (e StoreTargetEmission) preparePropertyLocation(
 	}
 	captured.copiesValue = e.copiesValue
 	captured.stableIdentity = e.stableIdentity
-	captured.storage = e.storage
+	captured.storage, captured.provider = e.storage, e.provider
 	captured.locationCaptured = true
 	return captured,
 		append(slices.Clone(e.before), before...),

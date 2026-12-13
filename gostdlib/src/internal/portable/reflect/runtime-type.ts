@@ -242,11 +242,11 @@ export class RuntimeType extends GoInterfaceValue implements Type {
     const fields = this.structFields();
     return new Seq<StructField>(
       (yieldValue): void => {
-        if (yieldValue === undefined) return;
         for (let index = 0; index < fields.length; index++) {
-          const field = fields[index];
-          if (field !== undefined &&
-            !yieldValue(materializeField(field, index))) return;
+          if (yieldValue === undefined) {
+            GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+          }
+          if (!yieldValue(this.Field(integerFromHost(index)))) return;
         }
       },
     );
@@ -440,6 +440,10 @@ export function createRuntimeType(
   methodTokens: () => readonly object[],
   registration?: RuntimeTypeRegistration,
 ): RuntimeType {
+  if (registration?.dynamicType !== undefined) {
+    const current = runtimeTypesByDynamicType.get(registration.dynamicType);
+    if (current !== undefined) return current;
+  }
   const result = new RuntimeType(metadata, methodTokens, registration);
   if (registration?.dynamicType !== undefined) {
     runtimeTypesByDynamicType.set(registration.dynamicType, result);

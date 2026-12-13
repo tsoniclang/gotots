@@ -28,6 +28,9 @@ func renderEncoding(model *schemaModel) ([]byte, error) {
 		)
 	}
 	for _, node := range model.nodes {
+		if node.NarrowedField != "" {
+			continue
+		}
 		if err := writeNodeEncoding(&buffer, model, node); err != nil {
 			return nil, err
 		}
@@ -49,28 +52,15 @@ func writeNodeEncoding(buffer *bytes.Buffer, model *schemaModel, node concreteNo
 	if len(children) > 8 {
 		return fmt.Errorf("%s has %d encoded children, protocol supports 8", node.Name, len(children))
 	}
-	dynamicJSDocOrder := node.SchemaName == "JSDocParameterOrPropertyTag"
-	if dynamicJSDocOrder {
-		buffer.WriteString("\tchildren := []childEncoding{\n")
-		writeChildEntries(buffer, node, children, "\t\t")
-		buffer.WriteString("\t}\n")
-		buffer.WriteString("\tif !n.isNameFirst {\n")
-		buffer.WriteString("\t\tchildren[1], children[2] = children[2], children[1]\n")
-		buffer.WriteString("\t}\n")
-	}
 	buffer.WriteString("\treturn nodeEncoding{\n")
 	fmt.Fprintf(buffer, "\t\tdataType: %s,\n", dataType)
 	if commonExpression != "" && commonExpression != "0" {
 		fmt.Fprintf(buffer, "\t\tcommonData: %s,\n", commonExpression)
 	}
 	if len(children) != 0 {
-		if dynamicJSDocOrder {
-			buffer.WriteString("\t\tchildren: children,\n")
-		} else {
-			buffer.WriteString("\t\tchildren: []childEncoding{\n")
-			writeChildEntries(buffer, node, children, "\t\t\t")
-			buffer.WriteString("\t\t},\n")
-		}
+		buffer.WriteString("\t\tchildren: []childEncoding{\n")
+		writeChildEntries(buffer, children)
+		buffer.WriteString("\t\t},\n")
 	}
 	switch dataType {
 	case "nodeDataString":
@@ -114,15 +104,11 @@ func writeNodeEncoding(buffer *bytes.Buffer, model *schemaModel, node concreteNo
 	return nil
 }
 
-func writeChildEntries(
-	buffer *bytes.Buffer,
-	node concreteNode,
-	children []member,
-	indent string,
-) {
+func writeChildEntries(buffer *bytes.Buffer, children []member) {
+	const indent = "\t\t\t"
 	for _, value := range children {
 		field := "n." + parameterName(value.Name)
-		required := childRequired(node, value)
+		required := !value.Optional
 		if value.List == "" {
 			fmt.Fprintf(
 				buffer,
@@ -153,13 +139,6 @@ func writeChildEntries(
 			field,
 		)
 	}
-}
-
-func childRequired(node concreteNode, value member) bool {
-	if node.Kind == "DefaultClause" && value.Name == "Expression" {
-		return false
-	}
-	return !value.Optional
 }
 
 func (m *schemaModel) nodeDataType(node concreteNode) string {

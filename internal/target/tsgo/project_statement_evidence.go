@@ -275,11 +275,7 @@ func (p *ProjectInspection) sourceDynamicTypeFlags(
 		locations = append(
 			locations,
 			dynamicTypeLocation{
-				handle: projectNodeHandle(
-					path,
-					uint32(index),
-					source.nodes[index].kind,
-				),
+				handle:                    source.location(uint32(index)),
 				inspectCallableSignatures: !source.directInvocationReference(index),
 			},
 		)
@@ -515,6 +511,6 @@ func (p *ProjectInspection) dynamicTypeFlags(
 
 type getTypesAtLocationsParams struct {
 	Snapshot  uint64   `json:"snapshot"`
-	Project   string   `json:"project"`
+	Project   uint64   `json:"project"`
 	Locations []string `json:"locations"`
 }

@@ -93,7 +93,7 @@ func TestBlankOnlyInitializationHasAssemblyWithoutState(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(projectDirectory, "go.mod"),
-		"module example.com/blank-only\n\ngo 1.26.4\n",
+		"module example.com/blank-only\n\ngo 1.28\n",
 	)
 	writeProgramFile(
 		t,
@@ -177,7 +177,7 @@ func measurePackageStateScale(
 	writeProgramFile(
 		t,
 		filepath.Join(projectDirectory, "go.mod"),
-		"module example.com/package-state-scaling\n\ngo 1.26.4\n",
+		"module example.com/package-state-scaling\n\ngo 1.28\n",
 	)
 	var source strings.Builder
 	source.WriteString("package sample\n\n")
@@ -503,7 +503,7 @@ func executeGlobalOrderGo(
 	runnerDirectory := filepath.Join(workingDirectory, "go-global-order")
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/global-order-runner
 
-go 1.26.4
+go 1.28
 
 require example.com/package-global-order v0.0.0
 

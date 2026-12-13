@@ -19,6 +19,9 @@ func Apply(
 	commaOK bool,
 	receiver api.ExpressionEmission,
 ) (api.ExpressionEmission, error) {
+	if api.ContainsGenericTypeParameter(targetType) {
+		return interfacevalue.AssertGeneric(context, source, sourceType, targetType, commaOK, receiver)
+	}
 	return apply(
 		context,
 		children,

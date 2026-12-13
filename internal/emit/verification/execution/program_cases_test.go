@@ -107,7 +107,7 @@ console.log(String(CooperativeCondition()) + " " + String(CooperativePost()));
 	writeProgramFile(t, filepath.Join(goRunner, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/cooperativeforclause v0.0.0
 
@@ -235,7 +235,7 @@ console.log(String(CooperativeAudit()) + " " + String(SynchronousAudit()));
 	writeProgramFile(t, filepath.Join(goRunner, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/iteratorcallback v0.0.0
 
@@ -522,7 +522,7 @@ func executeMultiPackageGo(
 	}
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require %s v0.0.0
 

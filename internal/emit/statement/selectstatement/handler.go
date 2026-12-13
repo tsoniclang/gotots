@@ -188,7 +188,6 @@ func renderClauses(
 	targets = append(
 		targets,
 		context.Factory().DefaultClause(
-			nil,
 			[]tsgo.Statement{context.Factory().ExpressionStatement(
 				panicruntime.Call(
 					context.Factory(),

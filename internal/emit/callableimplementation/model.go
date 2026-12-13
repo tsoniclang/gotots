@@ -9,7 +9,7 @@ import (
 	"github.com/tsoniclang/gotots/internal/load"
 )
 
-const SchemaVersion = 3
+const SchemaVersion = 4
 
 type Variant string
 
@@ -60,11 +60,12 @@ func (d CompilationDocument) valid() bool {
 }
 
 type CallableDocument struct {
-	SourceIdentity   string  `json:"sourceIdentity"`
-	SourceSignature  string  `json:"sourceSignature"`
-	SourceBodyDigest string  `json:"sourceBodyDigest"`
-	Variant          Variant `json:"variant"`
-	Export           string  `json:"export"`
+	SourceIdentity     string   `json:"sourceIdentity"`
+	SourceSignature    string   `json:"sourceSignature"`
+	SourceBodyDigest   string   `json:"sourceBodyDigest"`
+	SourceDependencies []string `json:"sourceDependencies"`
+	Variant            Variant  `json:"variant"`
+	Export             string   `json:"export"`
 }
 
 type Module struct {
@@ -96,7 +97,11 @@ func (m Module) EquivalenceEnvelope() implementationcontract.Envelope {
 	return result
 }
 func (m Module) CallableClaims() []CallableDocument {
-	return slices.Clone(m.callableClaims)
+	claims := slices.Clone(m.callableClaims)
+	for index, claim := range claims {
+		claims[index].SourceDependencies = slices.Clone(claim.SourceDependencies)
+	}
+	return claims
 }
 func (m Module) CertificationSources() []implementationcontract.CertificationSource {
 	return slices.Clone(m.certificationSources)
@@ -104,6 +109,7 @@ func (m Module) CertificationSources() []implementationcontract.CertificationSou
 
 type Implementation struct {
 	function         *types.Func
+	dependencies     []*types.Func
 	sourceIdentity   string
 	sourceSignature  string
 	sourceBodyDigest string
@@ -112,6 +118,9 @@ type Implementation struct {
 	module           Module
 }
 
+func (i Implementation) Dependencies() []*types.Func {
+	return slices.Clone(i.dependencies)
+}
 func (i Implementation) Function() *types.Func    { return i.function }
 func (i Implementation) SourceIdentity() string   { return i.sourceIdentity }
 func (i Implementation) SourceSignature() string  { return i.sourceSignature }

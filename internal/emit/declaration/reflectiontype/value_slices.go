@@ -8,12 +8,13 @@ import (
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
-func sliceValueProperties(
+func indexedValueProperties(
 	context api.Context,
 	names api.ReflectionNames,
 	reflectionType *types.TypeName,
 	sourceType types.Type,
-	sliceType *types.Slice,
+	elementType types.Type,
+	role api.Role,
 	scaffold *locationScaffold,
 ) ([]tsgo.ObjectLiteralElementLike, error) {
 	factory := scaffold.factory
@@ -46,7 +47,7 @@ func sliceValueProperties(
 	provider, ok := context.ProviderScalarABI()
 	if !ok {
 		return nil, &api.GeneratedArtifactShapeError{
-			Artifact: sliceType.String(),
+			Artifact: sourceType.String(),
 			Reason:   "reflection value provider scalar ABI is absent",
 		}
 	}
@@ -61,28 +62,24 @@ func sliceValueProperties(
 	if err != nil {
 		return nil, err
 	}
-	runtimeSlice, err := context.Names().Runtime(
-		api.RuntimeSlice,
-		api.ImportPhaseValue,
-	)
-	if err != nil {
-		return nil, err
-	}
-	element, err := newReflectionSliceElement(
+	indexed, err := newReflectionIndexedElement(
 		context,
 		names,
 		reflectionType,
-		sliceType.Elem(),
+		elementType,
+		role,
 		scaffold,
 	)
 	if err != nil {
 		return nil, err
 	}
 	scaffold.requests = append(scaffold.requests, indexType.Requests()...)
-	scaffold.requests = append(scaffold.requests, runtimeSlice.Requests()...)
+	capacity := "capacity"
+	if role == api.RoleArrayElement {
+		capacity = "length"
+	}
 
 	properties := []tsgo.ObjectLiteralElementLike{
-		runtimeNilCallback(scaffold),
 		expressionProperty(factory, "len", sliceExtentCallback(
 			scaffold,
 			"length",
@@ -92,17 +89,46 @@ func sliceValueProperties(
 		)),
 		expressionProperty(factory, "cap", sliceExtentCallback(
 			scaffold,
-			"capacity",
+			capacity,
 			carrier,
 			indexType,
 			"Value.Cap",
 		)),
 	}
-	index, err := element.indexOperation(context, names, indexType, scaffold)
+	index, err := indexed.indexOperation(context, names, indexType, scaffold)
 	if err != nil {
 		return nil, err
 	}
 	properties = append(properties, expressionProperty(factory, "index", index))
+	zero, err := indexedZeroOperation(context, sourceType, scaffold)
+	if err != nil {
+		return nil, err
+	}
+	properties = append(properties, expressionProperty(factory, "zero", zero))
+	if role == api.RoleArrayElement {
+		clone, err := arrayCloneOperation(context, sourceType, scaffold)
+		if err != nil {
+			return nil, err
+		}
+		return append(properties, expressionProperty(factory, "cloned", clone)), nil
+	}
+
+	runtimeSlice, err := context.Names().Runtime(api.RuntimeSlice, api.ImportPhaseValue)
+	if err != nil {
+		return nil, err
+	}
+	elementZero, err := context.ContainerStorage().ContainerStorageZero(context.WithRole(role), nil, elementType)
+	if err != nil {
+		return nil, err
+	}
+	scaffold.requests = append(scaffold.requests, runtimeSlice.Requests()...)
+	scaffold.requests = append(scaffold.requests, elementZero.Requests()...)
+	element := reflectionSliceElement{
+		reflectionIndexedElement: indexed,
+		zero:                     elementZero,
+		structural:               context.Values().RequiresStructuralCopy(context, elementType),
+	}
+	properties = append(properties, runtimeNilCallback(scaffold))
 	appendOperation, err := element.appendOperation(
 		context,
 		runtimeSlice,
@@ -135,11 +161,6 @@ func sliceValueProperties(
 		"resliced",
 		sliceResliceOperation(indexType, wrapSlice, scaffold),
 	))
-	zero, err := sliceZeroOperation(context, sourceType, scaffold)
-	if err != nil {
-		return nil, err
-	}
-	properties = append(properties, expressionProperty(factory, "zero", zero))
 	grown, err := element.growOperation(
 		context,
 		indexType,
@@ -151,7 +172,7 @@ func sliceValueProperties(
 		return nil, err
 	}
 	properties = append(properties, expressionProperty(factory, "grown", grown))
-	if basic, basicOK := types.Unalias(sliceType.Elem()).(*types.Basic); basicOK && basic.Kind() == types.Uint8 {
+	if basic, basicOK := types.Unalias(elementType).(*types.Basic); basicOK && basic.Kind() == types.Uint8 {
 		byteProperties, byteErr := sliceByteOperations(
 			context,
 			runtimeSlice,
@@ -219,7 +240,39 @@ func sliceResliceOperation(
 	)
 }
 
-func sliceZeroOperation(
+func arrayCloneOperation(
+	context api.Context,
+	sourceType types.Type,
+	scaffold *locationScaffold,
+) (tsgo.ArrowFunction, error) {
+	factory := scaffold.factory
+	copy, err := context.Values().Transfer(
+		context.WithRole(api.RoleDefinedValue),
+		nil,
+		sourceType,
+		sourceType,
+		api.ValueTransferCopy,
+		api.DirectExpression(boxPayload(factory)),
+	)
+	if err != nil {
+		return nil, err
+	}
+	scaffold.requests = append(scaffold.requests, copy.Requests()...)
+	statements := []tsgo.Statement{foreignBoxGuardStatement(scaffold, "Value.Interface")}
+	statements = append(statements, copy.Before()...)
+	statements = append(statements, factory.ReturnStatement(factory.NewExpression(
+		scaffold.adapter.Expression(factory),
+		nil,
+		[]tsgo.Expression{copy.Value()},
+	)))
+	return factory.ArrowFunction(
+		nil, nil, []tsgo.ParameterDeclaration{boxParameter(scaffold)},
+		factory.TypeReferenceNode(scaffold.boxType.EntityName(factory), nil),
+		factory.EqualsGreaterThanToken(), factory.Block(statements, true),
+	), nil
+}
+
+func indexedZeroOperation(
 	context api.Context,
 	sourceType types.Type,
 	scaffold *locationScaffold,

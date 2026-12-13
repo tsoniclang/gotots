@@ -7,8 +7,6 @@ import (
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
-const profileGeneratedValueMember = "$go$generated"
-
 func profileContractDeclaration(
 	factory tsgo.Factory,
 	name string,
@@ -23,8 +21,8 @@ func profileContractDeclaration(
 		[]tsgo.HeritageClause{
 			factory.HeritageClause(
 				tsgo.HeritageClauseTokenKindExtendsKeyword,
-				[]tsgo.ExpressionWithTypeArguments{
-					factory.ExpressionWithTypeArguments(
+				[]tsgo.HeritageClauseElement{
+					factory.TypeReferenceNode(
 						factory.Identifier(runtimeValue),
 						nil,
 					),
@@ -51,7 +49,7 @@ func profileBridgeClass(
 		[]tsgo.HeritageClause{
 			factory.HeritageClause(
 				tsgo.HeritageClauseTokenKindExtendsKeyword,
-				[]tsgo.ExpressionWithTypeArguments{
+				[]tsgo.HeritageClauseElement{
 					factory.ExpressionWithTypeArguments(
 						factory.Identifier(runtimeBase),
 						[]tsgo.TypeNode{profileNamedType(factory, payloadType)},
@@ -61,58 +59,6 @@ func profileBridgeClass(
 			implementsHeritage(factory, implementedTypes),
 		},
 		members,
-	)
-}
-
-func profileFromMethod(
-	factory tsgo.Factory,
-	name string,
-	reverseName string,
-	providerType string,
-	generatedType string,
-) tsgo.MethodDeclaration {
-	value := factory.Identifier("value")
-	return factory.MethodDeclaration(
-		[]tsgo.ModifierLike{factory.StaticKeyword()},
-		nil,
-		factory.Identifier(api.ProviderBridgeFromMember),
-		nil,
-		nil,
-		[]tsgo.ParameterDeclaration{
-			parameter(factory, value, profileNullableType(factory, providerType)),
-		},
-		profileNullableType(factory, generatedType),
-		factory.Block(
-			[]tsgo.Statement{
-				profileUndefinedReturn(factory, value),
-				factory.IfStatement(
-					profileInstanceOf(factory, value, reverseName),
-					factory.Block([]tsgo.Statement{
-						factory.ReturnStatement(factory.CallExpression(
-							factory.PropertyAccessExpression(
-								value,
-								nil,
-								factory.Identifier(profileGeneratedValueMember),
-								tsgo.NodeFlagsNone,
-							),
-							nil,
-							nil,
-							nil,
-							tsgo.NodeFlagsNone,
-						)),
-					}, true),
-					nil,
-				),
-				factory.ReturnStatement(factory.ConditionalExpression(
-					profileInstanceOf(factory, value, name),
-					factory.QuestionToken(),
-					value,
-					factory.ColonToken(),
-					factory.NewExpression(factory.Identifier(name), nil, []tsgo.Expression{value}),
-				)),
-			},
-			true,
-		),
 	)
 }
 
@@ -176,24 +122,6 @@ func profileToMethod(
 		},
 		profileNullableType(factory, providerType),
 		factory.Block(body, true),
-	)
-}
-
-func profileGeneratedValueMethod(
-	factory tsgo.Factory,
-	generatedType string,
-) tsgo.MethodDeclaration {
-	return factory.MethodDeclaration(
-		nil,
-		nil,
-		factory.Identifier(profileGeneratedValueMember),
-		nil,
-		nil,
-		nil,
-		profileNamedType(factory, generatedType),
-		factory.Block([]tsgo.Statement{
-			factory.ReturnStatement(payload(factory)),
-		}, true),
 	)
 }
 

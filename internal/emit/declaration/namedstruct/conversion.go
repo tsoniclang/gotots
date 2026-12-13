@@ -1,16 +1,14 @@
 package namedstruct
 
 import (
-	"go/ast"
-
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	"github.com/tsoniclang/gotots/internal/emit/value/structconstruction"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
 func conversionMethod(
 	context api.Context,
 	children api.ChildEmitter,
-	source ast.Node,
 	memberName string,
 	className string,
 	classType tsgo.TypeNode,
@@ -22,7 +20,7 @@ func conversionMethod(
 	canonicalStorage bool,
 ) (tsgo.MethodDeclaration, []api.RootRequest, error) {
 	sourceMembers := make([]tsgo.TypeElement, 0, len(fields))
-	arguments := make([]tsgo.Expression, 0, len(fields))
+	values := make([]api.ExpressionEmission, 0, len(fields))
 	var requests []api.RootRequest
 	for _, field := range fields {
 		targetType, err := children.RepresentedType(
@@ -81,17 +79,14 @@ func conversionMethod(
 		if err != nil {
 			return nil, nil, err
 		}
-		if len(copied.Before()) != 0 {
-			return nil, nil, api.Unsupported(
-				context.WithRole(api.RoleStructCopyField),
-				api.CategoryDeclaration,
-				source,
-			)
-		}
-		arguments = append(arguments, copied.Value())
+		values = append(values, copied)
 		requests = append(requests, copied.Requests()...)
 	}
 	sourceType := context.Factory().TypeLiteralNode(sourceMembers)
+	body, arguments, err := structconstruction.Arguments(context, values)
+	if err != nil {
+		return nil, nil, err
+	}
 	return operationMethod(
 		context,
 		memberName,
@@ -99,7 +94,7 @@ func conversionMethod(
 			parameter(context, "$source", sourceType),
 		},
 		classType,
-		[]tsgo.Statement{context.Factory().ReturnStatement(
+		append(body, context.Factory().ReturnStatement(
 			construct(
 				context,
 				className,
@@ -109,7 +104,7 @@ func conversionMethod(
 				arguments,
 				canonicalStorage,
 			),
-		)},
+		)),
 		capabilities,
 		typeParameters,
 	), requests, nil

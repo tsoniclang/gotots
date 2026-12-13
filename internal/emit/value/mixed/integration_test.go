@@ -2,7 +2,6 @@ package mixed_test
 
 import (
 	"context"
-	"encoding/binary"
 	"fmt"
 	"os"
 	"os/exec"
@@ -279,29 +278,11 @@ func measureForm(
 
 func encodedNodeCount(t *testing.T, encoded []byte) int {
 	t.Helper()
-	const (
-		headerSize       = 44
-		nodesOffsetField = 40
-		nodeWidth        = 28
-	)
-	if len(encoded) < headerSize {
-		t.Fatalf(
-			"encoded TS-Go AST = %d bytes, shorter than protocol header",
-			len(encoded),
-		)
+	count, err := tsgo.EncodedNodeRecordCount(encoded)
+	if err != nil {
+		t.Fatal(err)
 	}
-	nodesOffset := int(binary.LittleEndian.Uint32(
-		encoded[nodesOffsetField:headerSize],
-	))
-	if nodesOffset < headerSize ||
-		nodesOffset > len(encoded) ||
-		(len(encoded)-nodesOffset)%nodeWidth != 0 {
-		t.Fatalf(
-			"encoded TS-Go AST has invalid node section offset %d",
-			nodesOffset,
-		)
-	}
-	return (len(encoded) - nodesOffset) / nodeWidth
+	return count
 }
 
 func assertRuntimeGraph(
@@ -394,7 +375,7 @@ func executeGo(t *testing.T, workingDirectory string) string {
 	runnerDirectory := filepath.Join(workingDirectory, "go-runner")
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/mixedfamily v0.0.0
 

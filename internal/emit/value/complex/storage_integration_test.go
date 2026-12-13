@@ -33,7 +33,7 @@ func TestComplexPhysicalStorageExecutesDifferentially(test *testing.T) {
 		}
 	}
 	goRunner := filepath.Join(directory, "native")
-	writeFile(test, filepath.Join(goRunner, "go.mod"), "module example.com/runner\n\ngo 1.26.4\n\nrequire example.com/complexvalues v0.0.0\nreplace example.com/complexvalues => "+filepath.ToSlash(fixture)+"\n")
+	writeFile(test, filepath.Join(goRunner, "go.mod"), "module example.com/runner\n\ngo 1.28\n\nrequire example.com/complexvalues v0.0.0\nreplace example.com/complexvalues => "+filepath.ToSlash(fixture)+"\n")
 	writeFile(test, filepath.Join(goRunner, "main.go"), `package main
 import (
     "fmt"

@@ -12,13 +12,12 @@ import (
 	"github.com/tsoniclang/gotots/internal/emit/typescriptclass"
 )
 
-func (r *Registry) interfaceAdapterSupportModule(
+func (r *Registry) typeSupportModule(
 	sourceType types.Type,
 ) (string, error) {
-	if r == nil || !interfaceAdapterSource(sourceType) {
+	if r == nil || sourceType == nil {
 		return "", &api.NameError{
-			Name:   types.TypeString(sourceType, nil),
-			Reason: "interface-adapter support module input is invalid",
+			Reason: "type support module input is invalid",
 		}
 	}
 	packages := make(map[*types.Package]struct{})

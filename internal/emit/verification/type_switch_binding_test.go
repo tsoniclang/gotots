@@ -14,7 +14,7 @@ import (
 func TestTypeSwitchCaseBindingIsMutableWhenGoAssignsIt(t *testing.T) {
 	directory := t.TempDir()
 	writeProgramFile(t, filepath.Join(directory, "go.mod"),
-		"module example.com/type-switch-binding\n\ngo 1.26.4\n")
+		"module example.com/type-switch-binding\n\ngo 1.28\n")
 	writeProgramFile(t, filepath.Join(directory, "source.go"), `package binding
 
 type Values []int32

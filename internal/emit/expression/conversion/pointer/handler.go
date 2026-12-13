@@ -14,7 +14,7 @@ import (
 func Convert(
 	context api.Context,
 	children api.ChildEmitter,
-	source *ast.CallExpr,
+	source ast.Node,
 	sourceType types.Type,
 	targetType types.Type,
 	value api.ExpressionEmission,
@@ -37,7 +37,7 @@ func Convert(
 	}
 	sourceLogical, err := children.RepresentedType(
 		context.WithRole(api.RoleConversionOperand),
-		source.Args[0],
+		source,
 		sourcePointer.Elem(),
 	)
 	if err != nil {
@@ -45,7 +45,7 @@ func Convert(
 	}
 	targetLogical, err := children.RepresentedType(
 		context.WithRole(api.RoleConversionOperand),
-		source.Fun,
+		source,
 		targetPointer.Elem(),
 	)
 	if err != nil {

@@ -15,7 +15,7 @@ func TestBase64EncoderPreservesDirectWriterAndErrorBehavior(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/base64encoderprofile\n\ngo 1.26.4\n",
+		"module example.com/base64encoderprofile\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package base64encoderprofile
 
@@ -145,7 +145,7 @@ func TestEncodingBinaryProfilePreservesReaderAndErrorABI(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/binaryprofile\n\ngo 1.26.4\n",
+		"module example.com/binaryprofile\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package binaryprofile
 
@@ -211,7 +211,7 @@ func TestEncodingBinaryProfileCombinesOrderStreamAndErrorABI(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/binarycombinedprofile\n\ngo 1.26.4\n",
+		"module example.com/binarycombinedprofile\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package binarycombinedprofile
 
@@ -311,7 +311,7 @@ func TestGzipStatefulProfilePreservesFieldsAndDirectReader(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/gzipprofile\n\ngo 1.26.4\n",
+		"module example.com/gzipprofile\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package gzipprofile
 

@@ -4,10 +4,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"go/types"
+	"strconv"
 	"strings"
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	"github.com/tsoniclang/gotots/internal/emit/generic/semanticname"
+	"github.com/tsoniclang/gotots/internal/emit/type/methodidentity"
 	"github.com/tsoniclang/gotots/internal/emit/type/typeidentity"
 	"github.com/tsoniclang/gotots/internal/output"
 )
@@ -263,6 +265,7 @@ func (n *File) semanticGeneratedTypeName(
 ) (string, error) {
 	semanticType, err := semanticname.TypeWithIdentityTokens(
 		sourceType,
+		nil,
 		n.generatedNamedObjectToken,
 		n.generatedPackageToken,
 	)
@@ -303,6 +306,31 @@ func (n *File) generatedNamedObjectToken(
 		}
 	}
 	return targetName, nil
+}
+
+func (n *File) moduleTypeToken(object *types.TypeName) (string, error) {
+	name, err := n.generatedNamedObjectToken(object)
+	if err != nil || object.Pkg() == nil || object.Parent() == object.Pkg().Scope() {
+		return name, err
+	}
+	qualifier, err := n.generatedPackageToken(object.Pkg())
+	if err != nil {
+		return "", err
+	}
+	path, err := typeidentity.LexicalScopePath(object.Parent(), object.Pkg().Scope())
+	if err != nil {
+		return "", err
+	}
+	var token strings.Builder
+	token.WriteString(qualifier)
+	token.WriteString("$local")
+	for _, index := range path {
+		token.WriteString("$")
+		token.WriteString(strconv.Itoa(index))
+	}
+	token.WriteString("$")
+	token.WriteString(name)
+	return token.String(), nil
 }
 
 func (n *File) generatedPackageToken(
@@ -348,6 +376,7 @@ func semanticGeneratedTypeName(
 	} else {
 		semanticType, err = semanticname.TypeWithLocalIdentity(
 			sourceType,
+			nil,
 			localIdentity,
 		)
 	}
@@ -367,7 +396,12 @@ func (n *File) semanticGeneratedMethodName(
 			Reason: "semantic generated method name is invalid",
 		}
 	}
-	contract, err := n.semanticGeneratedTypeName("", signature)
+	contract, err := semanticname.TypeWithIdentityTokens(
+		signature,
+		methodidentity.Parameters(method),
+		n.generatedNamedObjectToken,
+		n.generatedPackageToken,
+	)
 	if err != nil {
 		return "", err
 	}

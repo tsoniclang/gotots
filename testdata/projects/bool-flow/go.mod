@@ -1,3 +1,3 @@
 module example.com/boolflow
 
-go 1.26.4
+go 1.28

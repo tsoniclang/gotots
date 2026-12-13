@@ -13,7 +13,7 @@ import (
 func TestGenericOperationIdentifiersAreTotalUniqueTargetIdentifiers(t *testing.T) {
 	targetIdentifier := regexp.MustCompile(`^[A-Za-z_$][A-Za-z0-9_$]*$`)
 	seen := make(map[string]GenericOperation)
-	for operation := GenericOperationZero; operation <= GenericOperationAssign; operation++ {
+	for operation := GenericOperationZero; operation <= GenericOperationPointerView; operation++ {
 		identifier := operation.Identifier()
 		if !targetIdentifier.MatchString(identifier) {
 			t.Fatalf(
@@ -33,7 +33,7 @@ func TestGenericOperationIdentifiersAreTotalUniqueTargetIdentifiers(t *testing.T
 		seen[identifier] = operation
 	}
 	if GenericOperationInvalid.Identifier() != "" ||
-		GenericOperation(GenericOperationAssign+1).Identifier() != "" {
+		GenericOperation(GenericOperationPointerView+1).Identifier() != "" {
 		t.Fatal("invalid generic operation has a target identifier")
 	}
 	if GenericOperationToContainerStorage != GenericOperationFromStorage+1 ||
@@ -47,7 +47,14 @@ func TestGenericOperationIdentifiersAreTotalUniqueTargetIdentifiers(t *testing.T
 		GenericOperationAppendSpread != GenericOperationDeferredCallableRegistry+1 ||
 		GenericOperationReflectionType != GenericOperationAppendSpread+1 ||
 		GenericOperationReflectionValue != GenericOperationReflectionType+1 ||
-		GenericOperationAssign != GenericOperationReflectionValue+1 {
+		GenericOperationAssign != GenericOperationReflectionValue+1 ||
+		GenericOperationConstant != GenericOperationAssign+1 ||
+		GenericOperationSizeof != GenericOperationConstant+1 ||
+		GenericOperationAlignof != GenericOperationSizeof+1 ||
+		GenericOperationOffsetof != GenericOperationAlignof+1 ||
+		GenericOperationMin != GenericOperationOffsetof+1 ||
+		GenericOperationMax != GenericOperationMin+1 ||
+		GenericOperationPointerView != GenericOperationMax+1 {
 		t.Fatal("new generic operations were not appended canonically")
 	}
 }

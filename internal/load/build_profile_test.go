@@ -112,7 +112,7 @@ func TestBuildProfileRejectsNonCanonicalTags(t *testing.T) {
 func writeBuildProfileFixture(t *testing.T, directory string) {
 	t.Helper()
 	files := map[string]string{
-		"go.mod": "module example.com/buildprofile\n\ngo 1.26.4\n",
+		"go.mod": "module example.com/buildprofile\n\ngo 1.28\n",
 		"default.go": `//go:build !selectedprofile
 
 package buildprofile

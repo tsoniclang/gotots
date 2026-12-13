@@ -53,11 +53,12 @@ func TestPreparedCallablePlanExactJoinRejectsHandoffOmission(t *testing.T) {
 		t.Fatal(err)
 	}
 	claim := callableimplementation.CallableDocument{
-		SourceIdentity:   "example.test/program|kind=5|receiver=|name=Value",
-		SourceSignature:  "func() int|params=|results=",
-		SourceBodyDigest: "a3a86944267e41877ab54f798340439bd80038e34687c5dedb5dc7dbc857565b",
-		Variant:          callableimplementation.VariantSource,
-		Export:           "valueFast",
+		SourceDependencies: []string{},
+		SourceIdentity:     "example.test/program|kind=5|receiver=|name=Value",
+		SourceSignature:    "func() int|params=|results=",
+		SourceBodyDigest:   "a3a86944267e41877ab54f798340439bd80038e34687c5dedb5dc7dbc857565b",
+		Variant:            callableimplementation.VariantSource,
+		Export:             "valueFast",
 	}
 	document := callableimplementation.Document{
 		SchemaVersion:       callableimplementation.SchemaVersion,

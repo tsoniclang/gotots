@@ -86,7 +86,7 @@ func adapterClassExpression(
 		nil,
 		[]tsgo.HeritageClause{factory.HeritageClause(
 			tsgo.HeritageClauseTokenKindExtendsKeyword,
-			[]tsgo.ExpressionWithTypeArguments{
+			[]tsgo.HeritageClauseElement{
 				factory.ExpressionWithTypeArguments(
 					factory.Identifier(valueName),
 					nil,
@@ -97,6 +97,7 @@ func adapterClassExpression(
 			adapterEmptyMethodsProperty(factory),
 			adapterConstructor(factory, typeT),
 			adapterDynamicTypeProperty(factory),
+			interfacecontract.GeneratedMethod(factory, factory.TypeReferenceNode(factory.Identifier(valueName), nil), factory.ThisExpression()),
 			adapterGuardMethod(factory, valueName),
 			adapterMethodsProperty(factory, valueName),
 			adapterImplementsMethod(factory),

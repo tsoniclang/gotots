@@ -15,7 +15,7 @@ func TestDisabledBase64EncoderSelectsDirectProfile(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/directbase64\n\ngo 1.26.4\n",
+		"module example.com/directbase64\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package directbase64
 
@@ -70,7 +70,7 @@ func TestDisabledEncodingBinaryCallablesSelectDirectProfiles(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/directbinary\n\ngo 1.26.4\n",
+		"module example.com/directbinary\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package directbinary
 
@@ -162,7 +162,7 @@ func TestDisabledGzipReaderSelectsDirectProfile(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/directgzip\n\ngo 1.26.4\n",
+		"module example.com/directgzip\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package directgzip
 

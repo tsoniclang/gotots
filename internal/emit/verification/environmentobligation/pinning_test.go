@@ -15,7 +15,7 @@ import (
 
 func TestSelectedJavaScriptProviderRejectsUnimplementedPinSets(test *testing.T) {
 	project := test.TempDir()
-	writeProgramFile(test, filepath.Join(project, "go.mod"), "module example.com/pinsets\n\ngo 1.26.4\n")
+	writeProgramFile(test, filepath.Join(project, "go.mod"), "module example.com/pinsets\n\ngo 1.28\n")
 	writeProgramFile(test, filepath.Join(project, "source.go"), `package pinsets
 import "runtime"
 

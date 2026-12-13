@@ -123,14 +123,11 @@ func (p *ProjectInspection) projectMemberFingerprintName(
 func (p *ProjectInspection) projectComputedMemberKey(
 	handle string,
 ) (projectComputedMemberKey, bool, error) {
-	declaration, _, sourcePath, err := parseProjectNodeHandle(handle)
+	site, source, err := p.declarationSource(handle)
 	if err != nil {
 		return projectComputedMemberKey{}, false, err
 	}
-	source, err := p.projectSourceEvidence(sourcePath)
-	if err != nil {
-		return projectComputedMemberKey{}, false, err
-	}
+	declaration, sourcePath := site.Index, site.Path
 	var computedName uint32
 	for _, child := range source.directChildren(declaration) {
 		if source.nodes[child].kind != uint32(SyntaxKindComputedPropertyName) {

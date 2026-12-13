@@ -14,5 +14,10 @@ const (
 	FormatStringValueMember = "formatString"
 	FormatIntegerMember     = "formatInteger"
 	FormatFloatMember       = "formatFloat"
+	SliceLengthMember       = "$go$sliceLength"
+	AssignErrorMember       = "$go$assignError"
+	GuardMember             = "$is"
+	GeneratedMember         = "$go$generated"
+	SliceSwapMember         = "$go$sliceSwap"
 	PayloadMember           = "$go$value"
 )

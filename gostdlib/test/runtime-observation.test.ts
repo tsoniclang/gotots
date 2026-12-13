@@ -16,6 +16,7 @@ import {
   GOARCH,
   GOOS,
   MemStats,
+  state as runtimeState,
   ReadMemStats,
 } from "../src/runtime.js";
 import { SetMaxStack, Stack } from "../src/runtime/debug.js";
@@ -103,6 +104,29 @@ test("runtime profiles write concrete provider observations", async () => {
   assert.ok(heap instanceof Profile);
   assert.equal(Profile.WriteTo(heap, writer, 0n), undefined);
   assert.equal(Lookup(GoString.fromText("missing")), undefined);
+});
+
+test("memory profiles carry the configured period and honor disabling", () => {
+  const heap = Lookup(GoString.fromText("heap"));
+  const profile = (): Buffer => {
+    const writer = new BufferWriter();
+    assert.equal(Profile.WriteTo(heap, writer, 0n), undefined);
+    return gunzipSync(Uint8Array.from(writer.bytes));
+  };
+  const rate = runtimeState.MemProfileRate;
+  assert.equal(rate, 524288n);
+  try {
+    runtimeState.MemProfileRate = 0n;
+    const disabled = profile();
+    assert.equal(disabled.includes(Buffer.from([0x0a, 4, 8, 3, 16, 4, 0x12])), false);
+    runtimeState.MemProfileRate = 65537n;
+    const enabled = profile();
+    assert.ok(enabled.includes(Buffer.from([0x60, 0x81, 0x80, 0x04])));
+    assert.ok(enabled.includes(Buffer.from([0x0a, 4, 8, 3, 16, 4, 0x12])));
+    assert.ok(enabled.length > disabled.length);
+  } finally {
+    runtimeState.MemProfileRate = rate;
+  }
 });
 
 test("runtime metrics publish typed descriptions and selected values", () => {

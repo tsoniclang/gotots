@@ -12,12 +12,6 @@ import (
 
 const reflectTypeAssertIdentity = "reflect|kind=4|receiver=|name=TypeAssert"
 
-// emitReflectionTypeAssert intercepts reflect.TypeAssert with one concrete
-// type argument: the boxed value unboxes through the provider accessor and
-// the ordinary interface type-assertion machinery selects the exact
-// adapters, contracts, and comma-ok tuple — reflect.TypeAssert is exactly
-// v.Interface().(T). The provider binding never participates, so the call
-// routes as a generated facet.
 func emitReflectionTypeAssert(
 	context api.Context,
 	children api.ChildEmitter,
@@ -37,8 +31,7 @@ func emitReflectionTypeAssert(
 		return api.ExpressionEmission{}, false, nil
 	}
 	if discarded || detached || len(source.Args) != 1 ||
-		instance.TypeArgs.Len() != 1 ||
-		instance.TypeArgs.ContainsGenericTypeParameter() {
+		instance.TypeArgs.Len() != 1 {
 		return api.ExpressionEmission{}, true,
 			api.Unsupported(context, api.CategoryExpression, source)
 	}

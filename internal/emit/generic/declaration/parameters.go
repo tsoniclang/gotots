@@ -16,7 +16,7 @@ import (
 type Parameters struct {
 	context      api.Context
 	typeNodes    []tsgo.TypeParameterDeclaration
-	classOwned   bool
+	classOwned   int
 	operations   []*api.GenericOperationContract
 	capabilities []genericabi.Binding[tsgo.ParameterDeclaration]
 	requests     []api.RootRequest
@@ -215,7 +215,7 @@ func EnterClassMethod(
 		return Parameters{}, err
 	}
 	if api.ValueReceiverTypeName(owner) != nil {
-		parameters.classOwned = true
+		parameters.classOwned = signature.RecvTypeParams().Len()
 	}
 	return parameters, nil
 }
@@ -325,10 +325,7 @@ func (p Parameters) Context() api.Context {
 }
 
 func (p Parameters) TypeNodes() []tsgo.TypeParameterDeclaration {
-	if p.classOwned {
-		return nil
-	}
-	return append([]tsgo.TypeParameterDeclaration(nil), p.typeNodes...)
+	return append([]tsgo.TypeParameterDeclaration(nil), p.typeNodes[p.classOwned:]...)
 }
 
 func (p Parameters) DetachedTypeNodes() []tsgo.TypeParameterDeclaration {

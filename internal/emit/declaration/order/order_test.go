@@ -122,17 +122,17 @@ func testDeclarations() (Declaration, Declaration) {
 	)
 	typeOwner := api.MustSourceArtifactOwner(typeName)
 	return Declaration{
-			Owner:      api.MustSourceArtifactOwner(constantObject),
-			Name:       constantObject.Name(),
-			SourcePath: "module/source.ts",
-			Position:   constantObject.Pos(),
-			EagerDependencies: []api.ArtifactOwner{
-				typeOwner,
-			},
-		}, Declaration{
-			Owner:      typeOwner,
-			Name:       typeName.Name(),
-			SourcePath: "module/source.ts",
-			Position:   typeName.Pos(),
-		}
+		Owner:      api.MustSourceArtifactOwner(constantObject),
+		Name:       constantObject.Name(),
+		SourcePath: "module/source.ts",
+		Position:   constantObject.Pos(),
+		EagerDependencies: []api.ArtifactOwner{
+			typeOwner,
+		},
+	}, Declaration{
+		Owner:      typeOwner,
+		Name:       typeName.Name(),
+		SourcePath: "module/source.ts",
+		Position:   typeName.Pos(),
+	}
 }

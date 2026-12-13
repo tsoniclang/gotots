@@ -33,7 +33,7 @@ func TestMapValuesCrossPackageTypecheckAndExecuteDifferentially(t *testing.T) {
 	goRunner := filepath.Join(workingDirectory, "cross-go")
 	writeFile(t, filepath.Join(goRunner, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/mapcross v0.0.0
 

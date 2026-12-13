@@ -2,11 +2,14 @@ package environment
 
 import (
 	"fmt"
+	"go/version"
 	"os"
 	"runtime"
 	"slices"
 	"sort"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 type BuildProfile struct {
@@ -55,8 +58,7 @@ func NewBuildProfileForToolchain(
 	cgoEnabled bool,
 	tags []string,
 ) (BuildProfile, error) {
-	if !strings.HasPrefix(toolchainVersion, "go") ||
-		!validBuildWord(toolchainVersion) {
+	if !ValidToolchainVersion(toolchainVersion) {
 		return BuildProfile{}, &BuildProfileError{
 			Field:  "toolchain version",
 			Reason: "value is empty or non-canonical",
@@ -138,8 +140,7 @@ func (p BuildProfile) Tags() []string {
 }
 
 func (p BuildProfile) Valid() bool {
-	if !strings.HasPrefix(p.toolchainVersion, "go") ||
-		!validBuildWord(p.toolchainVersion) ||
+	if !ValidToolchainVersion(p.toolchainVersion) ||
 		!validBuildWord(p.goos) || !validBuildWord(p.goarch) ||
 		!sort.StringsAreSorted(p.tags) {
 		return false
@@ -219,6 +220,18 @@ func buildEnvironmentKey(entry string) bool {
 		}
 	}
 	return false
+}
+
+func ValidToolchainVersion(value string) bool {
+	if !version.IsValid(value) || strings.TrimSpace(value) != value || !utf8.ValidString(value) {
+		return false
+	}
+	for _, character := range value {
+		if !unicode.IsPrint(character) {
+			return false
+		}
+	}
+	return true
 }
 
 func validBuildWord(value string) bool {

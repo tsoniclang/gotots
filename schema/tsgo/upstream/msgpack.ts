@@ -1,6 +1,11 @@
 // Minimal msgpack encoder/decoder.
 // Supports: arrays, unsigned integers, strings, booleans, binary data.
 
+import {
+    encodeWtf8,
+    Wtf8Decoder,
+} from "./wtf8.ts";
+
 // ── MessagePack format constants ────────────────────────────────────
 export const MSGPACK_FIXARRAY3 = 0x93; // 3-element fixarray
 export const MSGPACK_BIN8 = 0xc4;
@@ -38,8 +43,7 @@ export function writeBinHeader(buf: Uint8Array, off: number, len: number): numbe
     return off;
 }
 
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
+const decoder = new Wtf8Decoder();
 
 export class MsgpackWriter {
     private buf: Uint8Array;
@@ -107,7 +111,7 @@ export class MsgpackWriter {
     }
 
     writeString(str: string): void {
-        const encoded = encoder.encode(str);
+        const encoded = encodeWtf8(str);
         const len = encoded.length;
         if (len <= 0x1f) {
             this.ensure(1 + len);
@@ -159,12 +163,12 @@ export class MsgpackReader {
         const byte = this.buf[this.pos++];
         if ((byte & 0xf0) === 0x90) return byte & 0x0f;
         if (byte === 0xdc) {
-            const len = this.view.getUint16(this.pos, false);
+            const len = this.view.getUint16(this.pos, /*littleEndian*/ false);
             this.pos += 2;
             return len;
         }
         if (byte === 0xdd) {
-            const len = this.view.getUint32(this.pos, false);
+            const len = this.view.getUint32(this.pos, /*littleEndian*/ false);
             this.pos += 4;
             return len;
         }
@@ -176,12 +180,12 @@ export class MsgpackReader {
         if (byte <= 0x7f) return byte;
         if (byte === 0xcc) return this.buf[this.pos++];
         if (byte === 0xcd) {
-            const val = this.view.getUint16(this.pos, false);
+            const val = this.view.getUint16(this.pos, /*littleEndian*/ false);
             this.pos += 2;
             return val;
         }
         if (byte === 0xce) {
-            const val = this.view.getUint32(this.pos, false);
+            const val = this.view.getUint32(this.pos, /*littleEndian*/ false);
             this.pos += 4;
             return val;
         }
@@ -198,11 +202,11 @@ export class MsgpackReader {
             len = this.buf[this.pos++];
         }
         else if (byte === 0xda) {
-            len = this.view.getUint16(this.pos, false);
+            len = this.view.getUint16(this.pos, /*littleEndian*/ false);
             this.pos += 2;
         }
         else if (byte === 0xdb) {
-            len = this.view.getUint32(this.pos, false);
+            len = this.view.getUint32(this.pos, /*littleEndian*/ false);
             this.pos += 4;
         }
         else {

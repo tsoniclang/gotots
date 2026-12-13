@@ -194,8 +194,6 @@ func externalProviderCertificates(
 		TSGoTool:            selectedTSGo,
 		BuildProfile:        profile,
 		Backend:             "node",
-		MinimumGoVersion:    selectedGo.Version(),
-		MaximumGoVersion:    selectedGo.Version(),
 	})
 	if err != nil {
 		t.Fatal(err)

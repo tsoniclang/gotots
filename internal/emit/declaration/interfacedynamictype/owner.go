@@ -12,37 +12,7 @@ func Build(
 	modifiers []tsgo.ModifierLike,
 	comparable bool,
 ) tsgo.VariableStatement {
-	return build(
-		factory,
-		name,
-		modifiers,
-		comparable,
-		api.TargetIntrinsicObject.Expression(factory),
-	)
-}
-
-func BuildIsolated(
-	factory tsgo.Factory,
-	name string,
-	modifiers []tsgo.ModifierLike,
-	comparable bool,
-) tsgo.VariableStatement {
-	return build(
-		factory,
-		name,
-		modifiers,
-		comparable,
-		api.TargetIntrinsicObject.UnshadowedExpression(factory),
-	)
-}
-
-func build(
-	factory tsgo.Factory,
-	name string,
-	modifiers []tsgo.ModifierLike,
-	comparable bool,
-	object tsgo.Expression,
-) tsgo.VariableStatement {
+	object := api.TargetIntrinsicObject.UnshadowedExpression(factory)
 	comparableValue := tsgo.Expression(factory.FalseLiteral())
 	if comparable {
 		comparableValue = factory.TrueLiteral()

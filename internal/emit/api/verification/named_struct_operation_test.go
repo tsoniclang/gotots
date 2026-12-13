@@ -93,6 +93,7 @@ func TestNamedStructOperationMemberNamesAreClosed(t *testing.T) {
 		{operation: NamedStructOperationStorage, want: "$storage"},
 		{operation: NamedStructOperationAssign, want: "$assign"},
 		{operation: NamedStructOperationStorageZero, want: "$zeroStorage"},
+		{operation: NamedStructOperationEnclosing, want: "$enclosing"},
 	} {
 		got, err := NamedStructOperationMemberName(testCase.operation)
 		if err != nil {
@@ -106,7 +107,7 @@ func TestNamedStructOperationMemberNamesAreClosed(t *testing.T) {
 
 func TestNamedStructOperationsHaveTotalGenericConsumerIdentities(t *testing.T) {
 	seen := make(map[GenericOperationConsumer]NamedStructOperation)
-	for operation := NamedStructOperationZero; operation <= NamedStructOperationStorageZero; operation++ {
+	for operation := NamedStructOperationZero; operation <= NamedStructOperationEnclosing; operation++ {
 		consumer, err := GenericNamedStructOperationConsumer(operation)
 		if err != nil {
 			t.Fatalf("%s: %v", operation, err)

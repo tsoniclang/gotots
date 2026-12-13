@@ -24,7 +24,8 @@ export function cpuProfile(
 
 export function memoryProfile(
   name: string,
-  memory: MemorySnapshot,
+  rate: bigint,
+  snapshot: () => MemorySnapshot,
 ): Uint8Array {
   const strings = [
     "",
@@ -32,11 +33,14 @@ export function memoryProfile(
     "bytes",
     name === "allocs" ? "alloc_objects" : "inuse_objects",
     "count",
+    "space",
   ];
   const profile = new Proto();
   profile.message(1, valueType(1, 2));
   profile.message(1, valueType(3, 4));
-  profile.message(2, sample([memory.heapUsed, 0n]));
+  if (rate > 0n) profile.message(2, sample([snapshot().heapUsed, 0n]));
+  profile.message(11, valueType(5, 2));
+  if (rate !== 0n) profile.integer(12, rate);
   writeStrings(profile, strings);
   profile.integer(9, BigInt(Date.now()) * nanosecondsPerMillisecond);
   profile.integer(14, 1);

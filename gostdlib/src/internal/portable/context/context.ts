@@ -73,15 +73,7 @@ function parentContextName(parent: Context): string {
     : "context.Context";
 }
 
-class EmptyContext extends ContextValue {
-  constructor(private readonly name: string) {
-    super();
-  }
-
-  $contextName(): string {
-    return this.name;
-  }
-
+abstract class UncancelableContext extends ContextValue {
   Deadline(): [Time, bool] {
     return [new Time(), false];
   }
@@ -97,9 +89,41 @@ class EmptyContext extends ContextValue {
   Cause(): undefined {
     return undefined;
   }
+}
+
+class EmptyContext extends UncancelableContext {
+  constructor(private readonly name: string) {
+    super();
+  }
+
+  $contextName(): string {
+    return this.name;
+  }
 
   Value(): undefined {
     return undefined;
+  }
+}
+
+class DetachedContext extends UncancelableContext {
+  constructor(private readonly parent: Context) {
+    super();
+  }
+
+  $contextName(): string {
+    return parentContextName(this.parent) + ".WithoutCancel";
+  }
+
+  override $go$equal(other: GoInterfaceValue): boolean {
+    return other instanceof DetachedContext && goInterfaceEqual(this.parent, other.parent);
+  }
+
+  override $go$hash(): number {
+    return this.parent.$go$hash();
+  }
+
+  Value(key: GoInterfaceValue | undefined): GoInterfaceValue | undefined {
+    return this.parent.Value(key);
   }
 }
 
@@ -222,6 +246,10 @@ export function Background(): Context {
 
 export function TODO(): Context {
   return todo;
+}
+
+export function WithoutCancel(parent: Context | undefined): Context {
+  return new DetachedContext(requireParent(parent));
 }
 
 export function WithCancel(

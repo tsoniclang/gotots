@@ -72,8 +72,17 @@ func (p *Prepared) Join(program *load.Program) (*Certificate, error) {
 					Reason: "selected source body differs",
 				}
 			}
+			dependencies := make([]*types.Func, len(claim.SourceDependencies))
+			for index, identity := range claim.SourceDependencies {
+				dependency, found := callables[identity]
+				if !found {
+					return nil, &Error{Operation: "join callable dependency", Subject: identity, Reason: "source declaration is absent from the selected package"}
+				}
+				dependencies[index] = dependency.function
+			}
 			implementation := Implementation{
 				function:         selected.function,
+				dependencies:     dependencies,
 				sourceIdentity:   claim.SourceIdentity,
 				sourceSignature:  claim.SourceSignature,
 				sourceBodyDigest: claim.SourceBodyDigest,
@@ -161,7 +170,7 @@ func sameBuildProfile(left load.BuildProfile, right load.BuildProfile) bool {
 func slicesCloneModules(source []Module) []Module {
 	result := make([]Module, len(source))
 	for index, module := range source {
-		module.callableClaims = append([]CallableDocument(nil), module.callableClaims...)
+		module.callableClaims = module.CallableClaims()
 		module.certificationSources = append(
 			[]implementationcontract.CertificationSource(nil),
 			module.certificationSources...,

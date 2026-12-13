@@ -255,8 +255,6 @@ func certifyProviders(
 		TSGoTool:            project.TSGoTool(),
 		BuildProfile:        project.BuildProfile(),
 		Backend:             "node",
-		MinimumGoVersion:    project.BuildProfile().ToolchainVersion(),
-		MaximumGoVersion:    project.BuildProfile().ToolchainVersion(),
 	})
 	if err != nil {
 		return nil, nil, err

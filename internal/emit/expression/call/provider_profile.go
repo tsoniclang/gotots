@@ -203,12 +203,33 @@ func emitProviderProfileInvocation(
 		requests = append(requests, represented.Requests()...)
 	}
 	for _, object := range reference.CanonicalValues() {
-		variable, ok := object.(*types.Var)
-		if !ok {
-			return api.ExpressionEmission{}, &api.InvariantError{
-				Role:   context.Role(),
-				Reason: "provider callable-profile canonical value is not a variable",
+		variable := object.Variable
+		if variable == nil {
+			argument := object.Adapter.Expression(context.Factory())
+			if object.PointerFactory != nil {
+				factory := context.Factory()
+				parameter := factory.Identifier("$go$providerRecord")
+				pointer, handled, err := providerboundary.FromProviderValue(
+					context, children, nil, "", object.PointerFactory, api.DirectExpression(parameter),
+				)
+				if err != nil {
+					return api.ExpressionEmission{}, err
+				}
+				if !handled {
+					return api.ExpressionEmission{}, &api.InvariantError{
+						Role: context.Role(), Reason: "concrete pointer factory has no provider pointer transport",
+					}
+				}
+				box := factory.NewExpression(argument, nil, []tsgo.Expression{pointer.Value()})
+				argument = factory.ArrowFunction(
+					nil, nil, []tsgo.ParameterDeclaration{factory.ParameterDeclaration(nil, nil, parameter, nil, nil, nil)},
+					nil, factory.EqualsGreaterThanToken(), factory.Block(append(pointer.Before(), factory.ReturnStatement(box)), true),
+				)
+				requests = append(requests, pointer.Requests()...)
 			}
+			arguments = append(arguments, argument)
+			requests = append(requests, object.Adapter.Requests()...)
+			continue
 		}
 		value, err := context.Names().PackageVariable(variable)
 		if err != nil {

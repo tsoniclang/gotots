@@ -87,7 +87,7 @@ func TestLargeDefinedConstantThunkScalesWithUsesNotValueSize(t *testing.T) {
 func compileScalingProgram(t *testing.T, payload string, uses int) string {
 	t.Helper()
 	directory := t.TempDir()
-	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/scaling\n\ngo 1.26.4\n")
+	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/scaling\n\ngo 1.28\n")
 
 	var builder strings.Builder
 	builder.WriteString("package scaling\n\n")
@@ -117,7 +117,7 @@ func compileScalingProgram(t *testing.T, payload string, uses int) string {
 func compileDefinedScalingProgram(t *testing.T, payload string, uses int) string {
 	t.Helper()
 	directory := t.TempDir()
-	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/definedscaling\n\ngo 1.26.4\n")
+	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/definedscaling\n\ngo 1.28\n")
 
 	var builder strings.Builder
 	builder.WriteString("package definedscaling\n\ntype Label string\n\n")

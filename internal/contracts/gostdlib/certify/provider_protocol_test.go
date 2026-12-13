@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -26,6 +27,21 @@ func TestProviderProtocolConfigurationMutationsFailClosed(t *testing.T) {
 	if err := json.Unmarshal(payload, &base); err != nil {
 		t.Fatal(err)
 	}
+	profile := slices.IndexFunc(base.ProviderCallableProfiles, func(seed providerCallableProfileSeed) bool {
+		return seed.SourceIdentity == "errors|kind=4|receiver=|name=Is"
+	})
+	methodSet := slices.IndexFunc(base.ProviderProtocols, func(seed providerProtocolSeed) bool {
+		return seed.Name == "error-is"
+	})
+	if profile < 0 || methodSet < 0 {
+		t.Fatal("errors.Is must have a certified callable and method set")
+	}
+	binding := slices.IndexFunc(base.ProviderCallableProfiles[profile].Protocols, func(seed providerCallableProtocolSeed) bool {
+		return seed.Protocol == base.ProviderProtocols[methodSet].Name
+	})
+	if binding < 0 {
+		t.Fatal("errors.Is must bind the error-is protocol")
+	}
 	tests := []struct {
 		name   string
 		mutate func(*facetMapDocument)
@@ -34,14 +50,14 @@ func TestProviderProtocolConfigurationMutationsFailClosed(t *testing.T) {
 		{
 			name: "required-selection",
 			mutate: func(document *facetMapDocument) {
-				document.ProviderCallableProfiles[0].Required = false
+				document.ProviderCallableProfiles[profile].Required = false
 			},
 			want: "required selection and semantic protocols disagree",
 		},
 		{
 			name: "value-owner-absent",
 			mutate: func(document *facetMapDocument) {
-				document.ProviderCallableProfiles[0].Protocols[0].ValueParameter = nil
+				document.ProviderCallableProfiles[profile].Protocols[binding].ValueParameter = nil
 			},
 			want: "protocol identity or export is invalid",
 		},
@@ -49,14 +65,14 @@ func TestProviderProtocolConfigurationMutationsFailClosed(t *testing.T) {
 			name: "value-owner-outside-canonical-roots",
 			mutate: func(document *facetMapDocument) {
 				selected := 9
-				document.ProviderCallableProfiles[0].Protocols[0].ValueParameter = &selected
+				document.ProviderCallableProfiles[profile].Protocols[binding].ValueParameter = &selected
 			},
 			want: "protocol value parameter is not a canonical root",
 		},
 		{
 			name: "duplicate-method-set",
 			mutate: func(document *facetMapDocument) {
-				duplicate := document.ProviderProtocols[0]
+				duplicate := document.ProviderProtocols[methodSet]
 				duplicate.Name = "error-is-duplicate"
 				document.ProviderProtocols = append(document.ProviderProtocols, duplicate)
 			},
@@ -66,14 +82,14 @@ func TestProviderProtocolConfigurationMutationsFailClosed(t *testing.T) {
 			name: "callable-reference-outside-canonical-roots",
 			mutate: func(document *facetMapDocument) {
 				selected := 9
-				document.ProviderProtocols[0].Protocol.Methods[0].Parameters[0].CallableParameter = &selected
+				document.ProviderProtocols[methodSet].Protocol.Methods[0].Parameters[0].CallableParameter = &selected
 			},
 			want: "protocol callable parameter is not a canonical root",
 		},
 		{
 			name: "unregistered-protocol",
 			mutate: func(document *facetMapDocument) {
-				document.ProviderCallableProfiles[0].Protocols[0].Protocol = "absent"
+				document.ProviderCallableProfiles[profile].Protocols[binding].Protocol = "absent"
 			},
 			want: "protocol reference or export is invalid",
 		},

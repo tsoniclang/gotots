@@ -7,9 +7,9 @@ import (
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	"github.com/tsoniclang/gotots/internal/emit/callable"
 	"github.com/tsoniclang/gotots/internal/emit/expression/call/interfaceoperation"
+	genericinstance "github.com/tsoniclang/gotots/internal/emit/generic/instance"
 	"github.com/tsoniclang/gotots/internal/emit/methodcall"
 	selectionvalue "github.com/tsoniclang/gotots/internal/emit/selection"
-	interfacetype "github.com/tsoniclang/gotots/internal/emit/type/interfacevalue"
 )
 
 func emitDeferredMethod(
@@ -20,30 +20,15 @@ func emitDeferredMethod(
 	method *types.Func,
 	selection *types.Selection,
 ) (api.ExpressionEmission, error) {
-	signature, ok := method.Type().(*types.Signature)
-	if !ok ||
-		signature.Recv() == nil ||
-		signature.TypeParams().Len() != 0 {
+	signature, methodArguments, ok := genericinstance.MethodEvidence(context.TypesInfo(), selector, method)
+	if !ok {
 		return api.ExpressionEmission{},
-			api.Unsupported(context, api.CategoryStatement, source)
-	}
-	if signature.RecvTypeParams().Len() != 0 {
-		return emitDeferredGenericReceiverMethod(
-			context,
-			children,
-			source,
-			selector,
-			method,
-			selection,
-			signature,
-		)
+			api.Unsupported(context, api.CategoryExpression, selector)
 	}
 	if err := validateResults(context, source, signature, true); err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	if _, interfaceReceiver := interfacetype.Resolve(
-		selection.Recv(),
-	); interfaceReceiver {
+	if dispatch, dynamic := selectionvalue.InterfaceDispatch(context, selection); dynamic {
 		return emitDeferredInterfaceMethod(
 			context,
 			children,
@@ -51,6 +36,7 @@ func emitDeferredMethod(
 			selector,
 			method,
 			selection,
+			dispatch,
 			signature,
 		)
 	}
@@ -60,6 +46,7 @@ func emitDeferredMethod(
 		source,
 		method,
 		signature,
+		methodArguments,
 	)
 	if err != nil {
 		return api.ExpressionEmission{}, err
@@ -166,14 +153,10 @@ func emitDeferredInterfaceMethod(
 	selector *ast.SelectorExpr,
 	method *types.Func,
 	selection *types.Selection,
+	dispatch types.Type,
 	signature *types.Signature,
 ) (api.ExpressionEmission, error) {
-	receiver, err := children.Expression(
-		context.
-			WithRole(api.RoleReceiverValue).
-			WithExpectedType(selection.Recv()),
-		selector.X,
-	)
+	receiver, _, err := selectionvalue.DirectMethodReceiver(context, children, selector, selection)
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
@@ -191,7 +174,7 @@ func emitDeferredInterfaceMethod(
 		context,
 		children,
 		selector,
-		selection.Recv(),
+		dispatch,
 		receiver,
 		method,
 		signature,

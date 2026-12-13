@@ -1,22 +1,19 @@
 package namedstruct
 
 import (
-	"go/ast"
-
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	"github.com/tsoniclang/gotots/internal/emit/value/structconstruction"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
 func storageZeroMethod(
 	context api.Context,
-	source ast.Node,
 	storageType tsgo.TypeNode,
 	fields []layoutField,
 	capabilities []tsgo.ParameterDeclaration,
 	typeParameters []tsgo.TypeParameterDeclaration,
 ) (tsgo.MethodDeclaration, []api.RootRequest, error) {
-	arguments := make([]tsgo.Expression, 0, len(fields))
-	var body []tsgo.Statement
+	values := make([]api.ExpressionEmission, 0, len(fields))
 	var requests []api.RootRequest
 	for _, selected := range fields {
 		value, err := context.Values().StorageZero(
@@ -27,9 +24,12 @@ func storageZeroMethod(
 		if err != nil {
 			return nil, nil, err
 		}
-		body = append(body, value.Before()...)
-		arguments = append(arguments, value.Value())
+		values = append(values, value)
 		requests = append(requests, value.Requests()...)
+	}
+	body, arguments, err := structconstruction.Arguments(context, values)
+	if err != nil {
+		return nil, nil, err
 	}
 	body = append(body, context.Factory().ReturnStatement(
 		storageObject(context, fields, arguments),

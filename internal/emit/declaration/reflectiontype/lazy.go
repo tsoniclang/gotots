@@ -13,11 +13,12 @@ func registrationExpression(
 	sourceType types.Type,
 	reflectionType *types.TypeName,
 	descriptorType api.NameReference,
+	placement api.GeneratedArtifactPlacement,
 ) (tsgo.ObjectLiteralExpression, []api.RootRequest, error) {
 	factory := context.Factory()
 	var properties []tsgo.ObjectLiteralElementLike
 	var requests []api.RootRequest
-	if interfaceDynamicType(sourceType) {
+	if api.InterfaceAdapterSource(sourceType) || placement == api.GeneratedArtifactPlacementLexical {
 		dynamicType, err := context.Names().InterfaceDynamicType(sourceType)
 		if err != nil {
 			return nil, nil, err

@@ -162,7 +162,7 @@ func Unselected(value *Box[uint32]) unsafe.Pointer { return unsafe.Pointer(value
 
 func TestRawScalarLayoutRetainsSelected386Alignment(t *testing.T) {
 	directory := t.TempDir()
-	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/memory386\n\ngo 1.26.4\n")
+	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/memory386\n\ngo 1.28\n")
 	writeFile(t, filepath.Join(directory, "source.go"), "package conversion\nimport \"unsafe\"\nfunc Convert(value *uint64) unsafe.Pointer { return unsafe.Pointer(value) }\n")
 	profile, err := load.NewBuildProfile("linux", "386", false, nil)
 	if err != nil {
@@ -197,7 +197,7 @@ func loadMemoryStorageCase(t *testing.T, declarations string) *load.Package {
 func loadMemoryStorageProfile(t *testing.T, declarations string, profile load.BuildProfile) *load.Package {
 	t.Helper()
 	directory := t.TempDir()
-	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/memorystorage\n\ngo 1.26.4\n")
+	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/memorystorage\n\ngo 1.28\n")
 	writeFile(t, filepath.Join(directory, "source.go"), "package conversion\nimport \"unsafe\"\n"+declarations)
 	loaded, err := load.One(context.Background(), load.Request{Directory: directory, Pattern: ".",
 		BuildProfile:  profile,

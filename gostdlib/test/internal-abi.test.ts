@@ -8,7 +8,9 @@ import {
   Type,
   TypeOff,
   UncommonType,
+  UFlag,
 } from "../src/internal/abi.js";
+import { InternalABIUFlagValueOperations } from "../src/internal/facets/named-internal-abi.js";
 
 test("internal/abi Type preserves selected descriptor fields", () => {
   const descriptor = new Type({
@@ -30,15 +32,18 @@ test("internal/abi Type preserves selected descriptor fields", () => {
   assert.equal(descriptor.PtrToThis.value, 9);
 });
 
-test("internal/abi UncommonType preserves method-table offsets", () => {
+test("internal/abi UncommonType preserves method-table offsets and full flags", () => {
   const uncommon = new UncommonType({
     PkgPath: new NameOff(3),
     Mcount: 5,
     Xcount: 2,
     Moff: 64,
+    Flags: new UFlag(0x8001),
   });
   assert.equal(uncommon.PkgPath.value, 3);
   assert.equal(uncommon.Mcount, 5);
   assert.equal(uncommon.Xcount, 2);
   assert.equal(uncommon.Moff, 64);
+  assert.equal(InternalABIUFlagValueOperations.$project(uncommon.Flags), 0x8001);
+  assert.deepEqual(InternalABIUFlagValueOperations.$wrap(0xffff), new UFlag(0xffff));
 });

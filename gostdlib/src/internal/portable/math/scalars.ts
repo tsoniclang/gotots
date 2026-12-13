@@ -112,6 +112,10 @@ export function Signbit(value: float64): bool {
   return value < 0 || Object.is(value, -0);
 }
 
+export function Sqrt(value: float64): float64 {
+  return Math.sqrt(value);
+}
+
 export function Trunc(value: float64): float64 {
   return Math.trunc(value);
 }

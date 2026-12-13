@@ -16,7 +16,7 @@ func TestNestedBreakTargetsPrintTypecheckAndExecuteDifferentially(t *testing.T) 
 	project := t.TempDir()
 	writeProgramFile(t, filepath.Join(project, "go.mod"), `module example.com/nestedcontrol
 
-go 1.26.4
+go 1.28
 `)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package nestedcontrol
 
@@ -176,7 +176,7 @@ console.log(values.map(String).join(","));
 	writeProgramFile(t, filepath.Join(goRunner, "go.mod"), fmt.Sprintf(
 		`module example.com/nestedcontrol-runner
 
-go 1.26.4
+go 1.28
 
 require example.com/nestedcontrol v0.0.0
 

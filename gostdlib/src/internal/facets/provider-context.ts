@@ -13,12 +13,17 @@ import {
   WithCancelCause,
   WithTimeout,
   WithValue,
+  WithoutCancel,
 } from "../../context.js";
 import type { Duration } from "../portable/time/duration.js";
 import type { ProviderErrorInterface } from "./provider-error.js";
 
 export type { Context as ProviderContext } from "../../context.js";
 export type { ProviderErrorInterface } from "./provider-error.js";
+
+export function ContextWithoutCancelDirect(parent: ProviderContext | undefined): ProviderContext {
+  return WithoutCancel(parent);
+}
 
 export function ContextWithValueDirect(
   parent: ProviderContext | undefined,

@@ -21,6 +21,7 @@ const (
 	NamedStructOperationStorage
 	NamedStructOperationAssign
 	NamedStructOperationStorageZero
+	NamedStructOperationEnclosing
 )
 
 func (o NamedStructOperation) Valid() bool {
@@ -31,7 +32,8 @@ func (o NamedStructOperation) Valid() bool {
 		o == NamedStructOperationConvert ||
 		o == NamedStructOperationStorage ||
 		o == NamedStructOperationAssign ||
-		o == NamedStructOperationStorageZero
+		o == NamedStructOperationStorageZero ||
+		o == NamedStructOperationEnclosing
 }
 
 func (o NamedStructOperation) String() string {
@@ -52,6 +54,8 @@ func (o NamedStructOperation) String() string {
 		return "assign"
 	case NamedStructOperationStorageZero:
 		return "storage-zero"
+	case NamedStructOperationEnclosing:
+		return "enclosing"
 	default:
 		return fmt.Sprintf("named-struct-operation(%d)", o)
 	}

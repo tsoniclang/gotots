@@ -6,6 +6,7 @@ import (
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	channeloperation "github.com/tsoniclang/gotots/internal/emit/concurrency/channel"
+	builtinargument "github.com/tsoniclang/gotots/internal/emit/expression/builtin/argument"
 	runtimechannel "github.com/tsoniclang/gotots/internal/emit/runtime/channel"
 	integervalue "github.com/tsoniclang/gotots/internal/emit/value/integer"
 	integeroperand "github.com/tsoniclang/gotots/internal/emit/value/integer/operand"
@@ -35,7 +36,7 @@ func Emit(
 		if !channelArgument(context, source) {
 			return api.ExpressionEmission{}, false, nil
 		}
-		target, err := emitClose(context, children, source, discarded)
+		target, err := emitClose(context, children, source, discarded, false)
 		return target, true, err
 	case types.Universe.Lookup("len"):
 		if !channelArgument(context, source) {
@@ -243,11 +244,22 @@ func valueFunction(
 	)
 }
 
+func EmitDeferred(
+	context api.Context, children api.ChildEmitter, source *ast.CallExpr, builtin *types.Builtin,
+) (api.ExpressionEmission, bool, error) {
+	if source == nil || types.Object(builtin) != types.Universe.Lookup("close") {
+		return api.ExpressionEmission{}, false, nil
+	}
+	result, err := emitClose(context, children, source, true, true)
+	return result, true, err
+}
+
 func emitClose(
 	context api.Context,
 	children api.ChildEmitter,
 	source *ast.CallExpr,
 	discarded bool,
+	capture bool,
 ) (api.ExpressionEmission, error) {
 	if !discarded ||
 		source.Ellipsis.IsValid() ||
@@ -273,6 +285,12 @@ func emitClose(
 	channel, err = model.Project(context, channel)
 	if err != nil {
 		return api.ExpressionEmission{}, err
+	}
+	if capture {
+		channel, err = builtinargument.Capture(context, channel)
+		if err != nil {
+			return api.ExpressionEmission{}, err
+		}
 	}
 	return channeloperation.StaticCall(
 		context,

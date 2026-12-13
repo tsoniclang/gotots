@@ -257,7 +257,7 @@ func compileSliceSource(
 	writeFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/demand\n\ngo 1.26.4\n",
+		"module example.com/demand\n\ngo 1.28\n",
 	)
 	writeFile(t, filepath.Join(directory, "source.go"), source)
 	loaded, err := load.One(context.Background(), load.Request{
@@ -369,7 +369,7 @@ func executeGo(t *testing.T, workingDirectory string) string {
 	runnerDirectory := filepath.Join(workingDirectory, "go-runner")
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/slicevalues v0.0.0
 

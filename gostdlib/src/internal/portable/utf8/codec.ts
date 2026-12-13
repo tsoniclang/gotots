@@ -7,8 +7,13 @@ export const RuneError: int32 = 0xfffd;
 export const RuneSelf = 0x80;
 export const MaxRune = 0x10ffff;
 
-export function decodeRuneAt(value: gostring, index: number): [int32, int] {
-  if (index >= Number(value.sourceLength())) {
+export interface ByteSource {
+  sourceLength(): number | bigint;
+  read(index: number): number;
+}
+
+export function decodeRuneAt(value: ByteSource, index: number, end = Number(value.sourceLength())): [int32, int] {
+  if (index >= end) {
     return [RuneError, 0n];
   }
 
@@ -21,7 +26,7 @@ export function decodeRuneAt(value: gostring, index: number): [int32, int] {
   }
 
   const width = first < 0xe0 ? 2 : first < 0xf0 ? 3 : 4;
-  if (index + width > Number(value.sourceLength())) {
+  if (index + width > end) {
     return [RuneError, 1n];
   }
 
@@ -59,12 +64,11 @@ export function decodeRuneAt(value: gostring, index: number): [int32, int] {
   return [(rune << 6) | (fourth & 0x3f), integerFromHost(width)];
 }
 
-export function decodeLastRune(value: gostring): [int32, int] {
-  if (Number(value.sourceLength()) === 0) {
+export function decodeLastRune(value: gostring, end = Number(value.sourceLength())): [int32, int] {
+  if (end === 0) {
     return [RuneError, 0n];
   }
 
-  const end = Number(value.sourceLength());
   const last = value.read(end - 1);
   if (last < RuneSelf) {
     return [last, 1n];
@@ -75,7 +79,7 @@ export function decodeLastRune(value: gostring): [int32, int] {
   while (start > startLimit && isContinuation(value.read(start))) {
     start -= 1;
   }
-  const [rune, width] = decodeRuneAt(value, start);
+  const [rune, width] = decodeRuneAt(value, start, end);
   if (start + hostInteger(width) !== end) {
     return [RuneError, 1n];
   }
@@ -105,7 +109,7 @@ export function encodeRune(rune: int32): string {
   );
 }
 
-export function runeCount(value: gostring): number {
+export function runeCount(value: ByteSource): number {
   let count = 0;
   for (let index = 0; index < Number(value.sourceLength()); count += 1) {
     const [, width] = decodeRuneAt(value, index);

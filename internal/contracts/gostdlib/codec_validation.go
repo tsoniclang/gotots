@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"path"
 	"strings"
+
+	environmentcontract "github.com/tsoniclang/gotots/internal/contracts/environment"
 )
 
 func validateFacet(facet FacetDocument, field string) error {
@@ -130,6 +132,9 @@ func validateFacet(facet FacetDocument, field string) error {
 func validateModule(module ModuleDocument, field string) error {
 	if !canonicalRelative(module.GoImportPath) {
 		return manifestError(field+".goImportPath", "value is not canonical")
+	}
+	if environmentcontract.StandardLibrarySource(module.GoImportPath) {
+		return manifestError(field+".goImportPath", "standard package is source-owned")
 	}
 	if !strings.HasPrefix(module.Specifier, PackageName+"/") ||
 		!strings.HasSuffix(module.Specifier, ".js") {

@@ -9,6 +9,7 @@ import {
 } from "./internal/portable/unicode/ranges.js";
 import {
   Ideographic,
+  Mn,
   Nd,
   No,
   Zs,
@@ -34,11 +35,13 @@ export const MaxASCII: int32 = 0x7f;
 
 export const state: {
   Ideographic: RangeTable | undefined;
+  Mn: RangeTable | undefined;
   Nd: RangeTable | undefined;
   No: RangeTable | undefined;
   Zs: RangeTable | undefined;
 } = {
   Ideographic,
+  Mn,
   Nd,
   No,
   Zs,

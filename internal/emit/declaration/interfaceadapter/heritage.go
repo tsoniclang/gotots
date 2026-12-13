@@ -23,7 +23,7 @@ func contractHeritage(
 		return nil, nil, nil
 	}
 	implements := make(
-		[]tsgo.ExpressionWithTypeArguments,
+		[]tsgo.HeritageClauseElement,
 		0,
 		len(contracts),
 	)
@@ -64,8 +64,8 @@ func contractHeritage(
 		}
 		implements = append(
 			implements,
-			context.Factory().ExpressionWithTypeArguments(
-				reference.Expression(context.Factory()),
+			context.Factory().TypeReferenceNode(
+				reference.EntityName(context.Factory()),
 				arguments,
 			),
 		)

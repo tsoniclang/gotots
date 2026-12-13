@@ -13,7 +13,6 @@ func emitClauseBody(
 	source *ast.CaseClause,
 	allowFallthrough bool,
 	targetLabel string,
-	fallthroughLowering bool,
 ) ([]api.StatementEmission, bool, error) {
 	if source == nil {
 		return nil, false,
@@ -35,10 +34,8 @@ func emitClauseBody(
 		statements = append(statements, sourceStatement)
 	}
 	bodyContext := context.WithRole(api.RoleSwitchCaseStatement)
-	if context.CallableControl().Goto() || fallthroughLowering {
-		bodyContext = context.
-			WithRole(api.RoleSwitchCaseStatement).
-			EnterBreakableTarget(targetLabel)
+	if targetLabel != "" {
+		bodyContext = bodyContext.EnterBreakableTarget(targetLabel)
 	} else {
 		bodyContext = bodyContext.EnterBreakable()
 	}

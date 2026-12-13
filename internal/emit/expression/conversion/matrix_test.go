@@ -21,7 +21,7 @@ func TestEveryRuntimeNumericConversionCellPrintsAndStrictTypechecks(
 	directory := t.TempDir()
 	writeFile(t, filepath.Join(directory, "go.mod"), `module example.com/matrix
 
-go 1.26.4
+go 1.28
 `)
 	source, wantFunctions := conversionMatrixSource()
 	writeFile(t, filepath.Join(directory, "source.go"), source)

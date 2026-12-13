@@ -1,14 +1,13 @@
 import type { GoInterfaceValue } from "@gotots/runtime/interface-value.js";
-import type { GoRecovery } from "@gotots/runtime/panic.js";
+import { GoPanic, type GoRecovery } from "@gotots/runtime/panic.js";
 import type { RuntimeSlice } from "@gotots/runtime/slice.js";
 import type { bool, gostring } from "@gotots/gostdlib/internal/scalars.js";
 
 import {
-  MessageWrappedErrors,
+  MultipleCauses,
   WrappedProviderError,
 } from "../portable/errors/tree.js";
 import { ErrnoError } from "../portable/syscall/errno.js";
-import { sliceValues } from "../runtime/slice.js";
 import type { InterfaceGuard } from "./provider-support.js";
 
 export interface ProviderErrorInterface extends GoInterfaceValue {
@@ -20,6 +19,10 @@ export interface ProviderErrorIsDirect extends GoInterfaceValue {
     target: ProviderErrorInterface | undefined,
     recovery?: GoRecovery,
   ): bool;
+}
+
+export interface ProviderErrorAsDirect extends GoInterfaceValue {
+  As(target: GoInterfaceValue | undefined, recovery?: GoRecovery): bool;
 }
 
 export interface ProviderErrorUnwrapDirect extends GoInterfaceValue {
@@ -47,7 +50,37 @@ export function AsProviderErrorUnwrapDirect(
 export function AsProviderErrorUnwrapManyDirect(
   value: ProviderErrorInterface,
 ): ProviderErrorUnwrapManyDirect | undefined {
-  return value instanceof MessageWrappedErrors ? value : undefined;
+  return value instanceof MultipleCauses ? value : undefined;
+}
+
+function matches(
+  failure: ProviderErrorInterface | undefined,
+  test: (current: ProviderErrorInterface) => bool,
+  isUnwrap: InterfaceGuard<ProviderErrorUnwrapDirect>,
+  isUnwrapMany: InterfaceGuard<ProviderErrorUnwrapManyDirect>,
+): bool {
+  let current = failure;
+  while (current !== undefined) {
+    if (test(current)) {
+      return true;
+    }
+    const direct = AsProviderErrorUnwrapDirect(current) ?? (isUnwrap(current) ? current : undefined);
+    if (direct !== undefined) {
+      current = direct.Unwrap();
+      continue;
+    }
+    const many = AsProviderErrorUnwrapManyDirect(current) ?? (isUnwrapMany(current) ? current : undefined);
+    if (many !== undefined) {
+      const causes = many.Unwrap();
+      for (let index = 0; index < causes.length; index++) {
+        if (matches(causes.get(index), test, isUnwrap, isUnwrapMany)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  return false;
 }
 
 export function ErrorsIsDirect(
@@ -60,48 +93,35 @@ export function ErrorsIsDirect(
   if (failure === undefined || target === undefined) {
     return failure === target;
   }
-  let current: ProviderErrorInterface | undefined = failure;
-  while (current !== undefined) {
+  return matches(failure, (current) => {
     if (target.$go$type.comparable && current.$go$equal(target)) {
       return true;
     }
-    const directCustom = AsProviderErrorIsDirect(current);
-    if (directCustom !== undefined && directCustom.Is(target)) {
-      return true;
-    }
-    if (isCustom(current) && current.Is(target)) {
-      return true;
-    }
-    const directUnwrap = AsProviderErrorUnwrapDirect(current);
-    if (directUnwrap !== undefined) {
-      current = directUnwrap.Unwrap();
-      continue;
-    }
-    const generatedUnwrap = isUnwrap(current) ? current : undefined;
-    if (generatedUnwrap !== undefined) {
-      current = generatedUnwrap.Unwrap();
-      continue;
-    }
-    const directUnwrapMany = AsProviderErrorUnwrapManyDirect(current);
-    if (directUnwrapMany !== undefined) {
-      for (const cause of sliceValues(directUnwrapMany.Unwrap())) {
-        if (ErrorsIsDirect(cause, target, isCustom, isUnwrap, isUnwrapMany)) {
-          return true;
-        }
-      }
-      return false;
-    }
-    const generatedUnwrapMany = isUnwrapMany(current) ? current : undefined;
-    if (generatedUnwrapMany !== undefined) {
-      for (const cause of sliceValues(generatedUnwrapMany.Unwrap())) {
-        if (ErrorsIsDirect(cause, target, isCustom, isUnwrap, isUnwrapMany)) {
-          return true;
-        }
-      }
-    }
+    const custom = AsProviderErrorIsDirect(current);
+    return custom !== undefined ? custom.Is(target) : isCustom(current) && current.Is(target);
+  }, isUnwrap, isUnwrapMany);
+}
+
+export function ErrorsAsDirect(
+  failure: ProviderErrorInterface | undefined,
+  target: GoInterfaceValue | undefined,
+  isCustom: InterfaceGuard<ProviderErrorAsDirect>,
+  isUnwrap: InterfaceGuard<ProviderErrorUnwrapDirect>,
+  isUnwrapMany: InterfaceGuard<ProviderErrorUnwrapManyDirect>,
+): bool {
+  if (failure === undefined) {
     return false;
   }
-  return false;
+  if (target === undefined) {
+    return GoPanic.raiseRuntime("errors: target cannot be nil");
+  }
+  return matches(failure, (current) => {
+    const assigned = target.$go$assignError?.(current);
+    if (assigned === undefined) {
+      return GoPanic.raiseRuntime("errors: target must be a non-nil pointer");
+    }
+    return assigned || (isCustom(current) && current.As(target));
+  }, isUnwrap, isUnwrapMany);
 }
 
 export function ErrorsUnwrapDirect(

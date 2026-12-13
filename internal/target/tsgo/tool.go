@@ -98,7 +98,7 @@ func ResolveTool(
 			return Tool{}, &ToolError{Path: selectedGo.Path(), Reason: fmt.Sprintf("invalid tool path %q", selectedPath)}
 		}
 	}
-	executableName := "tsgo"
+	executableName := filepath.Base(pinnedToolPackage)
 	if runtime.GOOS == "windows" {
 		executableName += ".exe"
 	}

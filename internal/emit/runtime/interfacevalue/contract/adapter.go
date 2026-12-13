@@ -32,7 +32,7 @@ func AdapterConstructor(
 		),
 		factory.MethodSignatureDeclaration(
 			nil,
-			factory.Identifier("$is"),
+			factory.Identifier(GuardMember),
 			nil,
 			nil,
 			[]tsgo.ParameterDeclaration{adapterParameter(
@@ -48,6 +48,14 @@ func AdapterConstructor(
 			factory.TypePredicateNode(nil, value, instance),
 		),
 	})
+}
+
+func GeneratedMethod(factory tsgo.Factory, result tsgo.TypeNode, value tsgo.Expression) tsgo.MethodDeclaration {
+	return factory.MethodDeclaration(
+		[]tsgo.ModifierLike{factory.OverrideKeyword()}, nil,
+		factory.Identifier(GeneratedMember), nil, nil, nil, result,
+		factory.Block([]tsgo.Statement{factory.ReturnStatement(value)}, true),
+	)
 }
 
 func adapterParameter(

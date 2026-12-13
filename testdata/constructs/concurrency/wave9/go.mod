@@ -1,3 +1,3 @@
 module example.com/wave9concurrency
 
-go 1.26.4
+go 1.28

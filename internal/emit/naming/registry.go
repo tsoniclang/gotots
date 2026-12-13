@@ -256,9 +256,10 @@ type Registry struct {
 	reflectionTypes                     map[string]reflectionTypeBinding
 	reflectionValueDemands              map[string]struct{}
 	reflectionRawPointerSelected        bool
+	reflectionInitializationRequested   bool
 	reflectionRawPointerDelivered       map[string]struct{}
 	reflectionValueContracts            map[string]interfaceContractSelection
-	reflectionTypeNames                 map[string]string
+	reflectionTypeNames                 map[genericGeneratedNameScope]string
 }
 
 func (r *Registry) TransferCanonicalIdentity() (*Registry, error) {
@@ -282,6 +283,7 @@ func (r *Registry) TransferCanonicalIdentity() (*Registry, error) {
 	)
 	r.reflectionValueDemands = make(map[string]struct{})
 	r.reflectionRawPointerSelected = false
+	r.reflectionInitializationRequested = false
 	r.reflectionRawPointerDelivered = nil
 	r.reflectionValueContracts = make(map[string]interfaceContractSelection)
 	r.transferReady = true
@@ -349,7 +351,7 @@ func NewRegistry() *Registry {
 		reflectionTypes:                     make(map[string]reflectionTypeBinding),
 		reflectionValueDemands:              make(map[string]struct{}),
 		reflectionValueContracts:            make(map[string]interfaceContractSelection),
-		reflectionTypeNames:                 make(map[string]string),
+		reflectionTypeNames:                 make(map[genericGeneratedNameScope]string),
 	}
 }
 

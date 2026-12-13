@@ -525,7 +525,7 @@ func GenericRepresentationParameter(
 		return origin, parameter, true
 	}
 	typeName := ValueReceiverTypeName(function)
-	if typeName == nil {
+	if typeName == nil || index >= function.Signature().RecvTypeParams().Len() {
 		return origin, parameter, true
 	}
 	typeOwner := GenericDeclarationOrigin(typeName)

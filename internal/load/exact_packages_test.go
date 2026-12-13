@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"golang.org/x/tools/go/packages"
@@ -16,7 +17,7 @@ import (
 func TestExactPackagesDriverPreservesOverlayUniverseAndMetadata(t *testing.T) {
 	project := t.TempDir()
 	for name, content := range map[string]string{
-		"go.mod": "module example.com/overlay\n\ngo 1.26.4\n",
+		"go.mod": "module example.com/overlay\n\ngo 1.28\n",
 		"main.go": `package overlay
 
 const Selected = "disk"
@@ -56,6 +57,16 @@ const Value = "overlay"
 		t.Fatal(err)
 	}
 	overlayPath := filepath.Join(project, "main.go")
+	sealedFile := filepath.Join(selectedGo.Root(), "src", "encoding", "json", "jsontext", "token.go")
+	if _, err := GoPackages(selectedGo, profile, PackageRequest{
+		Context:   context.Background(),
+		Directory: project,
+		FileSet:   token.NewFileSet(),
+		Mode:      packages.NeedName,
+		Overlay:   map[string][]byte{sealedFile: []byte("package jsontext\n")},
+	}, "."); err == nil || !strings.Contains(err.Error(), "overlay changes the selected toolchain") {
+		t.Fatalf("toolchain overlay: %v", err)
+	}
 	loaded, err := GoPackages(selectedGo, profile, PackageRequest{
 		Context:   context.Background(),
 		Directory: project,
@@ -125,7 +136,7 @@ const Selected = dep.Value
 func TestExactPackagesDriverDoesNotCompileBodylessSourceRoot(t *testing.T) {
 	project := t.TempDir()
 	for name, content := range map[string]string{
-		"go.mod":    "module example.com/external\n\ngo 1.26.4\n",
+		"go.mod":    "module example.com/external\n\ngo 1.28\n",
 		"source.go": "package external\nfunc Read([]byte) (int, error)\n",
 	} {
 		if err := os.WriteFile(filepath.Join(project, name), []byte(content), 0o644); err != nil {

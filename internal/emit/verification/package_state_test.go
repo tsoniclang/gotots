@@ -124,7 +124,7 @@ func executePackageStateGo(
 	runnerDirectory := filepath.Join(workingDirectory, "go-package-state")
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/package-state-runner
 
-go 1.26.4
+go 1.28
 
 require example.com/package-state v0.0.0
 
@@ -450,7 +450,7 @@ func executePackageInitializationGo(
 	runnerDirectory := filepath.Join(workingDirectory, "go-package-initialization")
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/package-initialization-runner
 
-go 1.26.4
+go 1.28
 
 require example.com/package-initialization v0.0.0
 

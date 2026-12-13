@@ -18,7 +18,7 @@ func TestNamedStructValuesCrossFilesAndPackagesTypecheckAndExecute(t *testing.T)
 	writeProgramFile(
 		t,
 		filepath.Join(projectDirectory, "go.mod"),
-		"module example.com/records\n\ngo 1.26.4\n",
+		"module example.com/records\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(projectDirectory, "model", "point.go"), `package model
 
@@ -29,6 +29,10 @@ type Point struct {
 
 func Seed(x, hidden int32) Point { return Point{X: x, hidden: hidden} }
 func Hidden(point Point) int32 { return point.hidden }
+
+type details struct { Other int32 }
+type Public struct { details; Id int32 }
+func Sum(p Public) int32 { return p.Other + p.Id }
 
 func (point Point) WithX(next int32) Point {
 	point.X = next
@@ -60,9 +64,10 @@ func Run() int32 {
 	original := New(4)
 	changed := Move(original, 9)
 	zeroed := NewWithZeroHidden(2)
+	embedded := model.Public{Other: 5, Id: 1}
 	return changed.Point.X*10000 + original.Point.X*1000 +
 		model.Hidden(changed.Point)*100 + model.Hidden(original.Point)*10 +
-		model.Hidden(zeroed.Point)
+		model.Hidden(zeroed.Point) + model.Sum(embedded)
 }
 `)
 	program, err := load.Load(context.Background(), load.Request{
@@ -205,7 +210,7 @@ console.log(Run());
 	goRunner := filepath.Join(workingDirectory, "go-runner")
 	writeProgramFile(t, filepath.Join(goRunner, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/records v0.0.0
 

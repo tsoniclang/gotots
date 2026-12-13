@@ -401,8 +401,8 @@ func (n *propertySignatureDeclarationNode) targetEncoding() nodeEncoding {
 			{name: "modifiers", present: n.modifiers != nil, required: false, raw: false, nodes: nodesOf(n.modifiers)},
 			{name: "name", present: n.name != nil, required: true, node: n.name},
 			{name: "PostfixToken", present: n.postfixToken != nil, required: false, node: n.postfixToken},
-			{name: "Type", present: n.typeNode != nil, required: true, node: n.typeNode},
-			{name: "Initializer", present: n.initializer != nil, required: true, node: n.initializer},
+			{name: "Type", present: n.typeNode != nil, required: false, node: n.typeNode},
+			{name: "Initializer", present: n.initializer != nil, required: false, node: n.initializer},
 		},
 	}
 }
@@ -529,7 +529,7 @@ func (n *indexSignatureDeclarationNode) targetEncoding() nodeEncoding {
 		children: []childEncoding{
 			{name: "modifiers", present: n.modifiers != nil, required: false, raw: false, nodes: nodesOf(n.modifiers)},
 			{name: "Parameters", present: true, required: true, raw: false, nodes: nodesOf(n.parameters)},
-			{name: "Type", present: n.typeNode != nil, required: true, node: n.typeNode},
+			{name: "Type", present: n.typeNode != nil, required: false, node: n.typeNode},
 		},
 	}
 }
@@ -561,7 +561,7 @@ func (n *functionTypeNodeNode) targetEncoding() nodeEncoding {
 		children: []childEncoding{
 			{name: "TypeParameters", present: n.typeParameters != nil, required: false, raw: false, nodes: nodesOf(n.typeParameters)},
 			{name: "Parameters", present: true, required: true, raw: false, nodes: nodesOf(n.parameters)},
-			{name: "Type", present: n.typeNode != nil, required: false, node: n.typeNode},
+			{name: "Type", present: n.typeNode != nil, required: true, node: n.typeNode},
 		},
 	}
 }
@@ -573,7 +573,7 @@ func (n *constructorTypeNodeNode) targetEncoding() nodeEncoding {
 			{name: "modifiers", present: n.modifiers != nil, required: false, raw: false, nodes: nodesOf(n.modifiers)},
 			{name: "TypeParameters", present: n.typeParameters != nil, required: false, raw: false, nodes: nodesOf(n.typeParameters)},
 			{name: "Parameters", present: true, required: true, raw: false, nodes: nodesOf(n.parameters)},
-			{name: "Type", present: n.typeNode != nil, required: false, node: n.typeNode},
+			{name: "Type", present: n.typeNode != nil, required: true, node: n.typeNode},
 		},
 	}
 }
@@ -882,7 +882,7 @@ func (n *taggedTemplateExpressionNode) targetEncoding() nodeEncoding {
 		dataType: nodeDataChildren,
 		children: []childEncoding{
 			{name: "Tag", present: n.tag != nil, required: true, node: n.tag},
-			{name: "QuestionDotToken", present: n.questionDotToken != nil, required: true, node: n.questionDotToken},
+			{name: "QuestionDotToken", present: n.questionDotToken != nil, required: false, node: n.questionDotToken},
 			{name: "TypeArguments", present: n.typeArguments != nil, required: false, raw: false, nodes: nodesOf(n.typeArguments)},
 			{name: "Template", present: n.template != nil, required: true, node: n.template},
 		},
@@ -1447,6 +1447,7 @@ func (n *moduleDeclarationNode) targetEncoding() nodeEncoding {
 		children: []childEncoding{
 			{name: "modifiers", present: n.modifiers != nil, required: false, raw: false, nodes: nodesOf(n.modifiers)},
 			{name: "name", present: n.name != nil, required: true, node: n.name},
+			{name: "Attributes", present: n.attributes != nil, required: false, node: n.attributes},
 			{name: "Body", present: n.body != nil, required: false, node: n.body},
 		},
 	}
@@ -1511,6 +1512,8 @@ func (n *importClauseNode) targetEncoding() nodeEncoding {
 		phaseModifierIndex = 1
 	case SyntaxKindDeferKeyword:
 		phaseModifierIndex = 2
+	case SyntaxKindSourceKeyword:
+		phaseModifierIndex = 3
 	}
 	return nodeEncoding{
 		dataType:   nodeDataChildren,
@@ -1557,7 +1560,7 @@ func (n *exportAssignmentNode) targetEncoding() nodeEncoding {
 		commonData: boolBit(n.isExportEquals) << 24,
 		children: []childEncoding{
 			{name: "modifiers", present: n.modifiers != nil, required: false, raw: false, nodes: nodesOf(n.modifiers)},
-			{name: "Type", present: n.typeNode != nil, required: true, node: n.typeNode},
+			{name: "Type", present: n.typeNode != nil, required: false, node: n.typeNode},
 			{name: "Expression", present: n.expression != nil, required: true, node: n.expression},
 		},
 	}
@@ -1750,7 +1753,6 @@ func (n *defaultClauseNode) targetEncoding() nodeEncoding {
 	return nodeEncoding{
 		dataType: nodeDataChildren,
 		children: []childEncoding{
-			{name: "Expression", present: n.expression != nil, required: false, node: n.expression},
 			{name: "Statements", present: true, required: true, raw: false, nodes: nodesOf(n.statements)},
 		},
 	}
@@ -1813,7 +1815,7 @@ func (n *propertyAssignmentNode) targetEncoding() nodeEncoding {
 			{name: "modifiers", present: n.modifiers != nil, required: false, raw: false, nodes: nodesOf(n.modifiers)},
 			{name: "name", present: n.name != nil, required: true, node: n.name},
 			{name: "PostfixToken", present: n.postfixToken != nil, required: false, node: n.postfixToken},
-			{name: "Type", present: n.typeNode != nil, required: true, node: n.typeNode},
+			{name: "Type", present: n.typeNode != nil, required: false, node: n.typeNode},
 			{name: "Initializer", present: n.initializer != nil, required: true, node: n.initializer},
 		},
 	}
@@ -1826,7 +1828,7 @@ func (n *shorthandPropertyAssignmentNode) targetEncoding() nodeEncoding {
 			{name: "modifiers", present: n.modifiers != nil, required: false, raw: false, nodes: nodesOf(n.modifiers)},
 			{name: "name", present: n.name != nil, required: true, node: n.name},
 			{name: "PostfixToken", present: n.postfixToken != nil, required: false, node: n.postfixToken},
-			{name: "Type", present: n.typeNode != nil, required: true, node: n.typeNode},
+			{name: "Type", present: n.typeNode != nil, required: false, node: n.typeNode},
 			{name: "EqualsToken", present: n.equalsToken != nil, required: false, node: n.equalsToken},
 			{name: "ObjectAssignmentInitializer", present: n.objectAssignmentInitializer != nil, required: false, node: n.objectAssignmentInitializer},
 		},
@@ -2108,19 +2110,15 @@ func (n *jsDocOverloadTagNode) targetEncoding() nodeEncoding {
 }
 
 func (n *jsDocParameterTagNode) targetEncoding() nodeEncoding {
-	children := []childEncoding{
-		{name: "TagName", present: n.tagName != nil, required: true, node: n.tagName},
-		{name: "name", present: n.name != nil, required: true, node: n.name},
-		{name: "TypeExpression", present: n.typeExpression != nil, required: false, node: n.typeExpression},
-		{name: "Comment", present: n.comment != nil, required: false, raw: false, nodes: nodesOf(n.comment)},
-	}
-	if !n.isNameFirst {
-		children[1], children[2] = children[2], children[1]
-	}
 	return nodeEncoding{
 		dataType:   nodeDataChildren,
 		commonData: boolBit(n.isBracketed)<<24 | boolBit(n.isNameFirst)<<25,
-		children:   children,
+		children: []childEncoding{
+			{name: "TagName", present: n.tagName != nil, required: true, node: n.tagName},
+			{name: "name", present: n.name != nil, required: true, node: n.name},
+			{name: "TypeExpression", present: n.typeExpression != nil, required: false, node: n.typeExpression},
+			{name: "Comment", present: n.comment != nil, required: false, raw: false, nodes: nodesOf(n.comment)},
+		},
 	}
 }
 
@@ -2162,7 +2160,7 @@ func (n *jsDocTemplateTagNode) targetEncoding() nodeEncoding {
 		dataType: nodeDataChildren,
 		children: []childEncoding{
 			{name: "TagName", present: n.tagName != nil, required: true, node: n.tagName},
-			{name: "Constraint", present: n.constraint != nil, required: true, node: n.constraint},
+			{name: "Constraint", present: n.constraint != nil, required: false, node: n.constraint},
 			{name: "TypeParameters", present: true, required: true, raw: false, nodes: nodesOf(n.typeParameters)},
 			{name: "Comment", present: n.comment != nil, required: false, raw: false, nodes: nodesOf(n.comment)},
 		},
@@ -2186,26 +2184,22 @@ func (n *jsDocSeeTagNode) targetEncoding() nodeEncoding {
 		dataType: nodeDataChildren,
 		children: []childEncoding{
 			{name: "TagName", present: n.tagName != nil, required: true, node: n.tagName},
-			{name: "NameExpression", present: n.nameExpression != nil, required: true, node: n.nameExpression},
+			{name: "NameExpression", present: n.nameExpression != nil, required: false, node: n.nameExpression},
 			{name: "Comment", present: n.comment != nil, required: false, raw: false, nodes: nodesOf(n.comment)},
 		},
 	}
 }
 
 func (n *jsDocPropertyTagNode) targetEncoding() nodeEncoding {
-	children := []childEncoding{
-		{name: "TagName", present: n.tagName != nil, required: true, node: n.tagName},
-		{name: "name", present: n.name != nil, required: true, node: n.name},
-		{name: "TypeExpression", present: n.typeExpression != nil, required: false, node: n.typeExpression},
-		{name: "Comment", present: n.comment != nil, required: false, raw: false, nodes: nodesOf(n.comment)},
-	}
-	if !n.isNameFirst {
-		children[1], children[2] = children[2], children[1]
-	}
 	return nodeEncoding{
 		dataType:   nodeDataChildren,
 		commonData: boolBit(n.isBracketed)<<24 | boolBit(n.isNameFirst)<<25,
-		children:   children,
+		children: []childEncoding{
+			{name: "TagName", present: n.tagName != nil, required: true, node: n.tagName},
+			{name: "name", present: n.name != nil, required: true, node: n.name},
+			{name: "TypeExpression", present: n.typeExpression != nil, required: false, node: n.typeExpression},
+			{name: "Comment", present: n.comment != nil, required: false, raw: false, nodes: nodesOf(n.comment)},
+		},
 	}
 }
 

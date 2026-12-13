@@ -14,14 +14,15 @@ const forbidden = [
   /\b[A-Za-z_][A-Za-z0-9_]*_[A-Z][A-Za-z0-9_]*\s*\(/u,
 ];
 
-const files = await sourceFiles(sourceRoot);
+const contractManifest = JSON.parse(await readFile(contractFile, "utf8"));
+const providerSources = new Set(contractManifest.modules.map(({ goImportPath }) =>
+  `${goImportPath}.ts`
+));
+const files = (await sourceFiles(sourceRoot)).filter((file) => {
+  const path = file.pathname.slice(sourceRoot.pathname.length);
+  return !path.startsWith("internal/") || providerSources.has(path);
+});
 for (const file of files) {
-  if (
-    file.pathname.includes("/internal/") &&
-    !file.pathname.endsWith("/internal/abi.ts")
-  ) {
-    continue;
-  }
   const source = await readFile(file, "utf8");
   for (const pattern of forbidden) {
     if (pattern.test(source)) {
@@ -33,11 +34,9 @@ for (const file of files) {
 }
 
 const packageManifest = JSON.parse(await readFile(packageFile, "utf8"));
-const contractManifest = JSON.parse(await readFile(contractFile, "utf8"));
 const runtimeContract = JSON.parse(await readFile(runtimeContractFile, "utf8"));
 const publicExports = files
   .map((file) => file.pathname.slice(sourceRoot.pathname.length))
-  .filter((path) => !path.startsWith("internal/") || path === "internal/abi.ts")
   .map((path) => `./${path.slice(0, -3)}.js`)
   .sort();
 const facetExports = contractManifest.facetModules

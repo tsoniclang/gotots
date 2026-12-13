@@ -203,7 +203,7 @@ func (s *programSession) requirePackage(sourcePackage *load.Package) error {
 			s.source.EnvironmentForTypes(imported) != nil {
 			continue
 		}
-		if dependency == nil || dependency.ModulePath() == "" {
+		if dependency == nil || dependency.Kind() != load.PackageSource {
 			return &ScheduleError{
 				Object: imported.Path(),
 				Reason: "package dependency has no source-available assembly",

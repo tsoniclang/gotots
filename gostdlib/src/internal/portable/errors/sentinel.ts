@@ -7,6 +7,7 @@ import type { uint64 } from "@gotots/gostdlib/internal/scalars.js";
 import { ProviderError } from "../../runtime/error.js";
 
 export const closed: GoError = ProviderError.fromText("file already closed");
+export const deadlineExceeded: GoError = ProviderError.fromText("i/o timeout");
 export const exists: GoError = ProviderError.fromText("file already exists");
 export const invalid: GoError = ProviderError.fromText("invalid argument");
 export const notExists: GoError = ProviderError.fromText("file does not exist");

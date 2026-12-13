@@ -103,8 +103,8 @@ func Build(
 		fromMethod(
 			context.Factory(),
 			name,
-			providerType,
-			canonical.TypeName(),
+			nullableReferenceType(context.Factory(), providerType),
+			canonical,
 		),
 		toMethod(
 			context.Factory(),
@@ -181,7 +181,7 @@ func Build(
 		[]tsgo.HeritageClause{
 			context.Factory().HeritageClause(
 				tsgo.HeritageClauseTokenKindExtendsKeyword,
-				[]tsgo.ExpressionWithTypeArguments{
+				[]tsgo.HeritageClauseElement{
 					context.Factory().ExpressionWithTypeArguments(
 						context.Factory().Identifier(runtimeBase.Name()),
 						[]tsgo.TypeNode{

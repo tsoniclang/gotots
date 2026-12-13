@@ -205,6 +205,9 @@ func EmitDeferred(
 	if err := selectedEnvironmentBoundary(context, source, builtin); err != nil {
 		return api.ExpressionEmission{}, true, err
 	}
+	if target, handled, err := channelbuiltin.EmitDeferred(context, children, source, builtin); handled {
+		return target, true, err
+	}
 	if target, handled, err := panicbuiltin.EmitDeferred(
 		context,
 		children,

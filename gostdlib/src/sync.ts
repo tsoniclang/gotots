@@ -5,6 +5,7 @@ export {
   Once,
   OnceFunc,
   OnceValue,
+  OnceValues,
 } from "./internal/portable/sync/once.js";
 export { Pool } from "./internal/portable/sync/pool.js";
 export { WaitGroup } from "./internal/portable/sync/wait-group.js";

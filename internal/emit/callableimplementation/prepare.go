@@ -224,6 +224,15 @@ func validateDocument(document Document) error {
 			!callable.Variant.Valid() || callable.Export == "" {
 			return &Error{Operation: "validate callable", Reason: "claim is incomplete"}
 		}
+		if callable.SourceDependencies == nil {
+			return &Error{Operation: "validate callable", Subject: callable.SourceIdentity, Reason: "source dependencies are required"}
+		}
+		for index, dependency := range callable.SourceDependencies {
+			if dependency == "" || dependency == callable.SourceIdentity ||
+				index > 0 && dependency <= callable.SourceDependencies[index-1] {
+				return &Error{Operation: "validate callable", Subject: callable.SourceIdentity, Reason: "invalid or unordered source dependency"}
+			}
+		}
 		key := callable.SourceIdentity + "\x00" + string(callable.Variant)
 		if previous != "" && previous >= key {
 			return &Error{

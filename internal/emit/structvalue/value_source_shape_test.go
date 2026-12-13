@@ -126,6 +126,58 @@ func Run(fieldValue int32) int32 {
 		t.Fatalf("Run constructor arguments = %d, want two", len(construction.Arguments()))
 	}
 
+	compareValueSourceRun(t, project, emission)
+}
+
+func TestPromotedLiteralPreservesLeafTypesAndOrder(t *testing.T) {
+	project, emission := compileValueSourceProgram(t, `package valuesource
+
+type Inner[T any] struct { Left, Right, Omitted T }
+type Pair = Inner[int32]
+type Middle struct { Pair }
+type Outer struct { Middle; Tag int32 }
+
+var trace int32
+
+func step(value int32) int32 {
+	trace = trace*10 + value
+	return value
+}
+
+func Run(seed int32) int32 {
+	trace = seed
+	value := Outer{Right: step(1), Tag: step(2), Left: step(3)}
+	value.Right += 4
+	other := []Outer{{Left: 6, Tag: 7}}
+	return trace*100000 + value.Left*10000 + value.Tag*1000 + value.Right*100 +
+		other[0].Left*10 + other[0].Tag + value.Omitted + other[0].Right
+}
+`)
+	compareValueSourceRun(t, project, emission)
+}
+
+func TestPromotedLiteralStorageAndElidedPointerTypecheck(t *testing.T) {
+	_, emission := compileValueSourceProgram(t, `package valuesource
+
+type Inner[T any] struct { Left, Right, Omitted T }
+type Middle struct { Inner[int32] }
+type Outer struct { Middle; Tag int32 }
+
+func Update() int32 {
+	value := Outer{Right: 1, Tag: 2, Left: 3}
+	alias := &value.Right
+	*alias += 4
+	other := []*Outer{{Left: 6, Tag: 7}}
+	return value.Right + other[0].Left
+}
+`)
+	work := t.TempDir()
+	paths, _ := materializeStructProgramWithGolden(t, work, emission, false)
+	compileStructTypeScript(t, work, paths)
+}
+
+func compareValueSourceRun(t *testing.T, project string, emission emit.ProgramEmission) {
+	t.Helper()
 	workingDirectory := t.TempDir()
 	targetPaths, module := materializeStructProgramWithGolden(
 		t,
@@ -147,7 +199,7 @@ console.log(String(Run(0)));
 	goRunner := filepath.Join(workingDirectory, "go-runner-value-source")
 	writeProgramFile(t, filepath.Join(goRunner, "go.mod"), `module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/value-source v0.0.0
 
@@ -277,7 +329,7 @@ func compileValueSourceProgramWithOptions(
 	writeProgramFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/value-source\n\ngo 1.26.4\n",
+		"module example.com/value-source\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(directory, "source.go"), source)
 	program, err := load.Load(context.Background(), load.Request{

@@ -5,6 +5,7 @@ import (
 
 	"github.com/tsoniclang/gotots/internal/contracts/tsoniccore"
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	pointervalue "github.com/tsoniclang/gotots/internal/emit/value/pointer"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
@@ -67,19 +68,21 @@ func pointerValueOperationsStatement(
 			scaffold.requests = append(scaffold.requests, rawRequests...)
 		}
 	}
-	if _, basic := types.Unalias(pointee).Underlying().(*types.Basic); basic {
-		newPointer, newRequests, supported, newErr :=
-			pointerNewOperation(context, pointee, scaffold)
-		if newErr != nil {
-			return nil, nil, false, newErr
+	constructible, err := pointerElementConstructible(context, names, pointee)
+	if err != nil {
+		return nil, nil, false, err
+	}
+	if constructible {
+		zero, err := context.Values().Zero(context.WithRole(api.RoleCallArgument), nil, pointee)
+		if err != nil {
+			return nil, nil, false, err
 		}
-		scaffold.requests = append(scaffold.requests, newRequests...)
-		if supported {
-			properties = append(
-				properties,
-				expressionProperty(factory, "newPointer", newPointer),
-			)
+		fresh, err := pointervalue.Allocate(context, children, nil, pointee, zero)
+		if err != nil {
+			return nil, nil, false, err
 		}
+		scaffold.requests = append(scaffold.requests, fresh.Requests()...)
+		properties = append(properties, expressionProperty(factory, "newPointer", addressCallback(factory, nil, fresh)))
 	}
 	statement := factory.ExpressionStatement(factory.CallExpression(
 		factory.PropertyAccessExpression(
@@ -118,6 +121,21 @@ func pointerValueOperationsStatement(
 		adapter.Requests(),
 		scaffold.requests,
 	), true, nil
+}
+
+func pointerElementConstructible(context api.Context, names api.ReflectionNames, pointee types.Type) (bool, error) {
+	named, ok := types.Unalias(pointee).(*types.Named)
+	if !ok {
+		return true, nil
+	}
+	if _, structure := named.Underlying().(*types.Struct); !structure {
+		return true, nil
+	}
+	provider, err := names.ProviderOwnedDeclaration(named.Obj())
+	if err != nil || !provider {
+		return !provider, err
+	}
+	return context.Names().ProviderNamedStructOperationSelected(named.Obj(), api.NamedStructOperationZero)
 }
 
 func pointerStoredElementOperations(
@@ -324,45 +342,4 @@ func pointerElementBuilderCall(
 		arguments,
 		tsgo.NodeFlagsNone,
 	)
-}
-
-func pointerNewOperation(
-	context api.Context,
-	pointee types.Type,
-	scaffold *locationScaffold,
-) (tsgo.Expression, []api.RootRequest, bool, error) {
-	logicalZero, err := context.Values().Zero(context, nil, pointee)
-	if err != nil {
-		return nil, nil, false, err
-	}
-	if logicalZero.Value() == nil || len(logicalZero.Before()) != 0 {
-		return nil, nil, false, &api.GeneratedArtifactShapeError{
-			Artifact: pointee.String(),
-			Reason:   "reflection pointer zero is not a direct value",
-		}
-	}
-	allocatePointer, err := context.Names().TsonicCore(
-		tsoniccore.SymbolAllocatePointer,
-	)
-	if err != nil {
-		return nil, nil, false, err
-	}
-	factory := scaffold.factory
-	return factory.ArrowFunction(
-			nil,
-			nil,
-			nil,
-			nil,
-			factory.EqualsGreaterThanToken(),
-			factory.CallExpression(
-				allocatePointer.Expression(factory),
-				nil,
-				nil,
-				[]tsgo.Expression{logicalZero.Value()},
-				tsgo.NodeFlagsNone,
-			),
-		), api.CombineRequests(
-			logicalZero.Requests(),
-			allocatePointer.Requests(),
-		), true, nil
 }

@@ -16,8 +16,8 @@ func validateProviderCallableProfile(
 		return manifestError(field+".profileKey", "value is not a sha256 digest")
 	case profile.Export == "":
 		return manifestError(field+".export", "value is empty")
-	case len(profile.CanonicalParameters) == 0:
-		return manifestError(field+".canonicalParameters", "no canonical parameter exists")
+	case !HasCanonicalBoundary(profile.CanonicalParameters, profile.CanonicalResults, profile.Required):
+		return manifestError(field, "canonical boundary is absent")
 	case len(profile.Interfaces)+len(profile.CallableParameters) == 0:
 		return manifestError(field, "transported interfaces and callables are absent")
 	case !profile.Effect.Valid():
@@ -138,6 +138,20 @@ func validateProviderCallableProfile(
 			Methods:        methods,
 		})
 	}
+	for index, value := range profile.CanonicalValues {
+		if value.AdapterInterface == "" {
+			if value.PointerFactory {
+				return manifestError(field, "pointer factory requires a certified adapter interface")
+			}
+			continue
+		}
+		if _, found := interfaceIdentities[value.AdapterInterface]; !found {
+			return manifestError(
+				fmt.Sprintf("%s.canonicalValues[%d]", field, index),
+				"adapter requires an exact interface in a mandatory profile",
+			)
+		}
+	}
 	viewKeys := make(map[string]struct{}, len(profile.CapabilityViews))
 	viewParameters := make(map[string]struct{}, len(profile.CapabilityViews))
 	for index, view := range profile.CapabilityViews {
@@ -247,7 +261,7 @@ func validateProviderCallableProfile(
 		}
 		seenGuards[identity] = struct{}{}
 	}
-	if profile.Required != (len(protocolIdentities) != 0) {
+	if profile.Required != RequiresCanonicalProfile(len(protocolIdentities), profile.CanonicalValues) {
 		return manifestError(
 			field+".required",
 			"value disagrees with semantic protocol evidence",

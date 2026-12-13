@@ -15,7 +15,7 @@ func TestPackageExportProjectionWaitsForLateGenericRequirements(
 ) {
 	directory := t.TempDir()
 	for name, content := range map[string]string{
-		"go.mod": "module example.com/exportquiescence\n\ngo 1.26.4\n",
+		"go.mod": "module example.com/exportquiescence\n\ngo 1.28\n",
 		"source.go": `package exportquiescence
 
 func Existing() int32 { return 1 }

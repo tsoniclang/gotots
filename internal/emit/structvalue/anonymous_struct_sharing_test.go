@@ -20,7 +20,7 @@ func TestAnonymousStructSharedArtifactIsExactAndRootOrderIndependent(
 	writeProgramFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/shared\n\ngo 1.26.4\n",
+		"module example.com/shared\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(directory, "one", "one.go"), `package one
 
@@ -127,7 +127,7 @@ func compileAnonymousStructNamedField(
 	writeProgramFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/supportcontext\n\ngo 1.26.4\n",
+		"module example.com/supportcontext\n\ngo 1.28\n",
 	)
 	writeProgramFile(
 		t,

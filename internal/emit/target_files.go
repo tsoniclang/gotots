@@ -213,6 +213,9 @@ func (s *programSession) verifyTargetFilesSettled() error {
 		s.packageInitializations.hasPending() {
 		return &ScheduleError{Reason: "target files sealed with pending work"}
 	}
+	if err := s.verifySourceImplementationRequirements(); err != nil {
+		return err
+	}
 	if err := s.artifacts.VerifyClosure(); err != nil {
 		return err
 	}
@@ -227,6 +230,7 @@ func (s *programSession) assembleTargetFiles() ([]TargetFile, error) {
 	sort.Strings(paths)
 	files := make([]TargetFile, 0, len(paths)+1)
 	requirements := s.newTargetRequirements()
+	var reflectionModules []string
 	for _, outputPath := range paths {
 		builder := s.builders[outputPath]
 		placement, err := committedTargetFilePlacement(builder)
@@ -238,7 +242,11 @@ func (s *programSession) assembleTargetFiles() ([]TargetFile, error) {
 			[]declarationorder.Declaration,
 			len(builder.declarations),
 		)
+		hasDescriptors := false
 		for index, declaration := range builder.declarations {
+			if artifact, generated := declaration.owner.Generated(); generated && artifact.Kind() == api.GeneratedArtifactReflectionType {
+				hasDescriptors = true
+			}
 			orderInput[index] = declarationorder.Declaration{
 				Owner:             declaration.owner,
 				Name:              declaration.name,
@@ -246,6 +254,9 @@ func (s *programSession) assembleTargetFiles() ([]TargetFile, error) {
 				Position:          declaration.position,
 				EagerDependencies: declaration.eagerDependencies,
 			}
+		}
+		if hasDescriptors {
+			reflectionModules = append(reflectionModules, outputPath)
 		}
 		ordered, err := declarationorder.Indices(orderInput)
 		if err != nil {
@@ -279,6 +290,13 @@ func (s *programSession) assembleTargetFiles() ([]TargetFile, error) {
 			return nil, err
 		}
 		files = append(files, target)
+	}
+	if s.registry.ReflectionInitializationRequested() {
+		initialization, err := s.reflectionInitializationFile(reflectionModules)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, initialization)
 	}
 	environmentFiles, err := s.environmentTargetFiles(requirements)
 	if err != nil {

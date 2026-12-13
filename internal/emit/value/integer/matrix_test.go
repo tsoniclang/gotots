@@ -36,7 +36,7 @@ func TestEveryAdmittedIntegerOperatorAndWidthExecutesDifferentially(t *testing.T
 			directory := t.TempDir()
 			writeFile(t, filepath.Join(directory, "go.mod"), `module example.com/integermatrix
 
-go 1.26.4
+go 1.28
 `)
 			writeFile(t, filepath.Join(directory, "source.go"), integerMatrixSource())
 			loaded, err := load.One(context.Background(), load.Request{
@@ -216,7 +216,7 @@ func executeMatrixGo(
 	runnerDirectory := filepath.Join(workingDirectory, "go-runner")
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/integermatrix v0.0.0
 

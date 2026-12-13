@@ -223,3 +223,13 @@ func tupleNames(tuple *types.Tuple) string {
 	}
 	return strings.Join(names, ",")
 }
+func StandardLibrarySource(importPath string) bool {
+	switch importPath {
+	case "flag", "sort", "strconv", "internal/strconv", "internal/stringslite",
+		"encoding/json/jsontext", "encoding/json/v2",
+		"encoding/json/internal", "encoding/json/internal/jsonflags",
+		"encoding/json/internal/jsonopts", "encoding/json/internal/jsonwire":
+		return true
+	}
+	return false
+}

@@ -2,7 +2,6 @@ package emit_test
 
 import (
 	"context"
-	"encoding/binary"
 	"fmt"
 	"go/ast"
 	"os"
@@ -322,23 +321,11 @@ func packageAssemblyExports(
 
 func waveFourEncodedNodes(t *testing.T, encoded []byte) int {
 	t.Helper()
-	const (
-		headerSize       = 44
-		nodesOffsetField = 40
-		nodeWidth        = 28
-	)
-	if len(encoded) < headerSize {
-		t.Fatalf("encoded target is %d bytes, want protocol header", len(encoded))
+	count, err := tsgo.EncodedNodeRecordCount(encoded)
+	if err != nil {
+		t.Fatal(err)
 	}
-	nodesOffset := int(binary.LittleEndian.Uint32(
-		encoded[nodesOffsetField:headerSize],
-	))
-	if nodesOffset < headerSize ||
-		nodesOffset > len(encoded) ||
-		(len(encoded)-nodesOffset)%nodeWidth != 0 {
-		t.Fatalf("encoded target has invalid node offset %d", nodesOffset)
-	}
-	return (len(encoded) - nodesOffset) / nodeWidth
+	return count
 }
 
 func assertWaveFourLinearDoubling(
@@ -409,7 +396,7 @@ func executeWaveNineGo(t *testing.T, workingDirectory string) string {
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/wave9concurrency v0.0.0
 
@@ -461,7 +448,7 @@ func executePackageStateGo(
 	runnerDirectory := filepath.Join(workingDirectory, "go-package-state")
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/package-state-runner
 
-go 1.26.4
+go 1.28
 
 require example.com/package-state v0.0.0
 

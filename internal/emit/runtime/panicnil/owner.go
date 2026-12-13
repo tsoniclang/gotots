@@ -121,7 +121,7 @@ func panicNilValue(
 		[]tsgo.HeritageClause{
 			factory.HeritageClause(
 				tsgo.HeritageClauseTokenKindExtendsKeyword,
-				[]tsgo.ExpressionWithTypeArguments{
+				[]tsgo.HeritageClauseElement{
 					factory.ExpressionWithTypeArguments(
 						factory.Identifier(runtimeValueName),
 						nil,

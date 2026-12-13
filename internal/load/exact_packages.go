@@ -42,6 +42,11 @@ func GoPackages(
 	if err := selectedGo.Verify(); err != nil {
 		return nil, err
 	}
+	for name := range request.Overlay {
+		if relative, err := filepath.Rel(selectedGo.Root(), name); err == nil && filepath.IsLocal(relative) {
+			return nil, fmt.Errorf("load exact Go packages: overlay changes the selected toolchain")
+		}
+	}
 	evidencePath, err := reserveDriverEvidence(selectedGo.CacheRoot())
 	if err != nil {
 		return nil, err

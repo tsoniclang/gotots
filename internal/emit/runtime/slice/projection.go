@@ -72,7 +72,7 @@ func BuildProjection(
 		},
 		[]tsgo.HeritageClause{factory.HeritageClause(
 			tsgo.HeritageClauseTokenKindExtendsKeyword,
-			[]tsgo.ExpressionWithTypeArguments{factory.ExpressionWithTypeArguments(
+			[]tsgo.HeritageClauseElement{factory.ExpressionWithTypeArguments(
 				builder.id(sliceName),
 				[]tsgo.TypeNode{builder.typeReference("T")},
 			)},

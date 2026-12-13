@@ -70,6 +70,11 @@ concrete selection preserves aggregate storage or replaces a scalar/reference
 value. It must not default to slot replacement merely because the enclosing
 source is generic; its source-facing signature remains unchanged.
 
+Implicit copies, such as copying existing `[]Row[T]` elements during
+append growth, project the checked operation under the actual consuming
+declaration and signature. They do not invent a separate AST occurrence.
+An actual constraint method call still requires the checked source selection.
+
 An array's address and its slice-to-array-pointer view share one backing
 location identity: `&a == (*[2]int)(a[:])` is true. This applies to local,
 package, field, indexed and allocated arrays, including zero-length views of
@@ -140,6 +145,37 @@ A typed constant emits one binding at its selected type. An untyped constant
 has no universal runtime representation and is projected from its canonical
 `go/constant.Value` at each use's checker-selected contextual type.
 
+For a type-parameter result, the exact checked value is a zero-argument
+operation on the generic declaration. Its identity includes constant kind
+and exact value, not literal spelling. Concrete instance arguments supply
+the same constant projection as a non-generic use at that result type.
+Neither a default integer width nor an intermediate rounded float may
+intervene. This applies to folded expressions and named untyped constants
+as well as literals. Explicit conversions use their checked operand type.
+
+The unsafe layout queries Sizeof, Alignof and Offsetof never evaluate their
+operands. A checker constant projects directly. A variable-size generic
+query carries its operand type (receiver type and checked field path for
+Offsetof) to the concrete instance. The selected Go build profile's sizes
+determine the uintptr value, never a target object or its layout.
+
+An expression switch compares each reached case at the checked tag
+representation, including the dynamic type of a concrete interface operand.
+A constant tag has the domain of its checked Go type, not a TypeScript
+singleton. Tag evaluation is once, case expressions remain conditional,
+and fallthrough does not re-evaluate a case.
+
+Reverse slice iteration captures the slice header, not a reversed copy.
+It yields the original int index and a Go value read from current storage
+at that index. A false yield ends iteration before another read. The
+index crosses the ordinary callback boundary; generic elements retain
+their caller-selected logical and container representations.
+
+An ordered reduction selects the same concrete minimum or maximum as
+the Go builtin. Its binary operation is not a less-than predicate:
+floating minima and maxima propagate NaN and choose the correct signed
+zero. A generic caller supplies that operation at concrete substitution.
+
 A package constant whose selected type needs a package-local runtime
 constructor is never eagerly constructed during ESM module evaluation. Its
 source artifact is one private, statically typed value thunk and generated Go
@@ -208,6 +244,13 @@ Package variables live in package state. Local variables live at the narrowest
 legal lexical scope. Every value begins with the exact Go zero unless an
 initializer supplies it. Package initializer order comes directly from
 `types.Info.InitOrder`; file order and target imports do not reconstruct it.
+
+Provider package state and exported provider fields expose the provider's
+logical value, not the product's underlying storage. Read and write once
+through the same boundary used for callable values. For example an integer
+state cell may need integer conversion while a named duration field already
+holds a duration. An address refers to that exact property, projecting only
+between its provider value and the product pointer's logical element type.
 
 A selected `//go:embed` declaration is a compiler-supplied package-storage
 initializer, not a source initializer and not a zero value. The loader-owned
@@ -525,6 +568,15 @@ receiver is the first value parameter, while a pointer receiver is the first
 method values, promoted selections, and interface adapters all select that one
 function identity; no wrapper member route remains.
 
+For `type Stream struct { io.ReadWriteCloser }`, the exact method named by
+the selection path may belong to an interface embedded in the terminal
+field type. `stream.Read` dispatches on the current interface stored there,
+not on the struct and not statically on `io.Reader`. Verify the original
+selected method at its index, retain the actual terminal contract and
+project the field once. A bound method and a defer capture that field at
+evaluation; a method expression projects from its argument at invocation.
+An outer interface adapter follows the same selection on every call.
+
 ```go
 type NodeFlags uint32
 
@@ -624,9 +676,37 @@ Concrete calls use exact owner qualification. A method value creates a wrapper
 with the receiver-free source signature. No prototype patching or
 `.call/.apply/.bind`.
 
+For methods, the declaration's binders are receiver parameters followed by
+method parameters. The selected method's declared receiver supplies the first
+group, even through embedding. The checked instance on the selector name
+supplies only the second group, whether inferred, partly supplied or explicit.
+An index on an ordinary field remains an index. The instantiated signature
+governs argument and result transfer. A method expression additionally takes
+the exact selected outer receiver as its first parameter; a method value
+captures it at selection. Only a class instance member omits the class's
+own binders from its declaration and invocation. Static and detached entries
+use the full list. No runtime type arguments are introduced for the binders.
+
 ### Struct Construction And Value Demand
 
-Source-owned structs use declaration names at construction sites. For example:
+Source-owned structs use declaration names at construction sites. A keyed
+element selects the exact field recorded for its identifier by Go. Lookup
+on the checked underlying struct supplies its path, not just its final
+ordinal. Each step pairs the selected field with its declaration. Positional
+and directly named fields have a one-step path. Go owns the legality of
+promotions, ambiguity, overlapping keys and pointer indirection.
+
+For `type Inner struct { Left, Right int32 }; type Outer struct { Inner; Tag int32 }`,
+`Outer{Right: f(), Tag: g(), Left: h()}` in preserve-Go order evaluates
+`f`, `g`, `h` once each before producing the equivalent of
+`new Outer(new Inner(left, right), tag)`. Interleaving requires preserving
+the evaluation order before grouping. Each embedded aggregate uses the
+ordinary constructor, including omitted-field zeroing, storage and provider
+conversion at the declaring owner. An external struct whose fields are
+not all accessible is zeroed and initialized through its checked paths,
+without constructing private enclosing types in the importing package.
+
+For example:
 
 ```go
 type Point struct { X, Y int32 }
@@ -692,6 +772,14 @@ identity over backing storage, length, and capacity. Append, slicing, copy,
 overlap, nil, and bounds behavior belong to one slice runtime owner. Element
 copy and zero are demanded from the element family only where the operation
 requires them.
+
+Slice bindings carry the exact checked slice type. For example, a local
+`items := holder.items` with field type `[]Item` retains the slice descriptor
+over the selected storage of `Item`. The element storage must not be inferred
+from the initializer's pointer projection or from loop back-edges after
+lowering. Generic element storage uses the same rule. This type annotation
+does not allocate a slice, duplicate the backing data, or annotate unrelated
+scalar expressions.
 
 An ordinary array literal remains a readable `GoArray.literal` call. A static
 literal with more than 4096 explicit elements must not expand each source
@@ -1034,6 +1122,42 @@ uses its certified provider capability view, conditionally carries the exact
 `error` bridge. It does not assume that every provider error unwraps, test for
 an `Unwrap` property, or special-case `os.IsNotExist`.
 
+On return from a provider, a generated box (including one passed through
+a reverse profile) supplies its original canonical value. Reuse it only
+under the receiving interface's checked method contract. A second wrapper
+with the same dynamic token but a different payload would corrupt type
+assertions, equality and pointer identity, e.g. on unwrapping an error
+originally supplied to `fmt.Errorf("%w", err)`.
+
+For `var failure *Record; errors.As(err, &failure)`, the pointer may travel
+through `any` before the call. Its concrete box owns a typed assignment
+operation, not a spelling, JS property probe, or caller-site inference. The
+operation applies Go's checked assertion and store to the same pointer.
+A nil error short-circuits; reject invalid destinations before traversing.
+Try assignment, then the optional `As(any) bool`, then single or ordered
+multiple unwrap, stopping at the first success. `errors.Join` discards nil
+entries, preserves actual errors and their order, and reads current error
+messages only on demand. Test through a separately passed destination,
+a custom matcher, a user wrapper and an unmatched concrete type.
+
+The Linux Node host owns Unix stream socket I/O. A listener can accept
+successive live connections at the bound address. Closing the listener
+removes its socket and rejects later accepts and closes with `net.ErrClosed`;
+it does not close accepted streams. A peer half-close yields `io.EOF`
+only after buffered bytes. Test both directions with a real local peer,
+an occupied path, an independently closed listener, and a deadline.
+Other network families are not implicitly mapped to Unix sockets.
+
+`io/fs` owns Go file-mode bits. Both directory entry and stat operations
+classify the same kind (including both device bits for a character device);
+stat also retains real permissions, including sticky and set-ID bits.
+`net/url` restores a parsed URL from its current fields, preserving valid
+matching raw path and fragment escapes only. Path unescaping leaves a plus
+unchanged, reports malformed escapes and returns the original decoded bytes.
+After changing `file:foo%20bar+baz` from opaque to absolute path, spelling is
+`file:///foo%20bar+baz`. Neither host URL normalization nor target escaping
+selects this representation.
+
 ### Reflection
 
 Reflection calls are selected by exact `go/types` object identity, never by the
@@ -1161,7 +1285,12 @@ pointer box. The portable `Value.Addr` implementation consumes that callback;
 it never invents a second cell or an unboxed pointer-shaped object. The exact
 box token is registered against the canonical pointer descriptor at that
 boundary, so a later `ValueOf` resolves the same type without eagerly demanding
-reflection artifacts for every addressable child type. The pointer adapter
+reflection artifacts for every addressable child type. When the descriptor
+is address-only, the provider binds each actual pointer box weakly to the
+typed location which issued it. Its dereference recovers that location
+even through `Interface` and `ValueOf`; a same-typed box without that
+location is not an address. Statically registered pointer operations keep
+their ordinary typed load and store. The pointer adapter
 is also recorded at the reflection-interface boundary through which
 `Interface` and `TypeAssert` expose it. Once ordinary emission is quiescent,
 that owner exact-joins the recorded adapter to reached assertion contracts
@@ -1290,7 +1419,7 @@ export name locally; only a real second collision adds the shortest exact
 source-derived qualifier. A lexical anonymous struct likewise keeps its
 complete `$goStruct$...` name. Artifact digests remain in manifests and
 internal ownership only. A named component such as
-`github.com/microsoft/typescript-go/internal/ast.SourceFile` appears as
+`github.com/microsoft/TypeScript/tsc/internal/ast.SourceFile` appears as
 `ast$SourceFile`; its full import path is not copied into every generated
 identifier. Same-spelled local types receive the visibility-aware source name
 already allocated for their lexical scope (`Local`, or `Local__shadow_...`
@@ -1389,6 +1518,11 @@ not pass a reusable target label to nested breakable statements. The control
 label used to resolve source `break`, `continue`, and `goto` identities remains
 available independently and never selects a target label by spelling.
 
+Each switch binds implicit breaks in every clause to its own emitted target.
+In particular an expressionless switch lowered to an if chain exits its
+labeled block, not an enclosing loop. Nested breakable statements take over
+that binding; a switch does not intercept continue.
+
 For a tagged switch with exact native primitive equality and prerequisite-free
 case expressions, the owner uses one native TypeScript switch to select the
 source clause. It then executes ordered clause blocks under one break label;
@@ -1425,6 +1559,10 @@ func F() (result int) {
 The return stores `1`, deferred arguments/callee were captured when the defer
 statement ran, the deferred literal runs LIFO, and the final result read
 returns `2`.
+
+For `defer close(output); output = replacement`, registration captures
+the original channel immediately, including a send-only channel. Only
+the close runs on exit. It must neither close early nor close the replacement.
 
 Because this defer site can execute at most once per invocation, its target
 uses one fixed optional callable slot and invokes it from `finally`. By
@@ -1545,7 +1683,18 @@ carrier accepts a direct generated sequence. A Promise-bearing carrier fails
 before the call AST is constructed. The compiler never inserts a cast, tests a
 result, or infers this contract from `Seq` spelling.
 
-Every standard-library or toolchain reference selects exactly one
+References to portable standard packages selected as source use ordinary
+Go declaration identity, including named types crossing package boundaries.
+Provider implementations work on Go bytes, including invalid UTF-8. String
+operations that return indices or substrings retain byte offsets. Iterators
+take the exact selected callback and stop at its first false result.
+An opaque map-hash seed is a Go value: copies select the same function,
+new seeds are process-local random nonzero values and a zero seed panics.
+Hash results are unsigned 64-bit values, not a stable cross-process format.
+Within a process the same seed and bytes select the same result. Seed bits
+are private; there is no user-provided integer seed or host string encoding.
+
+Every environment-owned standard-library or toolchain reference selects exactly one
 implementation route—provider binding, compiler intrinsic, generated runtime
 facet, or explicit boundary—and records its canonical object and closed use
 demand at the root environment owner before its target reference is produced.
@@ -1800,9 +1949,12 @@ certified-selection ledger. They are query facts, not liveness: installation
 queues no owner, schedules no declaration, and materializes no target artifact.
 Thus an early `return T{}` uses `T.$fromStorage({...})` whenever the certified
 ordinary contract selected storage, even when the selected-package Go body that
-created the demand is absent from the final session. A later requirement batch
-for that owner must be a subset of the certified set; a novel requirement
-fails, while an unused certified capability remains inert. The final session
+created the demand is absent from the final session. Only settled consumer
+requirements may cross that boundary. They must be a subset of the certified
+set before sealing. For example, constructing an outer record may initially
+request a field zero and then replace it by a storage zero. Such candidate
+edges are not certified selections. A surviving novel requirement fails,
+while an unused certified capability remains inert. The final session
 cannot read an implementation facet, builder, placement, artifact revision,
 liveness ledger, scheduler queue, or generated declaration from the first
 session. For example, an unexported `worker` used only by the Go body cannot

@@ -47,26 +47,46 @@ func EncodedSyntaxNodeCount(root Node) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	records, err := encodedNodeRecords(encoded)
+	if err != nil {
+		return 0, err
+	}
+	count := 0
+	for offset := nodeLen; offset < len(records); offset += nodeLen {
+		kind := binary.LittleEndian.Uint32(records[offset+nodeOffsetKind:])
+		if kind != kindNodeList {
+			count++
+		}
+	}
+	return count, nil
+}
+
+func EncodedNodeRecordCount(encoded []byte) (int, error) {
+	records, err := encodedNodeRecords(encoded)
+	if err != nil {
+		return 0, err
+	}
+	return len(records) / nodeLen, nil
+}
+
+func encodedNodeRecords(encoded []byte) ([]byte, error) {
 	if len(encoded) < headerSize {
-		return 0, &EncodeError{Reason: "encoded node header is truncated"}
+		return nil, &EncodeError{Reason: "encoded node header is truncated"}
+	}
+	if binary.LittleEndian.Uint32(encoded[headerOffsetMetadata:])>>24 != protocolVersion ||
+		binary.LittleEndian.Uint32(encoded[headerOffsetBinderData:]) != 0 {
+		return nil, &EncodeError{Reason: "invalid node encoding protocol or unexpected binder data"}
 	}
 	nodesOffset := int(binary.LittleEndian.Uint32(
 		encoded[headerOffsetNodes:],
 	))
 	if nodesOffset < headerSize ||
 		nodesOffset > len(encoded) ||
-		len(encoded)-nodesOffset < nodeLen ||
+		len(encoded)-nodesOffset < 2*nodeLen ||
 		(len(encoded)-nodesOffset)%nodeLen != 0 {
-		return 0, &EncodeError{Reason: "encoded node table is invalid"}
+		return nil, &EncodeError{Reason: "encoded node table is invalid"}
 	}
-	count := 0
-	for offset := nodesOffset + nodeLen; offset < len(encoded); offset += nodeLen {
-		kind := binary.LittleEndian.Uint32(encoded[offset+nodeOffsetKind:])
-		if kind != kindNodeList {
-			count++
-		}
-	}
-	return count, nil
+	return encoded[nodesOffset:], nil
 }
 
 type encoderState struct {
@@ -132,8 +152,8 @@ func (s *encoderState) visitNodeList(nodes []Node) error {
 	s.nodeValues = append(
 		s.nodeValues,
 		kindNodeList,
-		0,
-		0,
+		^uint32(0),
+		^uint32(0),
 		0,
 		s.parentIndex,
 		uint32(len(nodes)),
@@ -191,8 +211,8 @@ func (s *encoderState) appendNodeRow(node Node, parent uint32, data uint32) {
 	s.nodeValues = append(
 		s.nodeValues,
 		uint32(node.Kind()),
-		encodedPosition(node.Pos()),
-		encodedPosition(node.End()),
+		uint32(node.Pos()),
+		uint32(node.End()),
 		0,
 		parent,
 		data,
@@ -325,6 +345,14 @@ func (s *encoderState) appendSourceFile(source SourceFileData) error {
 		noStructuredData,
 		noStructuredData,
 		0,
+		0,
+		textIndex,
+		noStructuredData,
+		noStructuredData,
+		noStructuredData,
+		noStructuredData,
+		noStructuredData,
+		noStructuredData,
 	)
 	return nil
 }
@@ -369,13 +397,6 @@ func childMask(children []childEncoding) uint32 {
 		}
 	}
 	return result
-}
-
-func encodedPosition(value int32) uint32 {
-	if value < 0 {
-		return 0
-	}
-	return uint32(value)
 }
 
 func appendUint32s(destination []byte, values ...uint32) []byte {

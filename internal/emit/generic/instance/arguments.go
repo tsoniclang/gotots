@@ -248,9 +248,9 @@ func EmitCapabilities(
 				referenceRequests = registry.Requests()
 			}
 		} else if api.ContainsGenericTypeParameter(signature) {
-			reference, referenceErr := context.ProjectGenericOperation(
+			reference, referenceErr := context.GenericOperation(
 				source,
-				operation,
+				operation.Selection(),
 				signature,
 			)
 			err = referenceErr

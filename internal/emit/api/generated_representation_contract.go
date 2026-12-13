@@ -147,22 +147,23 @@ func NewCompilationProviderProfileBridgeArtifact(
 	}, nil
 }
 
-func NewCompilationReflectionTypeArtifact(
+func NewReflectionTypeArtifact(
 	sourceType types.Type,
 	reflectionType *types.TypeName,
 	artifact string,
 	targetName string,
 	outputPath string,
+	owner ArtifactOwner,
+	anchor *types.TypeName,
 ) (*GeneratedArtifact, error) {
-	if sourceType == nil || reflectionType == nil || reflectionType.IsAlias() ||
-		artifact == "" || targetName == "" || outputPath == "" {
+	if reflectionType == nil || reflectionType.IsAlias() {
 		return nil, &RootRequestError{Reason: "reflection-type artifact is invalid"}
 	}
 	contract, ok := reflectionType.Type().Underlying().(*types.Interface)
 	if !ok || !contract.Complete().IsMethodSet() {
 		return nil, &RootRequestError{Reason: "reflection-type contract is invalid"}
 	}
-	return &GeneratedArtifact{
+	result := &GeneratedArtifact{
 		kind:           GeneratedArtifactReflectionType,
 		sourceType:     sourceType,
 		artifact:       artifact,
@@ -170,7 +171,16 @@ func NewCompilationReflectionTypeArtifact(
 		placement:      GeneratedArtifactPlacementCompilation,
 		outputPath:     outputPath,
 		reflectionType: reflectionType,
-	}, nil
+		lexicalOwner:   owner,
+		anchor:         anchor,
+	}
+	if anchor != nil {
+		result.placement = GeneratedArtifactPlacementLexical
+	}
+	if !result.Valid() {
+		return nil, &RootRequestError{Reason: "reflection-type placement or type is invalid"}
+	}
+	return result, nil
 }
 
 func NewCompilationGeneratedArtifact(
@@ -268,7 +278,7 @@ func NewLexicalGeneratedArtifact(
 	sourcePackage := lexicalOwner.Package()
 	_, sourceOwned := lexicalOwner.Source()
 	_, _, initializerOwned := lexicalOwner.PackageInitializer()
-	if kind == GeneratedArtifactGenericCapability ||
+	if kind == GeneratedArtifactInterfaceDynamicTypeToken || kind == GeneratedArtifactGenericCapability ||
 		kind == GeneratedArtifactCallableABI ||
 		kind == GeneratedArtifactInterfaceMethodCallable ||
 		!validGeneratedArtifactType(kind, sourceType) ||

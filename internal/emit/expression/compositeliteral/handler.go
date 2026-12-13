@@ -6,6 +6,7 @@ import (
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	"github.com/tsoniclang/gotots/internal/emit/expression/mapliteral"
+	"github.com/tsoniclang/gotots/internal/emit/selection"
 	arrayvalue "github.com/tsoniclang/gotots/internal/emit/value/array"
 	"github.com/tsoniclang/gotots/internal/emit/value/namedstructstorage"
 	"github.com/tsoniclang/gotots/internal/emit/value/providerboundary"
@@ -13,11 +14,9 @@ import (
 )
 
 type element struct {
-	fieldIndex       int
-	declarationField *types.Var
-	selectedField    *types.Var
-	source           ast.Expr
-	value            api.ExpressionEmission
+	path   []api.ContextualStructField
+	source ast.Expr
+	value  api.ExpressionEmission
 }
 
 func Emit(
@@ -62,24 +61,42 @@ func Emit(
 			return context.Values().Zero(context, source, sourceType)
 		}
 	}
-	elements, err := emitElements(
-		context,
-		children,
-		source,
-		named,
-		structType,
-	)
+	elements, err := emitElements(context, children, source, structType)
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
+	return construct(context, children, source, named, structType, elements)
+}
+
+func construct(
+	context api.Context,
+	children api.ChildEmitter,
+	source *ast.CompositeLit,
+	named *types.Named,
+	structType *types.Struct,
+	elements []element,
+) (api.ExpressionEmission, error) {
 	if named != nil && hasInaccessibleFields(context, structType) {
-		return emitRestrictedNamedStruct(
-			context,
-			source,
-			named,
-			structType,
-			elements,
-		)
+		return emitRestrictedNamedStruct(context, children, source, named, elements)
+	}
+	prefix, elements, err := groupFields(context, children, source, elements)
+	if err != nil {
+		return api.ExpressionEmission{}, err
+	}
+	if named != nil {
+		for index, element := range elements {
+			elements[index].value, _, err = providerboundary.ToProviderStructField(
+				context.WithRole(api.RoleCompositeElement),
+				children,
+				element.source,
+				named,
+				element.path[0].Selected(),
+				element.value,
+			)
+			if err != nil {
+				return api.ExpressionEmission{}, err
+			}
+		}
 	}
 	canonicalStorage := false
 	form := constructionFormDirectPositional
@@ -141,6 +158,7 @@ func Emit(
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
+	before = append(prefix, before...)
 	if named == nil {
 		value, typeRequests, err := sourceStructConstruction(
 			context,
@@ -294,37 +312,14 @@ func hasInaccessibleFields(
 
 func emitRestrictedNamedStruct(
 	context api.Context,
+	children api.ChildEmitter,
 	source *ast.CompositeLit,
 	named *types.Named,
-	structType *types.Struct,
 	elements []element,
 ) (api.ExpressionEmission, error) {
-	before := make([]tsgo.Statement, 0, len(elements)*2+2)
-	requests := make([]api.RootRequest, 0, len(elements)+1)
-	values := make([]tsgo.Expression, 0, len(elements))
-	for _, element := range elements {
-		before = append(before, element.value.Before()...)
-		name, err := context.Names().Temporary(api.TemporaryCompositeField)
-		if err != nil {
-			return api.ExpressionEmission{}, err
-		}
-		value := context.Factory().Identifier(name)
-		before = append(before, context.Factory().VariableStatement(
-			nil,
-			context.Factory().VariableDeclarationList(
-				[]tsgo.VariableDeclaration{
-					context.Factory().VariableDeclaration(
-						value,
-						nil,
-						nil,
-						element.value.Value(),
-					),
-				},
-				tsgo.NodeFlagsConst,
-			),
-		))
-		values = append(values, value)
-		requests = append(requests, element.value.Requests()...)
+	before, err := captureElements(context, elements)
+	if err != nil {
+		return api.ExpressionEmission{}, err
 	}
 	zero, err := context.Values().Zero(
 		context.WithRole(api.RoleStructZeroField),
@@ -354,69 +349,34 @@ func emitRestrictedNamedStruct(
 			tsgo.NodeFlagsConst,
 		),
 	))
-	requests = append(requests, zero.Requests()...)
-	for index, element := range elements {
-		field := element.selectedField
-		if !field.Exported() &&
-			field.Pkg() != nil &&
-			field.Pkg() != context.TypesPackage() {
-			return api.ExpressionEmission{},
-				api.Unsupported(
-					context.WithRole(api.RoleCompositeElement),
-					api.CategoryExpression,
-					element.source,
-				)
-		}
+	requests := zero.Requests()
+	for _, element := range elements {
+		field := element.path[len(element.path)-1].Selected()
 		if field.Name() == "_" {
 			continue
 		}
-		target, selected, err := namedstructstorage.FieldTarget(
+		target, err := selection.LiteralFieldStore(
 			context.WithRole(api.RoleStructAssignField),
+			children,
 			element.source,
 			named,
-			field,
 			api.DirectExpression(result),
+			element.path,
 		)
 		if err != nil {
 			return api.ExpressionEmission{}, err
 		}
-		if selected {
-			stored, storeErr := target.StoreValue(
-				context.WithRole(api.RoleStructAssignField),
-				element.source,
-				api.DirectExpression(values[index]),
-			)
-			if storeErr != nil {
-				return api.ExpressionEmission{}, storeErr
-			}
-			before = append(before, stored.Before()...)
-			before = append(
-				before,
-				context.Factory().ExpressionStatement(stored.Value()),
-			)
-			requests = append(requests, stored.Requests()...)
-			continue
-		}
-		name, err := context.Names().Member(element.declarationField)
+		stored, err := target.StoreValue(
+			context.WithRole(api.RoleStructAssignField),
+			element.source,
+			element.value,
+		)
 		if err != nil {
 			return api.ExpressionEmission{}, err
 		}
-		before = append(before, context.Factory().ExpressionStatement(
-			context.Factory().BinaryExpression(
-				nil,
-				context.Factory().PropertyAccessExpression(
-					result,
-					nil,
-					context.Factory().Identifier(name),
-					tsgo.NodeFlagsNone,
-				),
-				nil,
-				context.Factory().BinaryOperatorToken(
-					tsgo.BinaryOperatorEqualsToken,
-				),
-				values[index],
-			),
-		))
+		before = append(before, stored.Before()...)
+		before = append(before, context.Factory().ExpressionStatement(stored.Value()))
+		requests = append(requests, stored.Requests()...)
 	}
 	return api.NewExpressionEmission(before, result, requests)
 }
@@ -454,59 +414,30 @@ func emitElements(
 	context api.Context,
 	children api.ChildEmitter,
 	source *ast.CompositeLit,
-	named *types.Named,
 	structType *types.Struct,
 ) ([]element, error) {
 	result := make([]element, 0, len(source.Elts))
-	seen := make(map[int]struct{}, len(source.Elts))
 	keyedCount := 0
 	for sourceIndex, sourceElement := range source.Elts {
-		field, fieldOK := context.TypesInfo().StructFieldAt(source, sourceIndex)
+		var path []api.ContextualStructField
+		var valid bool
 		valueSource := sourceElement
 		if keyed, ok := sourceElement.(*ast.KeyValueExpr); ok {
 			keyedCount++
-			identifier, identifierOK := keyed.Key.(*ast.Ident)
-			if !identifierOK {
-				return nil, api.Unsupported(
-					context.WithRole(api.RoleCompositeElement),
-					api.CategoryExpression,
-					sourceElement,
-				)
-			}
-			field, fieldOK = context.TypesInfo().StructFieldOf(source, identifier)
-			if !fieldOK {
-				return nil, api.Unsupported(
-					context.WithRole(api.RoleCompositeElement),
-					api.CategoryExpression,
-					sourceElement,
-				)
-			}
+			identifier, _ := keyed.Key.(*ast.Ident)
+			path, valid = context.TypesInfo().StructFieldPathOf(source, identifier)
 			valueSource = keyed.Value
+		} else {
+			path, valid = context.TypesInfo().StructFieldPathAt(source, sourceIndex)
 		}
-		if !fieldOK {
+		if !valid || len(path) == 0 {
 			return nil, api.Unsupported(
 				context.WithRole(api.RoleCompositeElement),
 				api.CategoryExpression,
 				sourceElement,
 			)
 		}
-		fieldIndex := field.Index()
-		if fieldIndex < 0 || fieldIndex >= structType.NumFields() {
-			return nil, api.Unsupported(
-				context.WithRole(api.RoleCompositeElement),
-				api.CategoryExpression,
-				sourceElement,
-			)
-		}
-		if _, duplicate := seen[fieldIndex]; duplicate {
-			return nil, api.Unsupported(
-				context.WithRole(api.RoleCompositeElement),
-				api.CategoryExpression,
-				sourceElement,
-			)
-		}
-		seen[fieldIndex] = struct{}{}
-		selectedField := field.Selected()
+		selectedField := path[len(path)-1].Selected()
 		fieldType := selectedField.Type()
 		valueType := context.TypesInfo().TypeOf(valueSource)
 		if valueType == nil || !types.AssignableTo(valueType, fieldType) {
@@ -536,26 +467,7 @@ func emitElements(
 		if err != nil {
 			return nil, err
 		}
-		if named != nil {
-			value, _, err = providerboundary.ToProviderStructField(
-				context.WithRole(api.RoleCompositeElement),
-				children,
-				valueSource,
-				named,
-				selectedField,
-				value,
-			)
-			if err != nil {
-				return nil, err
-			}
-		}
-		result = append(result, element{
-			fieldIndex:       fieldIndex,
-			declarationField: field.Declaration(),
-			selectedField:    selectedField,
-			source:           valueSource,
-			value:            value,
-		})
+		result = append(result, element{path: path, source: valueSource, value: value})
 	}
 	if keyedCount != 0 && keyedCount != len(source.Elts) {
 		return nil, api.Unsupported(

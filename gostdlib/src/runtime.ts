@@ -18,6 +18,8 @@ import {
 
 export { MemStats };
 
+export const state: { MemProfileRate: int } = { MemProfileRate: 512n * 1024n };
+
 export const GOOS: gostring = goOperatingSystem();
 export const GOARCH: gostring = goArchitecture();
 

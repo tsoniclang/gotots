@@ -472,12 +472,12 @@ func projectMemberNames(members []ProjectMember) []string {
 }
 
 func TestDeclarationPathRejectsMalformedHandles(t *testing.T) {
-	for _, handle := range []string{"", "one", "one.two", "one.two."} {
+	for _, handle := range []string{"", "one", "one.two", "one.two.", "12.34./file.ts", "12.34.#0./file.ts", "12.34.#1."} {
 		if path, ok := declarationPath(handle); ok || path != "" {
 			t.Fatalf("declarationPath(%q) = %q, %t", handle, path, ok)
 		}
 	}
-	if path, ok := declarationPath("12.34./project/source.ts"); !ok || path != "/project/source.ts" {
+	if path, ok := declarationPath("12.34.#1./project/source.ts"); !ok || path != "/project/source.ts" {
 		t.Fatalf("declaration path = %q, %t", path, ok)
 	}
 }
@@ -528,7 +528,7 @@ export class Profile {
 		implementation,
 		"computed-key display mutation",
 		symbolResponse{
-			ID:           baseline.symbolID,
+			Reference:    baseline.reference,
 			Name:         baseline.name + "@allocation-shift",
 			Flags:        baseline.flags,
 			Declarations: baseline.handles,

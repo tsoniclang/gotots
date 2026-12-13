@@ -21,7 +21,7 @@ func runtimePanicValue(
 		[]tsgo.HeritageClause{
 			factory.HeritageClause(
 				tsgo.HeritageClauseTokenKindExtendsKeyword,
-				[]tsgo.ExpressionWithTypeArguments{
+				[]tsgo.HeritageClauseElement{
 					factory.ExpressionWithTypeArguments(
 						factory.Identifier(valueName),
 						nil,

@@ -33,8 +33,11 @@ export {
 } from "../portable/slices/sort.js";
 export {
   AppendSeq as SlicesAppendSeqKernel,
+  Backward as SlicesBackwardKernel,
   Collect as SlicesCollectKernel,
   Sorted as SlicesSortedKernel,
   SortedFunc as SlicesSortedFuncKernel,
+  Max as SlicesMaxKernel,
+  Min as SlicesMinKernel,
   Values as SlicesValuesKernel,
 } from "../portable/slices/sequence.js";

@@ -1,6 +1,58 @@
 package tsgo
 
-import "fmt"
+import (
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+func ParseNodeHandle(handle string) (BodyReferenceDeclaration, error) {
+	fields := strings.SplitN(handle, ".", 4)
+	if len(fields) != 4 || !strings.HasPrefix(fields[2], "#") || fields[3] == "" {
+		return BodyReferenceDeclaration{}, fmt.Errorf("invalid declaration handle")
+	}
+	index, indexErr := strconv.ParseUint(fields[0], 10, 32)
+	kind, kindErr := strconv.ParseUint(fields[1], 10, 32)
+	file, fileErr := strconv.ParseUint(fields[2][1:], 10, 64)
+	if indexErr != nil || kindErr != nil || fileErr != nil || index == 0 || kind == 0 || file == 0 {
+		return BodyReferenceDeclaration{}, fmt.Errorf("invalid declaration identity")
+	}
+	return BodyReferenceDeclaration{
+		Path:   fields[3],
+		FileID: file,
+		Index:  uint32(index),
+		Kind:   SyntaxKind(kind),
+	}, nil
+}
+
+func (site BodyReferenceDeclaration) Handle() string {
+	return fmt.Sprintf("%d.%d.#%d.%s", site.Index, site.Kind, site.FileID, site.Path)
+}
+
+func (source projectSourceEvidence) contains(site BodyReferenceDeclaration) bool {
+	return source.fileID == site.FileID && site.Index < uint32(len(source.nodes)) &&
+		source.nodes[site.Index].kind == uint32(site.Kind)
+}
+
+func (p *ProjectInspection) checkedSource(site BodyReferenceDeclaration) (projectSourceEvidence, error) {
+	source, err := p.projectSourceEvidence(site.Path)
+	if err != nil {
+		return projectSourceEvidence{}, err
+	}
+	if !source.contains(site) {
+		return projectSourceEvidence{}, projectNodeEvidenceError(site.Handle(), "declaration does not identify its official source node")
+	}
+	return source, nil
+}
+
+func (p *ProjectInspection) declarationSource(handle string) (BodyReferenceDeclaration, projectSourceEvidence, error) {
+	site, err := ParseNodeHandle(handle)
+	if err != nil {
+		return BodyReferenceDeclaration{}, projectSourceEvidence{}, err
+	}
+	source, err := p.checkedSource(site)
+	return site, source, err
+}
 
 func (source projectSourceEvidence) directChildren(parent uint32) []uint32 {
 	children := make([]uint32, 0)
@@ -85,7 +137,7 @@ func (inspection *ProjectInspection) projectNodeType(
 		getTypeAtLocationParams{
 			Snapshot: inspection.snapshot,
 			Project:  inspection.project,
-			Location: projectNodeHandle(sourcePath, index, source.nodes[index].kind),
+			Location: source.location(index),
 		},
 		&selected,
 	); err != nil {
@@ -122,13 +174,13 @@ func (inspection *ProjectInspection) symbolAtProjectNode(
 		getSymbolAtLocationParams{
 			Snapshot: inspection.snapshot,
 			Project:  inspection.project,
-			Location: projectNodeHandle(sourcePath, index, source.nodes[index].kind),
+			Location: source.location(index),
 		},
 		&selected,
 	); err != nil {
 		return symbolResponse{}, err
 	}
-	if selected == nil || selected.ID == 0 || selected.Name == "" {
+	if selected == nil || !inspection.ownsSymbol(selected.Reference) || selected.Name == "" {
 		return symbolResponse{}, projectNodeEvidenceError(
 			subject,
 			"checker symbol is absent",
@@ -137,8 +189,8 @@ func (inspection *ProjectInspection) symbolAtProjectNode(
 	return *selected, nil
 }
 
-func projectNodeHandle(sourcePath string, index uint32, kind uint32) string {
-	return fmt.Sprintf("%d.%d.%s", index, kind, sourcePath)
+func (source projectSourceEvidence) location(index uint32) string {
+	return fmt.Sprintf("%d.#%d", index, source.fileID)
 }
 
 func projectNodeEvidenceError(subject string, reason string) error {
@@ -151,6 +203,6 @@ func projectNodeEvidenceError(subject string, reason string) error {
 
 type getTypeAtLocationParams struct {
 	Snapshot uint64 `json:"snapshot"`
-	Project  string `json:"project"`
+	Project  uint64 `json:"project"`
 	Location string `json:"location"`
 }

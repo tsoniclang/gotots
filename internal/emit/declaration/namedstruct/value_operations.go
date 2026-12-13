@@ -7,6 +7,7 @@ import (
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	genericabi "github.com/tsoniclang/gotots/internal/emit/generic/abi"
 	genericdeclaration "github.com/tsoniclang/gotots/internal/emit/generic/declaration"
+	"github.com/tsoniclang/gotots/internal/emit/value/structconstruction"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
@@ -55,7 +56,6 @@ func emitValueOperation(
 	case api.NamedStructOperationZero:
 		member, requests, err = zeroMethod(
 			context,
-			source,
 			memberName,
 			className,
 			classType,
@@ -69,7 +69,6 @@ func emitValueOperation(
 	case api.NamedStructOperationCopy:
 		member, requests, err = copyMethod(
 			context,
-			source,
 			memberName,
 			className,
 			classType,
@@ -107,7 +106,6 @@ func emitValueOperation(
 		member, requests, err = conversionMethod(
 			context,
 			children,
-			source,
 			memberName,
 			className,
 			classType,
@@ -137,7 +135,6 @@ func emitValueOperation(
 		}
 		member, requests, err = storageZeroMethod(
 			context,
-			source,
 			storageType,
 			fields,
 			capabilities,
@@ -202,7 +199,6 @@ func prepareOperation(
 
 func zeroMethod(
 	context api.Context,
-	source ast.Node,
 	memberName string,
 	className string,
 	classType tsgo.TypeNode,
@@ -213,8 +209,7 @@ func zeroMethod(
 	typeArguments []tsgo.TypeNode,
 	canonicalStorage bool,
 ) (tsgo.MethodDeclaration, []api.RootRequest, error) {
-	arguments := make([]tsgo.Expression, 0, len(fields))
-	var body []tsgo.Statement
+	values := make([]api.ExpressionEmission, 0, len(fields))
 	var requests []api.RootRequest
 	for _, field := range fields {
 		fieldContext := context.WithRole(api.RoleStructZeroField)
@@ -236,9 +231,12 @@ func zeroMethod(
 		if err != nil {
 			return nil, nil, err
 		}
-		body = append(body, value.Before()...)
-		arguments = append(arguments, value.Value())
+		values = append(values, value)
 		requests = append(requests, value.Requests()...)
+	}
+	body, arguments, err := structconstruction.Arguments(context, values)
+	if err != nil {
+		return nil, nil, err
 	}
 	body = append(body, context.Factory().ReturnStatement(
 		construct(
@@ -264,7 +262,6 @@ func zeroMethod(
 
 func copyMethod(
 	context api.Context,
-	source ast.Node,
 	memberName string,
 	className string,
 	classType tsgo.TypeNode,
@@ -275,7 +272,7 @@ func copyMethod(
 	typeArguments []tsgo.TypeNode,
 	canonicalStorage bool,
 ) (tsgo.MethodDeclaration, []api.RootRequest, error) {
-	arguments := make([]tsgo.Expression, 0, len(fields))
+	values := make([]api.ExpressionEmission, 0, len(fields))
 	var requests []api.RootRequest
 	for _, field := range fields {
 		var copied api.ExpressionEmission
@@ -341,22 +338,19 @@ func copyMethod(
 				return nil, nil, err
 			}
 		}
-		if len(copied.Before()) != 0 {
-			return nil, nil, api.Unsupported(
-				context.WithRole(api.RoleStructCopyField),
-				api.CategoryDeclaration,
-				source,
-			)
-		}
-		arguments = append(arguments, copied.Value())
+		values = append(values, copied)
 		requests = append(requests, copied.Requests()...)
+	}
+	body, arguments, err := structconstruction.Arguments(context, values)
+	if err != nil {
+		return nil, nil, err
 	}
 	return operationMethod(
 		context,
 		memberName,
 		[]tsgo.ParameterDeclaration{parameter(context, "$source", classType)},
 		classType,
-		[]tsgo.Statement{context.Factory().ReturnStatement(
+		append(body, context.Factory().ReturnStatement(
 			construct(
 				context,
 				className,
@@ -366,7 +360,7 @@ func copyMethod(
 				arguments,
 				canonicalStorage,
 			),
-		)},
+		)),
 		capabilities,
 		typeParameters,
 	), requests, nil

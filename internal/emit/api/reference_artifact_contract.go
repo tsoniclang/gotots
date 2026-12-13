@@ -96,6 +96,12 @@ type RecoveryCallableReference struct {
 	reference NameReference
 }
 
+type ProviderCanonicalValue struct {
+	Variable       *types.Var
+	Adapter        NameReference
+	PointerFactory types.Type
+}
+
 type ProviderCallableProfileReference struct {
 	reference       NameReference
 	profile         gostdlib.ProviderCallableProfile
@@ -103,7 +109,7 @@ type ProviderCallableProfileReference struct {
 	guards          []types.Type
 	contracts       []types.Type
 	fromProvider    []NameReference
-	values          []types.Object
+	values          []ProviderCanonicalValue
 	typeArguments   []types.Type
 }
 
@@ -265,7 +271,7 @@ func NewProviderCallableProfileReference(
 	guards []types.Type,
 	contracts []types.Type,
 	fromProvider []NameReference,
-	values []types.Object,
+	values []ProviderCanonicalValue,
 	typeArguments []types.Type,
 ) (ProviderCallableProfileReference, error) {
 	if reference.Name() == "" || !profile.Valid() ||
@@ -307,10 +313,11 @@ func NewProviderCallableProfileReference(
 			}
 		}
 	}
-	for _, value := range values {
-		variable, ok := value.(*types.Var)
-		if !ok || variable.IsField() || variable.Pkg() == nil ||
-			variable.Parent() != variable.Pkg().Scope() {
+	canonical := profile.CanonicalValues()
+	for index, value := range values {
+		adapter := canonical[index].AdapterInterface != ""
+		if adapter != (value.Adapter.Name() != "") || adapter != (value.Variable == nil) ||
+			canonical[index].PointerFactory != (value.PointerFactory != nil) {
 			return ProviderCallableProfileReference{}, &NameError{
 				Reason: "provider callable-profile canonical value is invalid",
 			}
@@ -365,7 +372,7 @@ func (r ProviderCallableProfileReference) FromProviderBridges() []NameReference 
 	return slices.Clone(r.fromProvider)
 }
 
-func (r ProviderCallableProfileReference) CanonicalValues() []types.Object {
+func (r ProviderCallableProfileReference) CanonicalValues() []ProviderCanonicalValue {
 	return slices.Clone(r.values)
 }
 
@@ -477,6 +484,9 @@ func (o *GeneratedArtifact) Valid() bool {
 			!o.lexicalOwner.Valid() &&
 			o.anchor == nil
 	case GeneratedArtifactPlacementLexical:
+		if o.kind == GeneratedArtifactInterfaceDynamicTypeToken {
+			return false
+		}
 		sourcePackage := o.lexicalOwner.Package()
 		_, sourceOwned := o.lexicalOwner.Source()
 		_, _, initializerOwned := o.lexicalOwner.PackageInitializer()
@@ -513,7 +523,7 @@ func validGeneratedArtifactType(
 		source, ok := types.Unalias(sourceType).(*types.Map)
 		return ok && types.Comparable(source.Key())
 	case GeneratedArtifactInterfaceAdapter:
-		return interfaceAdapterType(sourceType)
+		return InterfaceAdapterSource(sourceType)
 	case GeneratedArtifactAnonymousInterface:
 		source, ok := types.Unalias(sourceType).Underlying().(*types.Interface)
 		return ok && source.IsMethodSet()
@@ -526,7 +536,7 @@ func validGeneratedArtifactType(
 		source, ok := types.Unalias(sourceType).(*types.Signature)
 		return ok && source.Recv() == nil
 	case GeneratedArtifactInterfaceDynamicTypeToken:
-		return interfaceAdapterType(sourceType)
+		return RuntimeTypeIdentity(sourceType)
 	case GeneratedArtifactGenericCapability:
 		source, ok := types.Unalias(sourceType).(*types.Signature)
 		return ok && validGenericOperationSignature(source)
@@ -561,7 +571,7 @@ func validGeneratedArtifactType(
 	}
 }
 
-func interfaceAdapterType(sourceType types.Type) bool {
+func InterfaceAdapterSource(sourceType types.Type) bool {
 	if sourceType == nil {
 		return false
 	}

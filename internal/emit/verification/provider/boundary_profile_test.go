@@ -15,7 +15,7 @@ func TestStatefulProviderProfilePreservesRetainedInterfaceABI(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/statefulproviderprofile\n\ngo 1.26.4\n",
+		"module example.com/statefulproviderprofile\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package statefulproviderprofile
 
@@ -167,7 +167,7 @@ func TestProviderCallableProfilesPreserveCanonicalInterfaceABI(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/providerprofile\n\ngo 1.26.4\n",
+		"module example.com/providerprofile\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package providerprofile
 
@@ -368,7 +368,7 @@ func TestRequiredProviderProfileSelectsDirectCarrier(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/directrequiredprofile\n\ngo 1.26.4\n",
+		"module example.com/directrequiredprofile\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package directrequiredprofile
 
@@ -426,7 +426,7 @@ func TestDirectProviderCallbackNeedsNoCallableProfile(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/callableprofile\n\ngo 1.26.4\n",
+		"module example.com/callableprofile\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package callableprofile
 

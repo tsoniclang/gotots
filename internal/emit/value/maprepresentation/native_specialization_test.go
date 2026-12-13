@@ -368,7 +368,7 @@ func executeNativeKeyMapGo(t *testing.T) string {
 	directory := t.TempDir()
 	if err := os.WriteFile(
 		filepath.Join(directory, "go.mod"),
-		[]byte("module example.com/native-map-test\n\ngo 1.26.4\n"),
+		[]byte("module example.com/native-map-test\n\ngo 1.28\n"),
 		0o600,
 	); err != nil {
 		t.Fatal(err)
