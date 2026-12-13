@@ -1,4 +1,4 @@
-package newvalue
+package pointer
 
 import (
 	"go/ast"
@@ -10,7 +10,7 @@ import (
 	arrayvalue "github.com/tsoniclang/gotots/internal/emit/value/array"
 )
 
-func allocate(
+func Allocate(
 	context api.Context,
 	children api.ChildEmitter,
 	source ast.Node,

@@ -4,6 +4,7 @@ import (
 	"go/ast"
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	pointermarker "github.com/tsoniclang/gotots/internal/emit/marker/pointer"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
@@ -27,5 +28,9 @@ func (a RuntimeArray) PointerToValue(context api.Context, children api.ChildEmit
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	return a.PointerFromSlice(context, children, source, slice)
+	address, err := a.PointerFromSlice(context, children, source, slice)
+	if err != nil {
+		return api.ExpressionEmission{}, err
+	}
+	return pointermarker.Guard(context, address)
 }

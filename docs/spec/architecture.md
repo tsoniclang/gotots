@@ -1208,7 +1208,15 @@ only.
 
 Container descriptors are total over every statically representable Go
 element, key, and value type; basic scalars do not define a privileged
-reflection subset. Slice indexing, append, construction, and growth use the
+reflection subset. An admitted pointer descriptor constructs fresh storage
+with the ordinary typed zero and allocation of `new(T)`, including the
+array region identity. An opaque provider struct requires its certified zero
+operation; field names never imply that such an operation exists.
+Fixed arrays and slices share indexed storage access. Array elements inherit
+the array's addressability and use its region for addresses; slice elements
+are addressable independently of the slice value. Returning an array through
+`Interface` takes a Go value copy, not an alias to that region.
+Slice indexing, append, construction, and growth use the
 canonical container-storage conversion, value-copy, and zero owners. Aggregate
 elements receive fresh Go value copies when append reallocates, while pointer,
 map, slice, function, and interface elements preserve their Go reference-value

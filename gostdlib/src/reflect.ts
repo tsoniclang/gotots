@@ -27,7 +27,7 @@ import { providerPlaceholder } from "./internal/runtime/placeholder.js";
 import type { RawPointer } from "@tsonic/core/types.js";
 import {
   pointerDescriptorFor,
-  recordRuntimeType,
+  recordRuntimeAddress,
   resolveRuntimeType,
   runtimeValueOperations,
   type RuntimeValueLocation,
@@ -187,7 +187,7 @@ export class Value {
       );
     }
     const pointer = address();
-    recordRuntimeType(pointer, pointerType);
+    recordRuntimeAddress(pointer, pointerType, this.location);
     return new InterfaceValue(pointer, pointerType);
   }
 
@@ -366,17 +366,20 @@ export class Value {
     target.set(grown(box, count));
   }
   Index(index: int): Value {
-    const operation = this.operations()?.index;
-    if (operation === undefined || this.source === undefined) {
+    const type = this.resolvedType();
+    const operation = runtimeValueOperations(type)?.index;
+    const source = this.source;
+    if (operation === undefined || source === undefined) {
       return this.operationPanic("Index");
     }
+    const array = type?.Kind().value === Array.value;
     if (index < 0n || index >= this.Len()) {
       return GoPanic.raise(
-        ProviderError.fromText("reflect: slice index out of range"),
+        ProviderError.fromText(array ? "reflect: array index out of range" : "reflect: slice index out of range"),
       );
     }
-    const location = operation(this.source, index);
-    return new LocatedValue(location.get(), location, true);
+    const location = operation(source, index);
+    return new LocatedValue(location.get(), location, !array || this.addressable);
   }
   Int(): int64 {
     const operation = this.operations()?.int;

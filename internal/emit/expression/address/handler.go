@@ -80,11 +80,7 @@ func emitAddressedOperand(context api.Context, children api.ChildEmitter, source
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	address, err := array.PointerToValue(context, children, source, value)
-	if err != nil {
-		return api.ExpressionEmission{}, err
-	}
-	return pointermarker.Guard(context, address)
+	return array.PointerToValue(context, children, source, value)
 }
 
 func emitOperand(

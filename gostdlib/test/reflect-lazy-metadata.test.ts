@@ -8,7 +8,7 @@ import test from "node:test";
 import { GoInterfaceValue } from "@gotots/runtime/interface-value.js";
 import { GoPanic } from "@gotots/runtime/panic.js";
 
-import type { Type } from "../src/reflect.js";
+import { type Type, ValueOf } from "../src/reflect.js";
 import {
   createRuntimeType,
   runtimeTypeOf,
@@ -388,6 +388,68 @@ test("opaque struct registration preserves exact field obligations", () => {
     () => operations?.field?.(new DynamicValue(Object.freeze({ comparable: true })), 0n),
     panicWith(/foreign interface box/),
   );
+});
+
+test("indexed addresses retain distinct source locations across interface transport", () => {
+  const element = createRuntimeType(() => metadata("ID", 2n), () => []);
+  const scalar = valueAdapter<bigint>(Object.freeze({ comparable: true }));
+  const address = valueAdapter<number>(Object.freeze({ comparable: true }));
+  const values = [11n, 12n];
+  registerRuntimeValueOperations(element, () => ({
+    int: box => {
+      assert.ok(scalar.$is(box));
+      return box.$go$value;
+    },
+    boxInt: value => new scalar(value),
+  }));
+  function indexed(kind: bigint) {
+    const token = Object.freeze({ comparable: false });
+    const descriptor = createRuntimeType(
+      () => metadata(kind === 17n ? "[2]ID" : "[]ID", kind),
+      () => [],
+      { dynamicType: token },
+    );
+    registerRuntimeValueOperations(descriptor, () => ({
+      len: () => 2n,
+      index: (_box, index) => {
+        const slot = Number(index);
+        return {
+          type: () => element,
+          settable: true,
+          get: () => {
+            const value = values[slot];
+            assert.ok(value !== undefined);
+            return new scalar(value);
+          },
+          set: box => {
+            assert.ok(scalar.$is(box));
+            values[slot] = box.$go$value;
+          },
+          address: () => new address(slot),
+        };
+      },
+    }));
+    return ValueOf(new DynamicValue(token));
+  }
+  const array = indexed(17n);
+  assert.equal(array.Index(0n).CanAddr(), false);
+  assert.equal(array.Index(0n).CanSet(), false);
+  assert.throws(() => array.Index(0n).SetInt(9n), GoPanic);
+  assert.throws(() => array.Index(-1n), GoPanic);
+  assert.throws(() => array.Index(2n), GoPanic);
+
+  const slice = indexed(23n);
+  const first = slice.Index(0n).Addr();
+  const second = slice.Index(1n).Addr();
+  const recovered = ValueOf(first.Interface());
+  assert.equal(first.Type(), second.Type());
+  assert.equal(recovered.Type(), first.Type());
+  assert.equal(recovered.IsNil(), false);
+  recovered.Elem().SetInt(21n);
+  second.Elem().SetInt(22n);
+  assert.equal(first.Elem().Int(), 21n);
+  assert.deepEqual(values, [21n, 22n]);
+  assert.throws(() => ValueOf(new address(0)).Elem(), GoPanic);
 });
 
 test("typed pointer registration preserves nil and aliased element storage", () => {

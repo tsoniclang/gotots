@@ -1285,7 +1285,12 @@ pointer box. The portable `Value.Addr` implementation consumes that callback;
 it never invents a second cell or an unboxed pointer-shaped object. The exact
 box token is registered against the canonical pointer descriptor at that
 boundary, so a later `ValueOf` resolves the same type without eagerly demanding
-reflection artifacts for every addressable child type. The pointer adapter
+reflection artifacts for every addressable child type. When the descriptor
+is address-only, the provider binds each actual pointer box weakly to the
+typed location which issued it. Its dereference recovers that location
+even through `Interface` and `ValueOf`; a same-typed box without that
+location is not an address. Statically registered pointer operations keep
+their ordinary typed load and store. The pointer adapter
 is also recorded at the reflection-interface boundary through which
 `Interface` and `TypeAssert` expose it. Once ordinary emission is quiescent,
 that owner exact-joins the recorded adapter to reached assertion contracts

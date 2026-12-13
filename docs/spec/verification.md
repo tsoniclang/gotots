@@ -705,7 +705,9 @@ ESM for:
   instantiated generic child whose pointer implements an asserted interface
   must carry that exact method contract and dispatch against the original
   location;
-- reflective map/slice/pointer construction and iterator behavior;
+- reflective map/slice/pointer construction and iterator behavior, including
+  fresh struct and fixed-array storage, element addressability and a detached
+  array copy after interface conversion;
 - pointer and aggregate slice index/append/make/grow behavior, including
   capacity reuse versus reallocation, fresh aggregate zeros, value-copy
   isolation, pointer nilness, and no writes when grow reuses capacity;

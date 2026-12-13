@@ -158,6 +158,7 @@ export function bindRuntimePointerTypeFactory(
 }
 
 interface RuntimeValueOperationRegistration {
+  readonly addresses?: WeakMap<GoInterfaceValue, RuntimeValueLocation>;
   readonly factory: () => RuntimeValueOperations;
   value?: RuntimeValueOperations;
 }
@@ -370,12 +371,37 @@ export function resolveRuntimeType(
   return typeResolver === undefined ? undefined : typeResolver(value);
 }
 
-export function recordRuntimeType(
+export function recordRuntimeAddress(
   value: GoInterfaceValue,
   type: Type,
+  location: RuntimeValueLocation,
 ): void {
   if (typeRecorder === undefined) {
     return GoPanic.raiseRuntime("reflect: runtime type recorder is absent");
   }
   typeRecorder(value, type);
+  const registered = operationsByType.get(type);
+  if (registered !== undefined) {
+    registered.addresses?.set(value, location);
+    return;
+  }
+  const addresses = new WeakMap<GoInterfaceValue, RuntimeValueLocation>();
+  addresses.set(value, location);
+  const element = (pointer: GoInterfaceValue): RuntimeValueLocation => {
+    const target = addresses.get(pointer);
+    if (target === undefined) {
+      return GoPanic.raiseRuntime("reflect: foreign address box");
+    }
+    return target;
+  };
+  operationsByType.set(type, {
+    addresses,
+    factory: () => ({
+      elem: element,
+      isNil: (pointer: GoInterfaceValue): bool => {
+        element(pointer);
+        return false;
+      },
+    }),
+  });
 }

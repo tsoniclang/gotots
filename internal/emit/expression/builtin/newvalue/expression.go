@@ -6,6 +6,7 @@ import (
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	pointertype "github.com/tsoniclang/gotots/internal/emit/type/pointer"
+	pointervalue "github.com/tsoniclang/gotots/internal/emit/value/pointer"
 )
 
 func emitExpression(
@@ -63,5 +64,5 @@ func emitExpression(
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	return allocate(context, children, source, element, value)
+	return pointervalue.Allocate(context, children, source, element, value)
 }

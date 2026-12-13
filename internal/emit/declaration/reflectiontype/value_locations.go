@@ -45,15 +45,10 @@ func extendedValueProperties(
 	switch selected := types.Unalias(sourceType).Underlying().(type) {
 	case *types.Basic:
 		return basicValueProperties(context, scaffold, sourceType, selected)
+	case *types.Array:
+		return indexedValueProperties(context, names, reflectionType, sourceType, selected.Elem(), api.RoleArrayElement, scaffold)
 	case *types.Slice:
-		return sliceValueProperties(
-			context,
-			names,
-			reflectionType,
-			sourceType,
-			selected,
-			scaffold,
-		)
+		return indexedValueProperties(context, names, reflectionType, sourceType, selected.Elem(), api.RoleSliceElement, scaffold)
 	case *types.Map:
 		return mapValueProperties(
 			context,

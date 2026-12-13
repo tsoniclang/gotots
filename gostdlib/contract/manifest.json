@@ -13,7 +13,7 @@
     "noasm"
   ],
   "runtimeDigest": "49901b19ebbd819543a90eabb0cf115c03688cf14527f5b250765b243bc77545",
-  "providerDigest": "15238956b19b3f21ea0c7a1d8a187a68920d9fe8241d9158232923a655122588",
+  "providerDigest": "dc7beaeeb1b6524ec992fadc358f5b943fb993f9f578ab75cc11fb7ea0381dcb",
   "modules": [
     {
       "goImportPath": "bufio",
@@ -2000,11 +2000,11 @@
             "src/internal/portable/encoding/binary/reflection-codec.ts#decodeInto@348",
             "src/internal/portable/encoding/binary/reflection-codec.ts#encodedSize@150",
             "src/io.ts#ReadFull@317",
-            "src/reflect.ts#Elem@1834",
-            "src/reflect.ts#Kind@2784",
+            "src/reflect.ts#Elem@1837",
+            "src/reflect.ts#Kind@2829",
             "src/reflect.ts#Pointer@439",
             "src/reflect.ts#Slice@458",
-            "src/reflect.ts#ValueOf@4592",
+            "src/reflect.ts#ValueOf@4637",
             "src/reflect.ts#value@153"
           ],
           "implementationSites": [
@@ -2030,8 +2030,8 @@
             "src/internal/portable/encoding/binary/reflection-codec.ts#encodedSize@150",
             "src/internal/runtime/error.ts#ProviderError@30",
             "src/internal/runtime/error.ts#fromText@126",
-            "src/reflect.ts#Indirect@6640",
-            "src/reflect.ts#ValueOf@4592"
+            "src/reflect.ts#Indirect@6685",
+            "src/reflect.ts#ValueOf@4637"
           ],
           "implementationSites": [
             "src/encoding/binary.ts#Write@623"
@@ -8098,8 +8098,8 @@
           "targetFingerprint": "4e4eaa37c01774c078d8e3e30f182be988c465f58915edb0638e38f64bb86d5e",
           "disposition": "implemented",
           "implementationSites": [
-            "src/reflect.ts#MapIter@4842",
-            "src/reflect.ts#MapIter@4853"
+            "src/reflect.ts#MapIter@4887",
+            "src/reflect.ts#MapIter@4898"
           ]
         },
         {
@@ -8161,7 +8161,7 @@
           "targetFingerprint": "27a6671d28a594e937972dcaa7554a9dc7c24433663f0743f889edd244c15aa9",
           "disposition": "implemented",
           "implementationSites": [
-            "src/reflect.ts#Method@5059"
+            "src/reflect.ts#Method@5104"
           ]
         },
         {
@@ -8241,7 +8241,7 @@
           "targetFingerprint": "de937f77cc6f81dde62f92a89e06fb7ac66bd076b2bf2e5fec81b0a690a86741",
           "disposition": "implemented",
           "implementationSites": [
-            "src/reflect.ts#StructField@5163"
+            "src/reflect.ts#StructField@5208"
           ]
         },
         {
@@ -8257,7 +8257,7 @@
           "targetFingerprint": "8a9b29e785ea9cb204b9e86cc797470314ff89603c14dad3dd9c67fc77af5c6d",
           "disposition": "implemented",
           "implementationSites": [
-            "src/reflect.ts#StructTag@5325"
+            "src/reflect.ts#StructTag@5370"
           ]
         },
         {
@@ -8720,7 +8720,7 @@
           "targetFingerprint": "a448bd33741219771143140416941ee0a64159a02b0b0755c27124036cbcb1c6",
           "disposition": "implemented",
           "implementationSites": [
-            "src/reflect.ts#Type@5382"
+            "src/reflect.ts#Type@5427"
           ]
         },
         {
@@ -8751,13 +8751,13 @@
           "targetFingerprint": "ecfa7d4a55aacaf3422202dddfb0cdd54475e61317620cc3516aacc2ccc59089",
           "disposition": "implemented",
           "dependencies": [
-            "src/reflect.ts#InterfaceValue@4524",
-            "src/reflect.ts#currentKey@4709",
-            "src/reflect.ts#keyType@4657",
-            "src/reflect.ts#mapIteratorState@4753"
+            "src/reflect.ts#InterfaceValue@4569",
+            "src/reflect.ts#currentKey@4754",
+            "src/reflect.ts#keyType@4702",
+            "src/reflect.ts#mapIteratorState@4798"
           ],
           "implementationSites": [
-            "src/reflect.ts#Key@4862"
+            "src/reflect.ts#Key@4907"
           ]
         },
         {
@@ -8775,12 +8775,12 @@
           "dependencies": [
             "src/internal/runtime/error.ts#ProviderError@30",
             "src/internal/runtime/error.ts#fromText@126",
-            "src/reflect.ts#currentValue@4727",
-            "src/reflect.ts#keys@4622",
-            "src/reflect.ts#position@4616"
+            "src/reflect.ts#currentValue@4772",
+            "src/reflect.ts#keys@4667",
+            "src/reflect.ts#position@4661"
           ],
           "implementationSites": [
-            "src/reflect.ts#Next@4898"
+            "src/reflect.ts#Next@4943"
           ]
         },
         {
@@ -8798,13 +8798,13 @@
           "dependencies": [
             "src/internal/runtime/error.ts#ProviderError@30",
             "src/internal/runtime/error.ts#fromText@126",
-            "src/reflect.ts#InterfaceValue@4524",
-            "src/reflect.ts#currentValue@4727",
-            "src/reflect.ts#elementType@4663",
-            "src/reflect.ts#mapIteratorState@4753"
+            "src/reflect.ts#InterfaceValue@4569",
+            "src/reflect.ts#currentValue@4772",
+            "src/reflect.ts#elementType@4708",
+            "src/reflect.ts#mapIteratorState@4798"
           ],
           "implementationSites": [
-            "src/reflect.ts#Value@4995"
+            "src/reflect.ts#Value@5040"
           ]
         },
         {
@@ -8821,7 +8821,7 @@
           "disposition": "implemented",
           "dependencies": [
             "src/internal/host-integer.ts#hostInteger@27",
-            "src/reflect.ts#kindNames@7496",
+            "src/reflect.ts#kindNames@7541",
             "src/reflect.ts#value@153"
           ],
           "implementationSites": [
@@ -8841,10 +8841,10 @@
           "targetFingerprint": "1423c16eb9dd9bfdb93be9208e19d1973c4eeaa675257f4635c91f54068a7305",
           "disposition": "implemented",
           "dependencies": [
-            "src/reflect.ts#PkgPath@5172"
+            "src/reflect.ts#PkgPath@5217"
           ],
           "implementationSites": [
-            "src/reflect.ts#IsExported@5307"
+            "src/reflect.ts#IsExported@5352"
           ]
         },
         {
@@ -8861,10 +8861,10 @@
           "disposition": "implemented",
           "dependencies": [
             "src/internal/portable/reflect/struct-tag.ts#getStructTag@287",
-            "src/reflect.ts#value@5332"
+            "src/reflect.ts#value@5377"
           ],
           "implementationSites": [
-            "src/reflect.ts#Get@5340"
+            "src/reflect.ts#Get@5385"
           ]
         },
         {
@@ -8881,10 +8881,10 @@
           "disposition": "implemented",
           "dependencies": [
             "src/internal/portable/reflect/struct-tag.ts#lookupStructTag@24",
-            "src/reflect.ts#value@5332"
+            "src/reflect.ts#value@5377"
           ],
           "implementationSites": [
-            "src/reflect.ts#Lookup@5359"
+            "src/reflect.ts#Lookup@5404"
           ]
         },
         {
@@ -8901,10 +8901,10 @@
           "disposition": "implemented",
           "dependencies": [
             "src/internal/portable/reflect/runtime-value.ts#pointerDescriptorFor@699",
-            "src/internal/portable/reflect/runtime-value.ts#recordRuntimeType@1869",
+            "src/internal/portable/reflect/runtime-value.ts#recordRuntimeAddress@1881",
             "src/internal/runtime/error.ts#ProviderError@30",
             "src/internal/runtime/error.ts#fromText@126",
-            "src/reflect.ts#InterfaceValue@4524",
+            "src/reflect.ts#InterfaceValue@4569",
             "src/reflect.ts#addressable@520",
             "src/reflect.ts#location@513"
           ],
@@ -8930,7 +8930,7 @@
             "src/reflect.ts#source@631"
           ],
           "implementationSites": [
-            "src/reflect.ts#Bool@1129"
+            "src/reflect.ts#Bool@1132"
           ]
         },
         {
@@ -8956,7 +8956,7 @@
             "src/reflect.ts#value@153"
           ],
           "implementationSites": [
-            "src/reflect.ts#Bytes@1178"
+            "src/reflect.ts#Bytes@1181"
           ]
         },
         {
@@ -8975,7 +8975,7 @@
             "src/reflect.ts#addressable@520"
           ],
           "implementationSites": [
-            "src/reflect.ts#CanAddr@1296"
+            "src/reflect.ts#CanAddr@1299"
           ]
         },
         {
@@ -8994,7 +8994,7 @@
             "src/reflect.ts#operations@905"
           ],
           "implementationSites": [
-            "src/reflect.ts#CanInt@1307"
+            "src/reflect.ts#CanInt@1310"
           ]
         },
         {
@@ -9014,7 +9014,7 @@
             "src/reflect.ts#location@513"
           ],
           "implementationSites": [
-            "src/reflect.ts#CanSet@1326"
+            "src/reflect.ts#CanSet@1329"
           ]
         },
         {
@@ -9035,7 +9035,7 @@
             "src/reflect.ts#source@631"
           ],
           "implementationSites": [
-            "src/reflect.ts#Cap@1352"
+            "src/reflect.ts#Cap@1355"
           ]
         },
         {
@@ -9051,17 +9051,17 @@
           "targetFingerprint": "1a81dac895989847e935d9b4537e2e367a776ed346eabe0a0a0117e6adb462df",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1685",
+            "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1697",
             "src/internal/runtime/error.ts#ProviderError@30",
             "src/internal/runtime/error.ts#fromText@126",
-            "src/reflect.ts#InterfaceValue@4524",
-            "src/reflect.ts#convertedBox@1551",
+            "src/reflect.ts#InterfaceValue@4569",
+            "src/reflect.ts#convertedBox@1554",
             "src/reflect.ts#operationPanic@971",
             "src/reflect.ts#operations@905",
             "src/reflect.ts#resolvedType@846"
           ],
           "implementationSites": [
-            "src/reflect.ts#Convert@1401"
+            "src/reflect.ts#Convert@1404"
           ]
         },
         {
@@ -9078,8 +9078,8 @@
           "disposition": "implemented",
           "dependencies": [
             "src/reflect.ts#Interface@417",
-            "src/reflect.ts#InterfaceValue@4524",
-            "src/reflect.ts#LocatedValue@4556",
+            "src/reflect.ts#InterfaceValue@4569",
+            "src/reflect.ts#LocatedValue@4601",
             "src/reflect.ts#Value@497",
             "src/reflect.ts#located@663",
             "src/reflect.ts#operationPanic@971",
@@ -9089,7 +9089,7 @@
             "src/reflect.ts#value@153"
           ],
           "implementationSites": [
-            "src/reflect.ts#Elem@1834"
+            "src/reflect.ts#Elem@1837"
           ]
         },
         {
@@ -9107,14 +9107,14 @@
           "dependencies": [
             "src/internal/runtime/error.ts#ProviderError@30",
             "src/internal/runtime/error.ts#fromText@126",
-            "src/reflect.ts#LocatedValue@4556",
+            "src/reflect.ts#LocatedValue@4601",
             "src/reflect.ts#addressable@520",
             "src/reflect.ts#operationPanic@971",
             "src/reflect.ts#operations@905",
             "src/reflect.ts#source@631"
           ],
           "implementationSites": [
-            "src/reflect.ts#Field@1956"
+            "src/reflect.ts#Field@1959"
           ]
         },
         {
@@ -9133,14 +9133,14 @@
             "src/internal/runtime/error.ts#ProviderError@30",
             "src/internal/runtime/error.ts#fromText@126",
             "src/iter.ts#Seq2@8",
-            "src/reflect.ts#Field@1956",
-            "src/reflect.ts#NumField@3272",
+            "src/reflect.ts#Field@1959",
+            "src/reflect.ts#NumField@3317",
             "src/reflect.ts#Struct@480",
-            "src/reflect.ts#Type@4369",
+            "src/reflect.ts#Type@4414",
             "src/reflect.ts#value@153"
           ],
           "implementationSites": [
-            "src/reflect.ts#Fields@3139"
+            "src/reflect.ts#Fields@3184"
           ]
         },
         {
@@ -9161,7 +9161,7 @@
             "src/reflect.ts#source@631"
           ],
           "implementationSites": [
-            "src/reflect.ts#Float@2073"
+            "src/reflect.ts#Float@2076"
           ]
         },
         {
@@ -9181,11 +9181,11 @@
             "src/internal/runtime/error.ts#fromText@126",
             "src/reflect.ts#operationPanic@971",
             "src/reflect.ts#operations@905",
-            "src/reflect.ts#settableLocation@3397",
+            "src/reflect.ts#settableLocation@3442",
             "src/reflect.ts#source@631"
           ],
           "implementationSites": [
-            "src/reflect.ts#Grow@2122"
+            "src/reflect.ts#Grow@2125"
           ]
         },
         {
@@ -9201,16 +9201,20 @@
           "targetFingerprint": "d66ec89c48c3515c65651d25f2bf191132dedcd69ef3932486ebc1d54ae62b52",
           "disposition": "implemented",
           "dependencies": [
+            "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1697",
             "src/internal/runtime/error.ts#ProviderError@30",
             "src/internal/runtime/error.ts#fromText@126",
-            "src/reflect.ts#Len@2832",
-            "src/reflect.ts#LocatedValue@4556",
+            "src/reflect.ts#Array@384",
+            "src/reflect.ts#Len@2877",
+            "src/reflect.ts#LocatedValue@4601",
+            "src/reflect.ts#addressable@520",
             "src/reflect.ts#operationPanic@971",
-            "src/reflect.ts#operations@905",
-            "src/reflect.ts#source@631"
+            "src/reflect.ts#resolvedType@846",
+            "src/reflect.ts#source@631",
+            "src/reflect.ts#value@153"
           ],
           "implementationSites": [
-            "src/reflect.ts#Index@2214"
+            "src/reflect.ts#Index@2217"
           ]
         },
         {
@@ -9231,7 +9235,7 @@
             "src/reflect.ts#source@631"
           ],
           "implementationSites": [
-            "src/reflect.ts#Int@2312"
+            "src/reflect.ts#Int@2357"
           ]
         },
         {
@@ -9249,7 +9253,7 @@
           "dependencies": [
             "src/internal/runtime/error.ts#ProviderError@30",
             "src/internal/runtime/error.ts#fromText@126",
-            "src/reflect.ts#IsValid@2584",
+            "src/reflect.ts#IsValid@2629",
             "src/reflect.ts#Struct@480",
             "src/reflect.ts#location@513",
             "src/reflect.ts#operations@905",
@@ -9258,7 +9262,7 @@
             "src/reflect.ts#value@153"
           ],
           "implementationSites": [
-            "src/reflect.ts#Interface@2361"
+            "src/reflect.ts#Interface@2406"
           ]
         },
         {
@@ -9282,7 +9286,7 @@
             "src/reflect.ts#value@153"
           ],
           "implementationSites": [
-            "src/reflect.ts#IsNil@2497"
+            "src/reflect.ts#IsNil@2542"
           ]
         },
         {
@@ -9303,7 +9307,7 @@
             "src/reflect.ts#staticType@527"
           ],
           "implementationSites": [
-            "src/reflect.ts#IsValid@2584"
+            "src/reflect.ts#IsValid@2629"
           ]
         },
         {
@@ -9319,7 +9323,7 @@
           "targetFingerprint": "825adc1498a1d9c243ed91e83de3005b6eaa61f9d2bbf838d76da142e5e424c0",
           "disposition": "implemented",
           "dependencies": [
-            "src/reflect.ts#Field@1956",
+            "src/reflect.ts#Field@1959",
             "src/reflect.ts#Interface@417",
             "src/reflect.ts#operationPanic@971",
             "src/reflect.ts#operations@905",
@@ -9328,7 +9332,7 @@
             "src/reflect.ts#value@153"
           ],
           "implementationSites": [
-            "src/reflect.ts#IsZero@2614"
+            "src/reflect.ts#IsZero@2659"
           ]
         },
         {
@@ -9349,7 +9353,7 @@
             "src/reflect.ts#source@631"
           ],
           "implementationSites": [
-            "src/reflect.ts#Kind@2784"
+            "src/reflect.ts#Kind@2829"
           ]
         },
         {
@@ -9370,7 +9374,7 @@
             "src/reflect.ts#source@631"
           ],
           "implementationSites": [
-            "src/reflect.ts#Len@2832"
+            "src/reflect.ts#Len@2877"
           ]
         },
         {
@@ -9386,15 +9390,15 @@
           "targetFingerprint": "389e797734bf2977b9dabe6d2198ca96ac5577b32d22f694a4b8a568c459167a",
           "disposition": "implemented",
           "dependencies": [
-            "src/reflect.ts#InterfaceValue@4524",
-            "src/reflect.ts#IsValid@2584",
+            "src/reflect.ts#InterfaceValue@4569",
+            "src/reflect.ts#IsValid@2629",
             "src/reflect.ts#operationPanic@971",
             "src/reflect.ts#operations@905",
             "src/reflect.ts#resolvedType@846",
             "src/reflect.ts#source@631"
           ],
           "implementationSites": [
-            "src/reflect.ts#MapIndex@2881"
+            "src/reflect.ts#MapIndex@2926"
           ]
         },
         {
@@ -9410,14 +9414,14 @@
           "targetFingerprint": "fe4a05dcf7913140c246d2d1dd001f6e9384f6428e43f075d847a12657bab641",
           "disposition": "implemented",
           "dependencies": [
-            "src/reflect.ts#MapIterator@4613",
+            "src/reflect.ts#MapIterator@4658",
             "src/reflect.ts#operationPanic@971",
             "src/reflect.ts#operations@905",
             "src/reflect.ts#resolvedType@846",
             "src/reflect.ts#source@631"
           ],
           "implementationSites": [
-            "src/reflect.ts#MapRange@3003"
+            "src/reflect.ts#MapRange@3048"
           ]
         },
         {
@@ -9438,7 +9442,7 @@
             "src/reflect.ts#source@631"
           ],
           "implementationSites": [
-            "src/reflect.ts#NumField@3272"
+            "src/reflect.ts#NumField@3317"
           ]
         },
         {
@@ -9456,15 +9460,15 @@
           "dependencies": [
             "src/internal/runtime/error.ts#ProviderError@30",
             "src/internal/runtime/error.ts#fromText@126",
-            "src/reflect.ts#Interface@2361",
+            "src/reflect.ts#Interface@2406",
             "src/reflect.ts#Interface@417",
-            "src/reflect.ts#IsValid@2584",
-            "src/reflect.ts#settableLocation@3397",
+            "src/reflect.ts#IsValid@2629",
+            "src/reflect.ts#settableLocation@3442",
             "src/reflect.ts#source@631",
             "src/reflect.ts#value@153"
           ],
           "implementationSites": [
-            "src/reflect.ts#Set@3316"
+            "src/reflect.ts#Set@3361"
           ]
         },
         {
@@ -9482,10 +9486,10 @@
           "dependencies": [
             "src/reflect.ts#operationPanic@971",
             "src/reflect.ts#operations@905",
-            "src/reflect.ts#settableLocation@3397"
+            "src/reflect.ts#settableLocation@3442"
           ],
           "implementationSites": [
-            "src/reflect.ts#SetBool@3469"
+            "src/reflect.ts#SetBool@3514"
           ]
         },
         {
@@ -9507,12 +9511,12 @@
             "src/reflect.ts#operationPanic@971",
             "src/reflect.ts#operations@905",
             "src/reflect.ts#resolvedType@846",
-            "src/reflect.ts#settableLocation@3397",
+            "src/reflect.ts#settableLocation@3442",
             "src/reflect.ts#source@631",
             "src/reflect.ts#value@153"
           ],
           "implementationSites": [
-            "src/reflect.ts#SetBytes@3527"
+            "src/reflect.ts#SetBytes@3572"
           ]
         },
         {
@@ -9530,10 +9534,10 @@
           "dependencies": [
             "src/reflect.ts#operationPanic@971",
             "src/reflect.ts#operations@905",
-            "src/reflect.ts#settableLocation@3397"
+            "src/reflect.ts#settableLocation@3442"
           ],
           "implementationSites": [
-            "src/reflect.ts#SetFloat@3664"
+            "src/reflect.ts#SetFloat@3709"
           ]
         },
         {
@@ -9551,10 +9555,10 @@
           "dependencies": [
             "src/reflect.ts#operationPanic@971",
             "src/reflect.ts#operations@905",
-            "src/reflect.ts#settableLocation@3397"
+            "src/reflect.ts#settableLocation@3442"
           ],
           "implementationSites": [
-            "src/reflect.ts#SetInt@3722"
+            "src/reflect.ts#SetInt@3767"
           ]
         },
         {
@@ -9570,12 +9574,12 @@
           "targetFingerprint": "2d790737547d49ebada1b0c7b91cf2f5b3e313562e96e14a51e55e863f73ce6e",
           "disposition": "implemented",
           "dependencies": [
-            "src/reflect.ts#currentKey@4709",
-            "src/reflect.ts#mapIteratorState@4753",
-            "src/reflect.ts#settableLocation@3397"
+            "src/reflect.ts#currentKey@4754",
+            "src/reflect.ts#mapIteratorState@4798",
+            "src/reflect.ts#settableLocation@3442"
           ],
           "implementationSites": [
-            "src/reflect.ts#SetIterKey@3780"
+            "src/reflect.ts#SetIterKey@3825"
           ]
         },
         {
@@ -9593,12 +9597,12 @@
           "dependencies": [
             "src/internal/runtime/error.ts#ProviderError@30",
             "src/internal/runtime/error.ts#fromText@126",
-            "src/reflect.ts#currentValue@4727",
-            "src/reflect.ts#mapIteratorState@4753",
-            "src/reflect.ts#settableLocation@3397"
+            "src/reflect.ts#currentValue@4772",
+            "src/reflect.ts#mapIteratorState@4798",
+            "src/reflect.ts#settableLocation@3442"
           ],
           "implementationSites": [
-            "src/reflect.ts#SetIterValue@3825"
+            "src/reflect.ts#SetIterValue@3870"
           ]
         },
         {
@@ -9618,11 +9622,11 @@
             "src/internal/runtime/error.ts#fromText@126",
             "src/reflect.ts#operationPanic@971",
             "src/reflect.ts#operations@905",
-            "src/reflect.ts#settableLocation@3397",
+            "src/reflect.ts#settableLocation@3442",
             "src/reflect.ts#source@631"
           ],
           "implementationSites": [
-            "src/reflect.ts#SetLen@3898"
+            "src/reflect.ts#SetLen@3943"
           ]
         },
         {
@@ -9638,13 +9642,13 @@
           "targetFingerprint": "195ac90e79a317676c816f09aea0b23abf610657179e51346187d53d1482a2ad",
           "disposition": "implemented",
           "dependencies": [
-            "src/reflect.ts#IsValid@2584",
+            "src/reflect.ts#IsValid@2629",
             "src/reflect.ts#operationPanic@971",
             "src/reflect.ts#operations@905",
             "src/reflect.ts#source@631"
           ],
           "implementationSites": [
-            "src/reflect.ts#SetMapIndex@4020"
+            "src/reflect.ts#SetMapIndex@4065"
           ]
         },
         {
@@ -9662,10 +9666,10 @@
           "dependencies": [
             "src/reflect.ts#operationPanic@971",
             "src/reflect.ts#operations@905",
-            "src/reflect.ts#settableLocation@3397"
+            "src/reflect.ts#settableLocation@3442"
           ],
           "implementationSites": [
-            "src/reflect.ts#SetString@4100"
+            "src/reflect.ts#SetString@4145"
           ]
         },
         {
@@ -9683,10 +9687,10 @@
           "dependencies": [
             "src/reflect.ts#operationPanic@971",
             "src/reflect.ts#operations@905",
-            "src/reflect.ts#settableLocation@3397"
+            "src/reflect.ts#settableLocation@3442"
           ],
           "implementationSites": [
-            "src/reflect.ts#SetUint@4158"
+            "src/reflect.ts#SetUint@4203"
           ]
         },
         {
@@ -9704,10 +9708,10 @@
           "dependencies": [
             "src/reflect.ts#operationPanic@971",
             "src/reflect.ts#operations@905",
-            "src/reflect.ts#settableLocation@3397"
+            "src/reflect.ts#settableLocation@3442"
           ],
           "implementationSites": [
-            "src/reflect.ts#SetZero@4216"
+            "src/reflect.ts#SetZero@4261"
           ]
         },
         {
@@ -9723,13 +9727,13 @@
           "targetFingerprint": "9ba2040ec7a873f27b1c1f0ed6918edfff036e4999c9c030e61d062a16a12309",
           "disposition": "implemented",
           "dependencies": [
-            "src/reflect.ts#IsValid@2584",
+            "src/reflect.ts#IsValid@2629",
             "src/reflect.ts#operations@905",
             "src/reflect.ts#resolvedType@846",
             "src/reflect.ts#source@631"
           ],
           "implementationSites": [
-            "src/reflect.ts#String@4269"
+            "src/reflect.ts#String@4314"
           ]
         },
         {
@@ -9747,11 +9751,11 @@
           "dependencies": [
             "src/internal/runtime/error.ts#ProviderError@30",
             "src/internal/runtime/error.ts#fromText@126",
-            "src/reflect.ts#IsValid@2584",
+            "src/reflect.ts#IsValid@2629",
             "src/reflect.ts#resolvedType@846"
           ],
           "implementationSites": [
-            "src/reflect.ts#Type@4369"
+            "src/reflect.ts#Type@4414"
           ]
         },
         {
@@ -9772,7 +9776,7 @@
             "src/reflect.ts#source@631"
           ],
           "implementationSites": [
-            "src/reflect.ts#Uint@4423"
+            "src/reflect.ts#Uint@4468"
           ]
         },
         {
@@ -9793,7 +9797,7 @@
             "src/reflect.ts#source@631"
           ],
           "implementationSites": [
-            "src/reflect.ts#UnsafePointer@4472"
+            "src/reflect.ts#UnsafePointer@4517"
           ]
         },
         {
@@ -9812,7 +9816,7 @@
             "src/reflect.ts#Value@497"
           ],
           "implementationSites": [
-            "src/reflect.ts#Append@5711"
+            "src/reflect.ts#Append@5756"
           ]
         },
         {
@@ -9827,10 +9831,10 @@
           "targetFingerprint": "87915dfe71834f9fd6e7418be30cc4e4d51967a15ba5a98affe548c61104fbf6",
           "disposition": "implemented",
           "dependencies": [
-            "src/reflect.ts#deepValueEqual@5791"
+            "src/reflect.ts#deepValueEqual@5836"
           ],
           "implementationSites": [
-            "src/reflect.ts#DeepEqual@5739"
+            "src/reflect.ts#DeepEqual@5784"
           ]
         },
         {
@@ -9845,13 +9849,13 @@
           "targetFingerprint": "bfda6e7ab64218b12b6046615558b8705d866d87e0dc0caaae5695d58b25e29e",
           "disposition": "implemented",
           "dependencies": [
-            "src/reflect.ts#Elem@1834",
-            "src/reflect.ts#Kind@2784",
+            "src/reflect.ts#Elem@1837",
+            "src/reflect.ts#Kind@2829",
             "src/reflect.ts#Pointer@439",
             "src/reflect.ts#value@153"
           ],
           "implementationSites": [
-            "src/reflect.ts#Indirect@6640"
+            "src/reflect.ts#Indirect@6685"
           ]
         },
         {
@@ -9866,15 +9870,15 @@
           "targetFingerprint": "daf0d75b33b08283a176d1187a7f640fe013e634ccb499f0d344ac0cae5af20a",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1685",
+            "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1697",
             "src/internal/runtime/error.ts#ProviderError@30",
             "src/internal/runtime/error.ts#fromText@126",
-            "src/reflect.ts#InterfaceValue@4524",
+            "src/reflect.ts#InterfaceValue@4569",
             "src/reflect.ts#Map@428",
             "src/reflect.ts#value@153"
           ],
           "implementationSites": [
-            "src/reflect.ts#MakeMap@6676"
+            "src/reflect.ts#MakeMap@6721"
           ]
         },
         {
@@ -9889,15 +9893,15 @@
           "targetFingerprint": "a44d3d97838ff8f31beefc333f2b36ba4a5fd67661d644c9b9473024588d3628",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1685",
+            "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1697",
             "src/internal/runtime/error.ts#ProviderError@30",
             "src/internal/runtime/error.ts#fromText@126",
-            "src/reflect.ts#InterfaceValue@4524",
+            "src/reflect.ts#InterfaceValue@4569",
             "src/reflect.ts#Slice@458",
             "src/reflect.ts#value@153"
           ],
           "implementationSites": [
-            "src/reflect.ts#MakeSlice@6776"
+            "src/reflect.ts#MakeSlice@6821"
           ]
         },
         {
@@ -9916,7 +9920,7 @@
             "src/internal/runtime/error.ts#fromText@126"
           ],
           "implementationSites": [
-            "src/reflect.ts#MapOf@6943"
+            "src/reflect.ts#MapOf@6988"
           ]
         },
         {
@@ -9932,13 +9936,13 @@
           "disposition": "implemented",
           "dependencies": [
             "src/internal/portable/reflect/runtime-value.ts#pointerDescriptorFor@699",
-            "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1685",
+            "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1697",
             "src/internal/runtime/error.ts#ProviderError@30",
             "src/internal/runtime/error.ts#fromText@126",
-            "src/reflect.ts#InterfaceValue@4524"
+            "src/reflect.ts#InterfaceValue@4569"
           ],
           "implementationSites": [
-            "src/reflect.ts#New@7021"
+            "src/reflect.ts#New@7066"
           ]
         },
         {
@@ -9958,7 +9962,7 @@
             "src/internal/runtime/error.ts#fromText@126"
           ],
           "implementationSites": [
-            "src/reflect.ts#PointerTo@7124"
+            "src/reflect.ts#PointerTo@7169"
           ]
         },
         {
@@ -9977,7 +9981,7 @@
             "src/internal/runtime/error.ts#fromText@126"
           ],
           "implementationSites": [
-            "src/reflect.ts#SliceOf@7205"
+            "src/reflect.ts#SliceOf@7250"
           ]
         },
         {
@@ -10001,7 +10005,7 @@
             "src/internal/runtime/placeholder.ts#providerPlaceholder@24"
           ],
           "implementationSites": [
-            "src/reflect.ts#TypeAssert@7257"
+            "src/reflect.ts#TypeAssert@7302"
           ]
         },
         {
@@ -10025,7 +10029,7 @@
             "src/internal/runtime/placeholder.ts#providerPlaceholder@24"
           ],
           "implementationSites": [
-            "src/reflect.ts#TypeFor@7282"
+            "src/reflect.ts#TypeFor@7327"
           ]
         },
         {
@@ -10043,7 +10047,7 @@
             "src/internal/runtime/placeholder.ts#providerPlaceholder@24"
           ],
           "implementationSites": [
-            "src/reflect.ts#TypeOf@7302"
+            "src/reflect.ts#TypeOf@7347"
           ]
         },
         {
@@ -10058,10 +10062,10 @@
           "targetFingerprint": "15fcb1b500d5688c429b289c180ac857f06e4422b434fb9b8e73591b93d50845",
           "disposition": "implemented",
           "dependencies": [
-            "src/reflect.ts#InterfaceValue@4524"
+            "src/reflect.ts#InterfaceValue@4569"
           ],
           "implementationSites": [
-            "src/reflect.ts#ValueOf@4592"
+            "src/reflect.ts#ValueOf@4637"
           ]
         },
         {
@@ -10076,13 +10080,13 @@
           "targetFingerprint": "174b23afd9a5686c94d361308df395d5b06c59004c4cc0cc0aa55083c57f3b44",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1685",
+            "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1697",
             "src/internal/runtime/error.ts#ProviderError@30",
             "src/internal/runtime/error.ts#fromText@126",
-            "src/reflect.ts#InterfaceValue@4524"
+            "src/reflect.ts#InterfaceValue@4569"
           ],
           "implementationSites": [
-            "src/reflect.ts#Zero@7326"
+            "src/reflect.ts#Zero@7371"
           ]
         }
       ]
@@ -28570,8 +28574,8 @@
       "dependencies": [
         "src/encoding/binary.ts#reflect@101",
         "src/reflect.ts#Invalid@197",
-        "src/reflect.ts#Kind@2784",
-        "src/reflect.ts#Type@4369",
+        "src/reflect.ts#Kind@2829",
+        "src/reflect.ts#Type@4414",
         "src/reflect.ts#value@153"
       ]
     },
@@ -28886,32 +28890,32 @@
       "identity": "src/internal/facets/named-reflect.ts#ReflectMapIterOperations@580",
       "disposition": "implemented",
       "dependencies": [
-        "src/reflect.ts#$copy@4671",
-        "src/reflect.ts#keys@4622",
-        "src/reflect.ts#position@4616",
-        "src/reflect.ts#valueAt@4634"
+        "src/reflect.ts#$copy@4716",
+        "src/reflect.ts#keys@4667",
+        "src/reflect.ts#position@4661",
+        "src/reflect.ts#valueAt@4679"
       ]
     },
     {
       "identity": "src/internal/facets/named-reflect.ts#ReflectStructFieldOperations@442",
       "disposition": "implemented",
       "dependencies": [
-        "src/reflect.ts#Anonymous@5198",
-        "src/reflect.ts#Index@5191",
-        "src/reflect.ts#Name@5168",
-        "src/reflect.ts#Offset@5187",
-        "src/reflect.ts#PkgPath@5172",
-        "src/reflect.ts#StructField@5163",
-        "src/reflect.ts#Tag@5183",
-        "src/reflect.ts#Type@5176"
+        "src/reflect.ts#Anonymous@5243",
+        "src/reflect.ts#Index@5236",
+        "src/reflect.ts#Name@5213",
+        "src/reflect.ts#Offset@5232",
+        "src/reflect.ts#PkgPath@5217",
+        "src/reflect.ts#StructField@5208",
+        "src/reflect.ts#Tag@5228",
+        "src/reflect.ts#Type@5221"
       ]
     },
     {
       "identity": "src/internal/facets/named-reflect.ts#ReflectStructTagValueOperations@402",
       "disposition": "implemented",
       "dependencies": [
-        "src/reflect.ts#StructTag@5325",
-        "src/reflect.ts#value@5332"
+        "src/reflect.ts#StructTag@5370",
+        "src/reflect.ts#value@5377"
       ]
     },
     {
@@ -28920,10 +28924,10 @@
       "dependencies": [
         "src/internal/portable/reflect/runtime-type.ts#createRuntimeType@2701",
         "src/internal/portable/reflect/runtime-type.ts#runtimeTypeOf@2809",
-        "src/internal/portable/reflect/runtime-value.ts#registerRuntimeOpaqueStructValueOperations@1203",
-        "src/internal/portable/reflect/runtime-value.ts#registerRuntimePointerValueOperations@1340",
-        "src/internal/portable/reflect/runtime-value.ts#registerRuntimeStructValueOperations@862",
-        "src/internal/portable/reflect/runtime-value.ts#registerRuntimeValueOperations@825"
+        "src/internal/portable/reflect/runtime-value.ts#registerRuntimeOpaqueStructValueOperations@1215",
+        "src/internal/portable/reflect/runtime-value.ts#registerRuntimePointerValueOperations@1352",
+        "src/internal/portable/reflect/runtime-value.ts#registerRuntimeStructValueOperations@874",
+        "src/internal/portable/reflect/runtime-value.ts#registerRuntimeValueOperations@837"
       ]
     },
     {
@@ -32529,7 +32533,7 @@
       "dependencies": [
         "src/internal/runtime/error.ts#ProviderError@30",
         "src/internal/runtime/error.ts#fromText@126",
-        "src/reflect.ts#Kind@2784",
+        "src/reflect.ts#Kind@2829",
         "src/reflect.ts#String@161"
       ]
     },
@@ -32541,11 +32545,11 @@
         "src/internal/portable/encoding/binary/reflection-codec.ts#decodeScalar@859",
         "src/internal/portable/encoding/binary/reflection-codec.ts#reflect@41",
         "src/internal/portable/encoding/binary/reflection-codec.ts#scalarWidth@714",
-        "src/reflect.ts#Field@1956",
-        "src/reflect.ts#Index@2214",
-        "src/reflect.ts#Kind@2784",
-        "src/reflect.ts#Len@2832",
-        "src/reflect.ts#NumField@3272",
+        "src/reflect.ts#Field@1959",
+        "src/reflect.ts#Index@2217",
+        "src/reflect.ts#Kind@2829",
+        "src/reflect.ts#Len@2877",
+        "src/reflect.ts#NumField@3317",
         "src/reflect.ts#Slice@458",
         "src/reflect.ts#Struct@480",
         "src/reflect.ts#value@153"
@@ -32566,10 +32570,10 @@
         "src/reflect.ts#Int32@252",
         "src/reflect.ts#Int64@263",
         "src/reflect.ts#Int8@230",
-        "src/reflect.ts#SetBool@3469",
-        "src/reflect.ts#SetFloat@3664",
-        "src/reflect.ts#SetInt@3722",
-        "src/reflect.ts#SetUint@4158",
+        "src/reflect.ts#SetBool@3514",
+        "src/reflect.ts#SetFloat@3709",
+        "src/reflect.ts#SetInt@3767",
+        "src/reflect.ts#SetUint@4203",
         "src/reflect.ts#value@153"
       ]
     },
@@ -32581,11 +32585,11 @@
         "src/internal/portable/encoding/binary/reflection-codec.ts#encodeScalar@1146",
         "src/internal/portable/encoding/binary/reflection-codec.ts#reflect@41",
         "src/internal/portable/encoding/binary/reflection-codec.ts#scalarWidth@714",
-        "src/reflect.ts#Field@1956",
-        "src/reflect.ts#Index@2214",
-        "src/reflect.ts#Kind@2784",
-        "src/reflect.ts#Len@2832",
-        "src/reflect.ts#NumField@3272",
+        "src/reflect.ts#Field@1959",
+        "src/reflect.ts#Index@2217",
+        "src/reflect.ts#Kind@2829",
+        "src/reflect.ts#Len@2877",
+        "src/reflect.ts#NumField@3317",
         "src/reflect.ts#Slice@458",
         "src/reflect.ts#Struct@480",
         "src/reflect.ts#value@153"
@@ -32599,17 +32603,17 @@
         "src/internal/portable/encoding/binary/reflection-codec.ts#segment@824",
         "src/internal/portable/math/scalars.ts#Float32bits@225",
         "src/internal/portable/math/scalars.ts#Float64bits@195",
-        "src/reflect.ts#Bool@1129",
+        "src/reflect.ts#Bool@1132",
         "src/reflect.ts#Bool@208",
         "src/reflect.ts#Float32@340",
         "src/reflect.ts#Float64@351",
-        "src/reflect.ts#Float@2073",
+        "src/reflect.ts#Float@2076",
         "src/reflect.ts#Int16@241",
         "src/reflect.ts#Int32@252",
         "src/reflect.ts#Int64@263",
         "src/reflect.ts#Int8@230",
-        "src/reflect.ts#Int@2312",
-        "src/reflect.ts#Uint@4423",
+        "src/reflect.ts#Int@2357",
+        "src/reflect.ts#Uint@4468",
         "src/reflect.ts#value@153"
       ]
     },
@@ -32619,11 +32623,11 @@
       "dependencies": [
         "src/internal/portable/encoding/binary/reflection-codec.ts#reflect@41",
         "src/internal/portable/encoding/binary/reflection-codec.ts#scalarWidth@714",
-        "src/reflect.ts#Field@1956",
-        "src/reflect.ts#Index@2214",
-        "src/reflect.ts#Kind@2784",
-        "src/reflect.ts#Len@2832",
-        "src/reflect.ts#NumField@3272",
+        "src/reflect.ts#Field@1959",
+        "src/reflect.ts#Index@2217",
+        "src/reflect.ts#Kind@2829",
+        "src/reflect.ts#Len@2877",
+        "src/reflect.ts#NumField@3317",
         "src/reflect.ts#Slice@458",
         "src/reflect.ts#Struct@480",
         "src/reflect.ts#value@153"
@@ -33539,7 +33543,7 @@
         "src/reflect.ts#ChanDir@131",
         "src/reflect.ts#Invalid@197",
         "src/reflect.ts#Kind@146",
-        "src/reflect.ts#Type@5176"
+        "src/reflect.ts#Type@5221"
       ]
     },
     {
@@ -33571,8 +33575,8 @@
       "disposition": "implemented",
       "dependencies": [
         "src/internal/host-integer.ts#integerFromHost@69",
-        "src/reflect.ts#StructField@5163",
-        "src/reflect.ts#StructTag@5325"
+        "src/reflect.ts#StructField@5208",
+        "src/reflect.ts#StructTag@5370"
       ]
     },
     {
@@ -33580,7 +33584,7 @@
       "disposition": "implemented",
       "dependencies": [
         "src/internal/portable/reflect/runtime-type.ts#invalidRuntimeValue@3150",
-        "src/reflect.ts#Method@5059"
+        "src/reflect.ts#Method@5104"
       ]
     },
     {
@@ -33644,15 +33648,15 @@
       "disposition": "implemented",
       "dependencies": [
         "src/internal/portable/reflect/runtime-type.ts#invalidRuntimeValue@3150",
-        "src/reflect.ts#Method@5059"
+        "src/reflect.ts#Method@5104"
       ]
     },
     {
       "identity": "src/internal/portable/reflect/runtime-type.ts#zeroStructField@3155",
       "disposition": "implemented",
       "dependencies": [
-        "src/reflect.ts#StructField@5163",
-        "src/reflect.ts#StructTag@5325"
+        "src/reflect.ts#StructField@5208",
+        "src/reflect.ts#StructTag@5370"
       ]
     },
     {
@@ -33671,7 +33675,7 @@
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/portable/reflect/runtime-value.ts#operationsByType@815",
+      "identity": "src/internal/portable/reflect/runtime-value.ts#operationsByType@827",
       "disposition": "implemented"
     },
     {
@@ -33698,62 +33702,63 @@
       ]
     },
     {
-      "identity": "src/internal/portable/reflect/runtime-value.ts#recordRuntimeType@1869",
+      "identity": "src/internal/portable/reflect/runtime-value.ts#recordRuntimeAddress@1881",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/reflect/runtime-value.ts#typeRecorder@1771"
+        "src/internal/portable/reflect/runtime-value.ts#operationsByType@827",
+        "src/internal/portable/reflect/runtime-value.ts#typeRecorder@1783"
       ]
     },
     {
-      "identity": "src/internal/portable/reflect/runtime-value.ts#registerRuntimeOpaqueStructValueOperations@1203",
+      "identity": "src/internal/portable/reflect/runtime-value.ts#registerRuntimeOpaqueStructValueOperations@1215",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/reflect/runtime-value.ts#registerRuntimeValueOperations@825"
+        "src/internal/portable/reflect/runtime-value.ts#registerRuntimeValueOperations@837"
       ]
     },
     {
-      "identity": "src/internal/portable/reflect/runtime-value.ts#registerRuntimePointerValueOperations@1340",
+      "identity": "src/internal/portable/reflect/runtime-value.ts#registerRuntimePointerValueOperations@1352",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/portable/reflect/runtime-value-members.ts#createRuntimePointerElementBuilder@1797",
-        "src/internal/portable/reflect/runtime-value.ts#registerRuntimeValueOperations@825"
+        "src/internal/portable/reflect/runtime-value.ts#registerRuntimeValueOperations@837"
       ]
     },
     {
-      "identity": "src/internal/portable/reflect/runtime-value.ts#registerRuntimeStructValueOperations@862",
+      "identity": "src/internal/portable/reflect/runtime-value.ts#registerRuntimeStructValueOperations@874",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/portable/reflect/runtime-value-members.ts#createRuntimeStructFieldBuilder@842",
-        "src/internal/portable/reflect/runtime-value.ts#registerRuntimeValueOperations@825"
+        "src/internal/portable/reflect/runtime-value.ts#registerRuntimeValueOperations@837"
       ]
     },
     {
-      "identity": "src/internal/portable/reflect/runtime-value.ts#registerRuntimeValueOperations@825",
+      "identity": "src/internal/portable/reflect/runtime-value.ts#registerRuntimeValueOperations@837",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/reflect/runtime-value.ts#operationsByType@815"
+        "src/internal/portable/reflect/runtime-value.ts#operationsByType@827"
       ]
     },
     {
-      "identity": "src/internal/portable/reflect/runtime-value.ts#resolveRuntimeType@1840",
+      "identity": "src/internal/portable/reflect/runtime-value.ts#resolveRuntimeType@1852",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/reflect/runtime-value.ts#typeResolver@1751"
+        "src/internal/portable/reflect/runtime-value.ts#typeResolver@1763"
       ]
     },
     {
-      "identity": "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1685",
+      "identity": "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1697",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/reflect/runtime-value.ts#operationsByType@815"
+        "src/internal/portable/reflect/runtime-value.ts#operationsByType@827"
       ]
     },
     {
-      "identity": "src/internal/portable/reflect/runtime-value.ts#typeRecorder@1771",
+      "identity": "src/internal/portable/reflect/runtime-value.ts#typeRecorder@1783",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/portable/reflect/runtime-value.ts#typeResolver@1751",
+      "identity": "src/internal/portable/reflect/runtime-value.ts#typeResolver@1763",
       "disposition": "implemented"
     },
     {
@@ -36630,8 +36635,8 @@
       "dependencies": [
         "src/internal/runtime/error.ts#ProviderError@30",
         "src/internal/runtime/error.ts#fromText@126",
-        "src/reflect.ts#InterfaceValue@4524",
-        "src/reflect.ts#IsValid@2584",
+        "src/reflect.ts#InterfaceValue@4569",
+        "src/reflect.ts#IsValid@2629",
         "src/reflect.ts#kindText@926",
         "src/reflect.ts#operations@905",
         "src/reflect.ts#source@631"
@@ -36648,15 +36653,15 @@
       ]
     },
     {
-      "identity": "src/reflect.ts#$copy@4671",
+      "identity": "src/reflect.ts#$copy@4716",
       "disposition": "implemented",
       "dependencies": [
-        "src/reflect.ts#MapIterator@4613",
-        "src/reflect.ts#elementType@4663",
-        "src/reflect.ts#keyType@4657",
-        "src/reflect.ts#keys@4622",
-        "src/reflect.ts#position@4616",
-        "src/reflect.ts#valueAt@4634"
+        "src/reflect.ts#MapIterator@4658",
+        "src/reflect.ts#elementType@4708",
+        "src/reflect.ts#keyType@4702",
+        "src/reflect.ts#keys@4667",
+        "src/reflect.ts#position@4661",
+        "src/reflect.ts#valueAt@4679"
       ]
     },
     {
@@ -36671,8 +36676,15 @@
       ]
     },
     {
-      "identity": "src/reflect.ts#Anonymous@5198",
+      "identity": "src/reflect.ts#Anonymous@5243",
       "disposition": "implemented"
+    },
+    {
+      "identity": "src/reflect.ts#Array@384",
+      "disposition": "implemented",
+      "dependencies": [
+        "src/reflect.ts#Kind@146"
+      ]
     },
     {
       "identity": "src/reflect.ts#Bool@208",
@@ -36696,7 +36708,7 @@
       ]
     },
     {
-      "identity": "src/reflect.ts#Index@5191",
+      "identity": "src/reflect.ts#Index@5236",
       "disposition": "implemented"
     },
     {
@@ -36735,7 +36747,7 @@
       ]
     },
     {
-      "identity": "src/reflect.ts#InterfaceValue@4524",
+      "identity": "src/reflect.ts#InterfaceValue@4569",
       "disposition": "implemented",
       "dependencies": [
         "src/reflect.ts#Value@497"
@@ -36749,7 +36761,7 @@
       ]
     },
     {
-      "identity": "src/reflect.ts#LocatedValue@4556",
+      "identity": "src/reflect.ts#LocatedValue@4601",
       "disposition": "implemented",
       "dependencies": [
         "src/reflect.ts#Value@497"
@@ -36763,19 +36775,19 @@
       ]
     },
     {
-      "identity": "src/reflect.ts#MapIterator@4613",
+      "identity": "src/reflect.ts#MapIterator@4658",
       "disposition": "implemented"
     },
     {
-      "identity": "src/reflect.ts#Name@5168",
+      "identity": "src/reflect.ts#Name@5213",
       "disposition": "implemented"
     },
     {
-      "identity": "src/reflect.ts#Offset@5187",
+      "identity": "src/reflect.ts#Offset@5232",
       "disposition": "implemented"
     },
     {
-      "identity": "src/reflect.ts#PkgPath@5172",
+      "identity": "src/reflect.ts#PkgPath@5217",
       "disposition": "implemented"
     },
     {
@@ -36800,11 +36812,11 @@
       ]
     },
     {
-      "identity": "src/reflect.ts#Tag@5183",
+      "identity": "src/reflect.ts#Tag@5228",
       "disposition": "implemented"
     },
     {
-      "identity": "src/reflect.ts#Type@5176",
+      "identity": "src/reflect.ts#Type@5221",
       "disposition": "implemented"
     },
     {
@@ -36840,74 +36852,74 @@
       "disposition": "implemented"
     },
     {
-      "identity": "src/reflect.ts#convertedBox@1551",
+      "identity": "src/reflect.ts#convertedBox@1554",
       "disposition": "implemented",
       "dependencies": [
         "src/reflect.ts#source@631",
-        "src/reflect.ts#stringFromRune@7413"
+        "src/reflect.ts#stringFromRune@7458"
       ]
     },
     {
-      "identity": "src/reflect.ts#currentKey@4709",
+      "identity": "src/reflect.ts#currentKey@4754",
       "disposition": "implemented",
       "dependencies": [
-        "src/reflect.ts#keys@4622",
-        "src/reflect.ts#position@4616"
+        "src/reflect.ts#keys@4667",
+        "src/reflect.ts#position@4661"
       ]
     },
     {
-      "identity": "src/reflect.ts#currentValue@4727",
+      "identity": "src/reflect.ts#currentValue@4772",
       "disposition": "implemented",
       "dependencies": [
-        "src/reflect.ts#currentKey@4709",
-        "src/reflect.ts#valueAt@4634"
+        "src/reflect.ts#currentKey@4754",
+        "src/reflect.ts#valueAt@4679"
       ]
     },
     {
-      "identity": "src/reflect.ts#deepValueEqual@5791",
+      "identity": "src/reflect.ts#deepValueEqual@5836",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/reflect/runtime-value.ts#resolveRuntimeType@1840",
-        "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1685",
+        "src/internal/portable/reflect/runtime-value.ts#resolveRuntimeType@1852",
+        "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1697",
         "src/internal/runtime/error.ts#ProviderError@30",
         "src/internal/runtime/error.ts#fromText@126",
-        "src/reflect.ts#Elem@1834",
-        "src/reflect.ts#Field@1956",
-        "src/reflect.ts#Index@2214",
-        "src/reflect.ts#Interface@2361",
-        "src/reflect.ts#InterfaceValue@4524",
-        "src/reflect.ts#IsNil@2497",
-        "src/reflect.ts#IsValid@2584",
-        "src/reflect.ts#Key@4862",
-        "src/reflect.ts#Len@2832",
+        "src/reflect.ts#Elem@1837",
+        "src/reflect.ts#Field@1959",
+        "src/reflect.ts#Index@2217",
+        "src/reflect.ts#Interface@2406",
+        "src/reflect.ts#InterfaceValue@4569",
+        "src/reflect.ts#IsNil@2542",
+        "src/reflect.ts#IsValid@2629",
+        "src/reflect.ts#Key@4907",
+        "src/reflect.ts#Len@2877",
         "src/reflect.ts#Map@428",
-        "src/reflect.ts#MapIndex@2881",
-        "src/reflect.ts#MapIter@4853",
-        "src/reflect.ts#MapRange@3003",
-        "src/reflect.ts#Next@4898",
-        "src/reflect.ts#NumField@3272",
+        "src/reflect.ts#MapIndex@2926",
+        "src/reflect.ts#MapIter@4898",
+        "src/reflect.ts#MapRange@3048",
+        "src/reflect.ts#Next@4943",
+        "src/reflect.ts#NumField@3317",
         "src/reflect.ts#Pointer@439",
         "src/reflect.ts#Slice@458",
         "src/reflect.ts#String@161",
         "src/reflect.ts#Struct@480",
-        "src/reflect.ts#Value@4995",
+        "src/reflect.ts#Value@5040",
         "src/reflect.ts#value@153"
       ]
     },
     {
-      "identity": "src/reflect.ts#elementType@4663",
+      "identity": "src/reflect.ts#elementType@4708",
       "disposition": "implemented"
     },
     {
-      "identity": "src/reflect.ts#keyType@4657",
+      "identity": "src/reflect.ts#keyType@4702",
       "disposition": "implemented"
     },
     {
-      "identity": "src/reflect.ts#keys@4622",
+      "identity": "src/reflect.ts#keys@4667",
       "disposition": "implemented"
     },
     {
-      "identity": "src/reflect.ts#kindNames@7496",
+      "identity": "src/reflect.ts#kindNames@7541",
       "disposition": "implemented"
     },
     {
@@ -36922,7 +36934,7 @@
       "identity": "src/reflect.ts#located@663",
       "disposition": "implemented",
       "dependencies": [
-        "src/reflect.ts#LocatedValue@4556"
+        "src/reflect.ts#LocatedValue@4601"
       ]
     },
     {
@@ -36930,13 +36942,13 @@
       "disposition": "implemented"
     },
     {
-      "identity": "src/reflect.ts#mapIteratorState@4753",
+      "identity": "src/reflect.ts#mapIteratorState@4798",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/runtime/error.ts#ProviderError@30",
         "src/internal/runtime/error.ts#fromText@126",
-        "src/reflect.ts#keys@4622",
-        "src/reflect.ts#position@4616"
+        "src/reflect.ts#keys@4667",
+        "src/reflect.ts#position@4661"
       ]
     },
     {
@@ -36952,31 +36964,31 @@
       "identity": "src/reflect.ts#operations@905",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1685",
+        "src/internal/portable/reflect/runtime-value.ts#runtimeValueOperations@1697",
         "src/reflect.ts#resolvedType@846"
       ]
     },
     {
-      "identity": "src/reflect.ts#position@4616",
+      "identity": "src/reflect.ts#position@4661",
       "disposition": "implemented"
     },
     {
       "identity": "src/reflect.ts#resolvedType@846",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/reflect/runtime-value.ts#resolveRuntimeType@1840",
+        "src/internal/portable/reflect/runtime-value.ts#resolveRuntimeType@1852",
         "src/reflect.ts#location@513",
         "src/reflect.ts#source@631",
         "src/reflect.ts#staticType@527"
       ]
     },
     {
-      "identity": "src/reflect.ts#settableLocation@3397",
+      "identity": "src/reflect.ts#settableLocation@3442",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/runtime/error.ts#ProviderError@30",
         "src/internal/runtime/error.ts#fromText@126",
-        "src/reflect.ts#IsValid@2584",
+        "src/reflect.ts#IsValid@2629",
         "src/reflect.ts#addressable@520",
         "src/reflect.ts#location@513",
         "src/reflect.ts#operationPanic@971"
@@ -36999,7 +37011,7 @@
       "disposition": "implemented"
     },
     {
-      "identity": "src/reflect.ts#stringFromRune@7413",
+      "identity": "src/reflect.ts#stringFromRune@7458",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/portable/utf8/codec.ts#fromHostString@981"
@@ -37014,11 +37026,11 @@
       "disposition": "implemented"
     },
     {
-      "identity": "src/reflect.ts#value@5332",
+      "identity": "src/reflect.ts#value@5377",
       "disposition": "implemented"
     },
     {
-      "identity": "src/reflect.ts#valueAt@4634",
+      "identity": "src/reflect.ts#valueAt@4679",
       "disposition": "implemented"
     },
     {
@@ -37338,5 +37350,5 @@
       "disposition": "implemented"
     }
   ],
-  "manifestDigest": "5cd071af8aa495b88959441f1f799e8cd16b2ba7e1ac5196993d6b45920f3897"
+  "manifestDigest": "5f07f74537c6df65e47d42ce5515165d57c37ee493157e2e4e4794c6187bb26c"
 }
