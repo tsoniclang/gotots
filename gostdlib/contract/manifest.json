@@ -13,7 +13,7 @@
     "noasm"
   ],
   "runtimeDigest": "49901b19ebbd819543a90eabb0cf115c03688cf14527f5b250765b243bc77545",
-  "providerDigest": "75fff40de2b255e1d8e75b1fd1f445a3934c7b4d6cca3e52854341e03ca0ec89",
+  "providerDigest": "4d028c4d82681314a81372617ce04fe613c4265c2b4552747fa5444037384538",
   "modules": [
     {
       "goImportPath": "bufio",
@@ -2810,10 +2810,11 @@
           "targetFingerprint": "080ede1cb1b8cf3beada732ffc9ab4f089deeb4361fee6bfc1c371b5ad50a1b9",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/host-integer.ts#integerFromHost@69"
+            "src/internal/host-integer.ts#integerFromHost@69",
+            "src/internal/portable/strings/byte-search.ts#findByte@98"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#IndexByteString@1106"
+            "src/internal/portable/strings/search.ts#IndexByteString@1076"
           ]
         }
       ]
@@ -14799,7 +14800,7 @@
           "targetFingerprint": "cce27450b7dfb7a65dfc0f58c6e3379db378b4d6ba10ef9c2b7d191089316ae4",
           "disposition": "implemented",
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#Clone@230"
+            "src/internal/portable/strings/search.ts#Clone@235"
           ]
         },
         {
@@ -14814,7 +14815,7 @@
           "targetFingerprint": "bb25f2b6be810d7d37c018dec78c96521934153ebfe187500f4a83205b195dd5",
           "disposition": "implemented",
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#Compare@254"
+            "src/internal/portable/strings/search.ts#Compare@259"
           ]
         },
         {
@@ -14828,8 +14829,11 @@
           "implementationOwner": "src/internal/portable/strings/search.ts",
           "targetFingerprint": "98ab52344cb3e27f9c9a700191087effd0e5ff6cefeb628f0a0e74bff449fe18",
           "disposition": "implemented",
+          "dependencies": [
+            "src/internal/portable/strings/byte-search.ts#findPattern@181"
+          ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#Contains@63"
+            "src/internal/portable/strings/search.ts#Contains@74"
           ]
         },
         {
@@ -14844,10 +14848,10 @@
           "targetFingerprint": "067ac2c1a20f965d050ba58115ae66d0067009ae518ccd16d883779a1aecb123",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/strings/search.ts#IndexAny@1015"
+            "src/internal/portable/strings/search.ts#IndexAny@985"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#ContainsAny@310"
+            "src/internal/portable/strings/search.ts#ContainsAny@315"
           ]
         },
         {
@@ -14868,10 +14872,10 @@
           "targetFingerprint": "12f500a230abd1751c037be702237d81438c67bcdaea08591226a6cb77563591",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/strings/search.ts#IndexFunc@1142"
+            "src/internal/portable/strings/search.ts#IndexFunc@1103"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#ContainsFunc@95"
+            "src/internal/portable/strings/search.ts#ContainsFunc@104"
           ]
         },
         {
@@ -14886,10 +14890,10 @@
           "targetFingerprint": "736d33732881380a82fc4398a222f2a87b107eb551deb96c9c0c1a26008e60b5",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/strings/search.ts#IndexRune@362"
+            "src/internal/portable/strings/search.ts#IndexRune@367"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#ContainsRune@336"
+            "src/internal/portable/strings/search.ts#ContainsRune@341"
           ]
         },
         {
@@ -14905,6 +14909,7 @@
           "disposition": "implemented",
           "dependencies": [
             "src/internal/host-integer.ts#integerFromHost@69",
+            "src/internal/portable/strings/byte-search.ts#findPattern@181",
             "src/internal/portable/utf8/codec.ts#runeCount@755"
           ],
           "implementationSites": [
@@ -14923,10 +14928,11 @@
           "targetFingerprint": "08d4e7d1b47efa71579f0f1b64975a72b66f3ba67a73258e8536a6a1975ec772",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/strings/search.ts#cutAt@671"
+            "src/internal/portable/strings/byte-search.ts#findPattern@181",
+            "src/internal/portable/strings/search.ts#cutAt@659"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#Cut@585"
+            "src/internal/portable/strings/search.ts#Cut@581"
           ]
         },
         {
@@ -14941,10 +14947,11 @@
           "targetFingerprint": "640f37bd7a2dc9a17d72dc8af62455687a72395fd0578fab76985fa95490ec6a",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/strings/search.ts#cutAt@671"
+            "src/internal/portable/strings/byte-search.ts#findPattern@181",
+            "src/internal/portable/strings/search.ts#cutAt@659"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#CutLast@628"
+            "src/internal/portable/strings/search.ts#CutLast@619"
           ]
         },
         {
@@ -14958,8 +14965,11 @@
           "implementationOwner": "src/internal/portable/strings/search.ts",
           "targetFingerprint": "89c5013f424177585959989d32f82e16dfa7f4357af6f2f60179bf6d3e697ac2",
           "disposition": "implemented",
+          "dependencies": [
+            "src/internal/portable/strings/search.ts#HasPrefix@140"
+          ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#CutPrefix@736"
+            "src/internal/portable/strings/search.ts#CutPrefix@724"
           ]
         },
         {
@@ -14973,8 +14983,11 @@
           "implementationOwner": "src/internal/portable/strings/search.ts",
           "targetFingerprint": "67fd7a4e3fcabb3241e0c887977f0d612b0c5590222af99dfa45c90d38242895",
           "disposition": "implemented",
+          "dependencies": [
+            "src/internal/portable/strings/search.ts#HasSuffix@164"
+          ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#CutSuffix@795"
+            "src/internal/portable/strings/search.ts#CutSuffix@774"
           ]
         },
         {
@@ -14990,11 +15003,11 @@
           "disposition": "implemented",
           "dependencies": [
             "src/internal/host-integer.ts#hostInteger@27",
-            "src/internal/portable/strings/search.ts#runesEqualFold@1617",
+            "src/internal/portable/strings/search.ts#runesEqualFold@1577",
             "src/internal/portable/utf8/codec.ts#decodeRuneAt@77"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#EqualFold@865"
+            "src/internal/portable/strings/search.ts#EqualFold@835"
           ]
         },
         {
@@ -15008,8 +15021,11 @@
           "implementationOwner": "src/internal/portable/strings/search.ts",
           "targetFingerprint": "1bab4a61da423a96949ce232b46211317f737a68d2acd559432987876de50aac",
           "disposition": "implemented",
+          "dependencies": [
+            "src/internal/portable/strings/byte-search.ts#matchAt@10"
+          ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#HasPrefix@131"
+            "src/internal/portable/strings/search.ts#HasPrefix@140"
           ]
         },
         {
@@ -15023,8 +15039,11 @@
           "implementationOwner": "src/internal/portable/strings/search.ts",
           "targetFingerprint": "9e4290e818308833702519acf4398906a1aaef9d3a1260e3983613dec2b0288f",
           "disposition": "implemented",
+          "dependencies": [
+            "src/internal/portable/strings/byte-search.ts#matchAt@10"
+          ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#HasSuffix@163"
+            "src/internal/portable/strings/search.ts#HasSuffix@164"
           ]
         },
         {
@@ -15039,10 +15058,11 @@
           "targetFingerprint": "46829723da4007d5567c76a771e35dc8ebc18ae12a983968aa99066f54d4ccbe",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/host-integer.ts#integerFromHost@69"
+            "src/internal/host-integer.ts#integerFromHost@69",
+            "src/internal/portable/strings/byte-search.ts#findPattern@181"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#Index@195"
+            "src/internal/portable/strings/search.ts#Index@205"
           ]
         },
         {
@@ -15059,11 +15079,11 @@
           "dependencies": [
             "src/internal/host-integer.ts#hostInteger@27",
             "src/internal/host-integer.ts#integerFromHost@69",
-            "src/internal/portable/strings/search.ts#runeSet@1535",
+            "src/internal/portable/strings/search.ts#runeSet@1495",
             "src/internal/portable/utf8/codec.ts#decodeRuneAt@77"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#IndexAny@1015"
+            "src/internal/portable/strings/search.ts#IndexAny@985"
           ]
         },
         {
@@ -15078,10 +15098,11 @@
           "targetFingerprint": "74ae7d025f610629a3f80c6c461369917d92de9ff2439ef4e4fccf8ac3e50ce4",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/host-integer.ts#integerFromHost@69"
+            "src/internal/host-integer.ts#integerFromHost@69",
+            "src/internal/portable/strings/byte-search.ts#findByte@98"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#IndexByte@1106"
+            "src/internal/portable/strings/search.ts#IndexByte@1076"
           ]
         },
         {
@@ -15102,10 +15123,10 @@
           "targetFingerprint": "e87fa43478ddae42702578b1f9a2933c00bbcc85b55057390729bd143cd429f6",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/strings/search.ts#findByPredicate@1389"
+            "src/internal/portable/strings/search.ts#findByPredicate@1349"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#IndexFunc@1142"
+            "src/internal/portable/strings/search.ts#IndexFunc@1103"
           ]
         },
         {
@@ -15122,12 +15143,13 @@
           "dependencies": [
             "src/internal/host-integer.ts#hostInteger@27",
             "src/internal/host-integer.ts#integerFromHost@69",
+            "src/internal/portable/strings/byte-search.ts#findPattern@181",
             "src/internal/portable/utf8/codec.ts#decodeRuneAt@77",
             "src/internal/portable/utf8/codec.ts#encodeRune@599",
             "src/internal/portable/utf8/codec.ts#validRune@1158"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#IndexRune@362"
+            "src/internal/portable/strings/search.ts#IndexRune@367"
           ]
         },
         {
@@ -15145,7 +15167,7 @@
             "src/internal/runtime/slice.ts#sliceValues@17"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/split.ts#Join@63"
+            "src/internal/portable/strings/split.ts#Join@70"
           ]
         },
         {
@@ -15160,10 +15182,11 @@
           "targetFingerprint": "af12ded8c5b0d35024ddf269888caf07b944549d5c6c4428e9498fcabbeee3b2",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/host-integer.ts#integerFromHost@69"
+            "src/internal/host-integer.ts#integerFromHost@69",
+            "src/internal/portable/strings/byte-search.ts#findPattern@181"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#LastIndex@1177"
+            "src/internal/portable/strings/search.ts#LastIndex@1138"
           ]
         },
         {
@@ -15180,11 +15203,11 @@
           "dependencies": [
             "src/internal/host-integer.ts#hostInteger@27",
             "src/internal/host-integer.ts#integerFromHost@69",
-            "src/internal/portable/strings/search.ts#runeSet@1535",
+            "src/internal/portable/strings/search.ts#runeSet@1495",
             "src/internal/portable/utf8/codec.ts#decodeLastRune@448"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#LastIndexAny@1212"
+            "src/internal/portable/strings/search.ts#LastIndexAny@1170"
           ]
         },
         {
@@ -15199,10 +15222,11 @@
           "targetFingerprint": "d2cf84cf79c8ec1e2c1e1deb8484cdf123054504a2a310e6c8a12df67042ac97",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/host-integer.ts#integerFromHost@69"
+            "src/internal/host-integer.ts#integerFromHost@69",
+            "src/internal/portable/strings/byte-search.ts#findByte@98"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#LastIndexByte@1318"
+            "src/internal/portable/strings/search.ts#LastIndexByte@1276"
           ]
         },
         {
@@ -15223,10 +15247,10 @@
           "targetFingerprint": "b95fd106c13f9d477992a45e520607da6c4ce52fcc1ede57f8d39e12e5eba1bb",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/strings/search.ts#findByPredicate@1389"
+            "src/internal/portable/strings/search.ts#findByPredicate@1349"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#LastIndexFunc@1354"
+            "src/internal/portable/strings/search.ts#LastIndexFunc@1314"
           ]
         },
         {
@@ -15241,10 +15265,11 @@
           "targetFingerprint": "e35b4515b6176122873ff6a82c729a1f1cfc09b894fd195635808d1a27c85b27",
           "disposition": "implemented",
           "dependencies": [
+            "src/internal/portable/strings/byte-search.ts#findByte@98",
             "src/iter.ts#Seq@6"
           ],
           "implementationSites": [
-            "src/strings.ts#Lines@151"
+            "src/strings.ts#Lines@158"
           ]
         },
         {
@@ -15270,7 +15295,7 @@
             "src/internal/portable/utf8/codec.ts#encodeRune@599"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#Map@73"
+            "src/internal/portable/strings/transform.ts#Map@77"
           ]
         },
         {
@@ -15324,7 +15349,7 @@
             "src/internal/host-integer.ts#hostInteger@27"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#Repeat@216"
+            "src/internal/portable/strings/transform.ts#Repeat@220"
           ]
         },
         {
@@ -15343,7 +15368,7 @@
             "src/internal/portable/utf8/codec.ts#runeBoundaries@826"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#Replace@321"
+            "src/internal/portable/strings/transform.ts#Replace@325"
           ]
         },
         {
@@ -15358,10 +15383,10 @@
           "targetFingerprint": "129cd321380abaf563964ebc61bcc279246a19b2c329a0f3bece139db386f78e",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/strings/transform.ts#Replace@321"
+            "src/internal/portable/strings/transform.ts#Replace@325"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#ReplaceAll@628"
+            "src/internal/portable/strings/transform.ts#ReplaceAll@642"
           ]
         },
         {
@@ -15376,10 +15401,10 @@
           "targetFingerprint": "33846ff4cc84e01ed20d480eeb6bf7bf44bb34e5ad329468f3c1590186dadf83",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/strings/split.ts#SplitN@396"
+            "src/internal/portable/strings/split.ts#SplitN@392"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/split.ts#Split@159"
+            "src/internal/portable/strings/split.ts#Split@166"
           ]
         },
         {
@@ -15395,10 +15420,11 @@
           "disposition": "implemented",
           "dependencies": [
             "src/internal/host-integer.ts#hostInteger@27",
+            "src/internal/portable/strings/byte-search.ts#findPattern@181",
             "src/internal/portable/utf8/codec.ts#runeBoundaries@826"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/split.ts#SplitN@396"
+            "src/internal/portable/strings/split.ts#SplitN@392"
           ]
         },
         {
@@ -15414,11 +15440,12 @@
           "disposition": "implemented",
           "dependencies": [
             "src/internal/host-integer.ts#hostInteger@27",
+            "src/internal/portable/strings/byte-search.ts#findPattern@181",
             "src/internal/portable/utf8/codec.ts#decodeRuneAt@77",
             "src/iter.ts#Seq@6"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/split.ts#SplitSeq@187"
+            "src/internal/portable/strings/split.ts#SplitSeq@194"
           ]
         },
         {
@@ -15433,11 +15460,11 @@
           "targetFingerprint": "c8124167ab4044b05b609839d5d58fa65d8f7ad2c246259efd43b885526d8048",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/strings/transform.ts#Map@73",
+            "src/internal/portable/strings/transform.ts#Map@77",
             "src/internal/portable/strings/transform.ts#lowerRune@41"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#ToLower@658"
+            "src/internal/portable/strings/transform.ts#ToLower@672"
           ]
         },
         {
@@ -15452,11 +15479,11 @@
           "targetFingerprint": "3c56d635c6cc3e8db795ae87db6495e65187682db37a9079ee2c8f826467b95a",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/strings/transform.ts#Map@73",
+            "src/internal/portable/strings/transform.ts#Map@77",
             "src/internal/portable/strings/transform.ts#upperRune@44"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#ToUpper@677"
+            "src/internal/portable/strings/transform.ts#ToUpper@691"
           ]
         },
         {
@@ -15475,7 +15502,7 @@
             "src/internal/portable/utf8/codec.ts#decodeRuneAt@77"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#ToValidUTF8@696"
+            "src/internal/portable/strings/transform.ts#ToValidUTF8@710"
           ]
         },
         {
@@ -15490,11 +15517,11 @@
           "targetFingerprint": "edee3469bc43486fc1a274671b80dda5e2701cabd87c6d948ba3fc7e6cfe0a63",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/strings/transform.ts#TrimFunc@945",
-            "src/internal/portable/strings/transform.ts#cutsetPredicate@1262"
+            "src/internal/portable/strings/transform.ts#TrimFunc@979",
+            "src/internal/portable/strings/transform.ts#cutsetPredicate@1278"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#Trim@861"
+            "src/internal/portable/strings/transform.ts#Trim@895"
           ]
         },
         {
@@ -15515,11 +15542,11 @@
           "targetFingerprint": "4ff637b669620514b592738010fb1aad74f598b5334ef8a851d5097646f10820",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/strings/transform.ts#TrimLeftFunc@982",
-            "src/internal/portable/strings/transform.ts#TrimRightFunc@1041"
+            "src/internal/portable/strings/transform.ts#TrimLeftFunc@1016",
+            "src/internal/portable/strings/transform.ts#TrimRightFunc@1075"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#TrimFunc@945"
+            "src/internal/portable/strings/transform.ts#TrimFunc@979"
           ]
         },
         {
@@ -15534,11 +15561,11 @@
           "targetFingerprint": "14eb001198a02c3fa222d785f67e5220e68906da0b5fd6f6b5bb283b97ae9433",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/strings/transform.ts#TrimLeftFunc@982",
-            "src/internal/portable/strings/transform.ts#cutsetPredicate@1262"
+            "src/internal/portable/strings/transform.ts#TrimLeftFunc@1016",
+            "src/internal/portable/strings/transform.ts#cutsetPredicate@1278"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#TrimLeft@893"
+            "src/internal/portable/strings/transform.ts#TrimLeft@927"
           ]
         },
         {
@@ -15560,10 +15587,10 @@
           "disposition": "implemented",
           "dependencies": [
             "src/internal/host-integer.ts#hostInteger@27",
-            "src/internal/portable/strings/search.ts#findByPredicate@1389"
+            "src/internal/portable/strings/search.ts#findByPredicate@1349"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#TrimLeftFunc@982"
+            "src/internal/portable/strings/transform.ts#TrimLeftFunc@1016"
           ]
         },
         {
@@ -15577,8 +15604,11 @@
           "implementationOwner": "src/internal/portable/strings/transform.ts",
           "targetFingerprint": "239381ec6dc99caad05f8f26bc255b5ea7a3a3b4c7513afe9e51aff4eff74b7a",
           "disposition": "implemented",
+          "dependencies": [
+            "src/internal/portable/strings/search.ts#HasPrefix@140"
+          ],
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#TrimPrefix@1153"
+            "src/internal/portable/strings/transform.ts#TrimPrefix@1187"
           ]
         },
         {
@@ -15593,11 +15623,11 @@
           "targetFingerprint": "f37f157c29215ef91cca6bcd08fb387e19589a1954868790b5a91ed6238e05c9",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/strings/transform.ts#TrimRightFunc@1041",
-            "src/internal/portable/strings/transform.ts#cutsetPredicate@1262"
+            "src/internal/portable/strings/transform.ts#TrimRightFunc@1075",
+            "src/internal/portable/strings/transform.ts#cutsetPredicate@1278"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#TrimRight@919"
+            "src/internal/portable/strings/transform.ts#TrimRight@953"
           ]
         },
         {
@@ -15619,11 +15649,11 @@
           "disposition": "implemented",
           "dependencies": [
             "src/internal/host-integer.ts#hostInteger@27",
-            "src/internal/portable/strings/search.ts#findByPredicate@1389",
+            "src/internal/portable/strings/search.ts#findByPredicate@1349",
             "src/internal/portable/utf8/codec.ts#decodeRuneAt@77"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#TrimRightFunc@1041"
+            "src/internal/portable/strings/transform.ts#TrimRightFunc@1075"
           ]
         },
         {
@@ -15638,11 +15668,11 @@
           "targetFingerprint": "c01b2d55e0cc9b8039957b686f24a3fb254f9eb2e263c8dfc468ca6b30cf24e4",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/strings/transform.ts#TrimFunc@945",
+            "src/internal/portable/strings/transform.ts#TrimFunc@979",
             "src/internal/portable/unicode/properties.ts#IsSpace@325"
           ],
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#TrimSpace@1134"
+            "src/internal/portable/strings/transform.ts#TrimSpace@1168"
           ]
         },
         {
@@ -15656,8 +15686,11 @@
           "implementationOwner": "src/internal/portable/strings/transform.ts",
           "targetFingerprint": "3b2edf8629cf7d14b18800931ada0ad9cb2bf146b450c3bc65257190ba2b26d6",
           "disposition": "implemented",
+          "dependencies": [
+            "src/internal/portable/strings/search.ts#HasSuffix@164"
+          ],
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#TrimSuffix@1202"
+            "src/internal/portable/strings/transform.ts#TrimSuffix@1227"
           ]
         }
       ]
@@ -27185,7 +27218,7 @@
           ],
           "canonicalResults": null,
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#StringsContainsFuncCanonical@95"
+            "src/internal/portable/strings/search.ts#StringsContainsFuncCanonical@104"
           ],
           "callableParameters": [
             {
@@ -27206,7 +27239,7 @@
           ],
           "canonicalResults": null,
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#StringsIndexFuncCanonical@1142"
+            "src/internal/portable/strings/search.ts#StringsIndexFuncCanonical@1103"
           ],
           "callableParameters": [
             {
@@ -27227,7 +27260,7 @@
           ],
           "canonicalResults": null,
           "implementationSites": [
-            "src/internal/portable/strings/search.ts#StringsLastIndexFuncCanonical@1354"
+            "src/internal/portable/strings/search.ts#StringsLastIndexFuncCanonical@1314"
           ],
           "callableParameters": [
             {
@@ -27248,7 +27281,7 @@
           ],
           "canonicalResults": null,
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#StringsMapCanonical@73"
+            "src/internal/portable/strings/transform.ts#StringsMapCanonical@77"
           ],
           "callableParameters": [
             {
@@ -27269,7 +27302,7 @@
           ],
           "canonicalResults": null,
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#StringsTrimFuncCanonical@945"
+            "src/internal/portable/strings/transform.ts#StringsTrimFuncCanonical@979"
           ],
           "callableParameters": [
             {
@@ -27290,7 +27323,7 @@
           ],
           "canonicalResults": null,
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#StringsTrimLeftFuncCanonical@982"
+            "src/internal/portable/strings/transform.ts#StringsTrimLeftFuncCanonical@1016"
           ],
           "callableParameters": [
             {
@@ -27311,7 +27344,7 @@
           ],
           "canonicalResults": null,
           "implementationSites": [
-            "src/internal/portable/strings/transform.ts#StringsTrimRightFuncCanonical@1041"
+            "src/internal/portable/strings/transform.ts#StringsTrimRightFuncCanonical@1075"
           ],
           "callableParameters": [
             {
@@ -29032,7 +29065,7 @@
       "dependencies": [
         "src/internal/portable/strings/builder.ts#builderRepresentationAssign@750",
         "src/internal/portable/strings/builder.ts#builderRepresentationCopy@772",
-        "src/strings.ts#Builder@34"
+        "src/strings.ts#Builder@41"
       ]
     },
     {
@@ -30321,7 +30354,7 @@
       "disposition": "implemented",
       "dependencies": [
         "src/internal/facets/recovery-io.ts#StringsBuilder@81",
-        "src/strings.ts#Builder@34"
+        "src/strings.ts#Builder@41"
       ]
     },
     {
@@ -30337,7 +30370,7 @@
       "disposition": "implemented",
       "dependencies": [
         "src/internal/facets/recovery-io.ts#StringsReader@84",
-        "src/strings.ts#Reader@42"
+        "src/strings.ts#Reader@49"
       ]
     },
     {
@@ -34651,6 +34684,26 @@
       "disposition": "implemented"
     },
     {
+      "identity": "src/internal/portable/strings/byte-search.ts#findByte@98",
+      "disposition": "implemented"
+    },
+    {
+      "identity": "src/internal/portable/strings/byte-search.ts#findPattern@181",
+      "disposition": "implemented",
+      "dependencies": [
+        "src/internal/portable/strings/byte-search.ts#findByte@98",
+        "src/internal/portable/strings/byte-search.ts#prefixLengths@462"
+      ]
+    },
+    {
+      "identity": "src/internal/portable/strings/byte-search.ts#matchAt@10",
+      "disposition": "implemented"
+    },
+    {
+      "identity": "src/internal/portable/strings/byte-search.ts#prefixLengths@462",
+      "disposition": "implemented"
+    },
+    {
       "identity": "src/internal/portable/strings/reader.ts#assignReaderRepresentation@73",
       "disposition": "implemented"
     },
@@ -34740,32 +34793,32 @@
       ]
     },
     {
-      "identity": "src/internal/portable/strings/search.ts#StringsContainsFuncCanonical@95",
+      "identity": "src/internal/portable/strings/search.ts#StringsContainsFuncCanonical@104",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/strings/search.ts#IndexFunc@1142"
+        "src/internal/portable/strings/search.ts#IndexFunc@1103"
       ]
     },
     {
-      "identity": "src/internal/portable/strings/search.ts#StringsIndexFuncCanonical@1142",
+      "identity": "src/internal/portable/strings/search.ts#StringsIndexFuncCanonical@1103",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/strings/search.ts#findByPredicate@1389"
+        "src/internal/portable/strings/search.ts#findByPredicate@1349"
       ]
     },
     {
-      "identity": "src/internal/portable/strings/search.ts#StringsLastIndexFuncCanonical@1354",
+      "identity": "src/internal/portable/strings/search.ts#StringsLastIndexFuncCanonical@1314",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/strings/search.ts#findByPredicate@1389"
+        "src/internal/portable/strings/search.ts#findByPredicate@1349"
       ]
     },
     {
-      "identity": "src/internal/portable/strings/search.ts#cutAt@671",
+      "identity": "src/internal/portable/strings/search.ts#cutAt@659",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/portable/strings/search.ts#findByPredicate@1389",
+      "identity": "src/internal/portable/strings/search.ts#findByPredicate@1349",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/host-integer.ts#hostInteger@27",
@@ -34774,7 +34827,7 @@
       ]
     },
     {
-      "identity": "src/internal/portable/strings/search.ts#runeSet@1535",
+      "identity": "src/internal/portable/strings/search.ts#runeSet@1495",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/host-integer.ts#hostInteger@27",
@@ -34782,14 +34835,14 @@
       ]
     },
     {
-      "identity": "src/internal/portable/strings/search.ts#runesEqualFold@1617",
+      "identity": "src/internal/portable/strings/search.ts#runesEqualFold@1577",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/portable/unicode/case.ts#SimpleFold@113"
       ]
     },
     {
-      "identity": "src/internal/portable/strings/transform.ts#StringsMapCanonical@73",
+      "identity": "src/internal/portable/strings/transform.ts#StringsMapCanonical@77",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/host-integer.ts#hostInteger@27",
@@ -34798,32 +34851,32 @@
       ]
     },
     {
-      "identity": "src/internal/portable/strings/transform.ts#StringsTrimFuncCanonical@945",
+      "identity": "src/internal/portable/strings/transform.ts#StringsTrimFuncCanonical@979",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/strings/transform.ts#TrimLeftFunc@982",
-        "src/internal/portable/strings/transform.ts#TrimRightFunc@1041"
+        "src/internal/portable/strings/transform.ts#TrimLeftFunc@1016",
+        "src/internal/portable/strings/transform.ts#TrimRightFunc@1075"
       ]
     },
     {
-      "identity": "src/internal/portable/strings/transform.ts#StringsTrimLeftFuncCanonical@982",
+      "identity": "src/internal/portable/strings/transform.ts#StringsTrimLeftFuncCanonical@1016",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/host-integer.ts#hostInteger@27",
-        "src/internal/portable/strings/search.ts#findByPredicate@1389"
+        "src/internal/portable/strings/search.ts#findByPredicate@1349"
       ]
     },
     {
-      "identity": "src/internal/portable/strings/transform.ts#StringsTrimRightFuncCanonical@1041",
+      "identity": "src/internal/portable/strings/transform.ts#StringsTrimRightFuncCanonical@1075",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/host-integer.ts#hostInteger@27",
-        "src/internal/portable/strings/search.ts#findByPredicate@1389",
+        "src/internal/portable/strings/search.ts#findByPredicate@1349",
         "src/internal/portable/utf8/codec.ts#decodeRuneAt@77"
       ]
     },
     {
-      "identity": "src/internal/portable/strings/transform.ts#cutsetPredicate@1262",
+      "identity": "src/internal/portable/strings/transform.ts#cutsetPredicate@1278",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/host-integer.ts#hostInteger@27",
@@ -37071,11 +37124,11 @@
       "disposition": "implemented"
     },
     {
-      "identity": "src/strings.ts#Builder@34",
+      "identity": "src/strings.ts#Builder@41",
       "disposition": "implemented"
     },
     {
-      "identity": "src/strings.ts#Reader@42",
+      "identity": "src/strings.ts#Reader@49",
       "disposition": "implemented"
     },
     {
@@ -37354,5 +37407,5 @@
       "disposition": "implemented"
     }
   ],
-  "manifestDigest": "01e97e3d49a07d8004acea74feff7c87423399ae36b6cb15439be3a36f078542"
+  "manifestDigest": "38077a647b6a46b3297ab39dfb5403c0b599b857fcd258ac621e3ee11de2416d"
 }

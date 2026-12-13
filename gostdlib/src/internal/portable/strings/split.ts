@@ -8,6 +8,7 @@ import { sliceValues } from "../../runtime/slice.js";
 import { GoPanic } from "@gotots/runtime/panic.js";
 import { Seq } from "../../../iter.js";
 import { decodeRuneAt, runeBoundaries } from "../utf8/codec.js";
+import { findPattern } from "./byte-search.js";
 
 export function Join(values: RuntimeSlice<gostring>, separator: gostring): gostring {
   const count = values.sourceLength();
@@ -35,9 +36,8 @@ export function SplitSeq(text: gostring, separator: gostring): Seq<gostring> {
       return;
     }
     if (yieldValue === undefined) GoPanic.raiseRuntime("call of nil yield function");
-    const source = text.text();
     for (;;) {
-      const end = source.indexOf(delimiter, start);
+      const end = findPattern(text, delimiter, start);
       if (end < 0) {
         yieldValue(text.slice(start));
         return;
@@ -74,16 +74,16 @@ export function SplitN(
     return RuntimeSlice.literal(parts);
   }
   const parts: gostring[] = [];
-  let remainder = text;
+  let start = 0;
   const hostCount = count < 0n ? Number.POSITIVE_INFINITY : hostInteger(count);
   for (let index = 1; index < hostCount; index += 1) {
-    const separatorIndex = remainder.text().indexOf(separatorText);
+    const separatorIndex = findPattern(text, separatorText, start);
     if (separatorIndex < 0) {
       break;
     }
-    parts.push(remainder.slice(0, separatorIndex));
-    remainder = remainder.slice(separatorIndex + separatorText.length);
+    parts.push(text.slice(start, separatorIndex));
+    start = separatorIndex + separatorText.length;
   }
-  parts.push(remainder);
+  parts.push(text.slice(start));
   return RuntimeSlice.literal(parts);
 }

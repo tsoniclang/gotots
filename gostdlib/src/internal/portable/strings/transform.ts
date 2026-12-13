@@ -11,7 +11,7 @@ import {
   encodeRune,
   runeBoundaries,
 } from "../utf8/codec.js";
-import { findByPredicate } from "./search.js";
+import { findByPredicate, HasPrefix, HasSuffix } from "./search.js";
 
 export function Map(
   mapping: ((rune: int32) => int32) | undefined,
@@ -54,19 +54,22 @@ export function Replace(
     return text;
   }
   const limit = count < 0n ? Number.POSITIVE_INFINITY : hostInteger(count);
-  if (Number(oldText.sourceLength()) === 0) {
+  const source = text.text();
+  const pattern = oldText.text();
+  if (pattern.length === 0) {
+    const replacement = newText.text();
     const boundaries = runeBoundaries(text);
     let result = "";
     let replacements = 0;
     for (let index = 0; index < boundaries.length; index += 1) {
       const boundary = boundaries[index] ?? Number(text.sourceLength());
       if (replacements < limit) {
-        result += newText.text();
+        result += replacement;
         replacements += 1;
       }
       const next = boundaries[index + 1];
       if (next !== undefined) {
-        result += text.text().slice(boundary, next);
+        result += source.slice(boundary, next);
       }
     }
     return GoString.fromText(result);
@@ -75,16 +78,18 @@ export function Replace(
   let result = "";
   let start = 0;
   let replacements = 0;
+  let replacement: string | undefined;
   while (replacements < limit) {
-    const index = text.text().indexOf(oldText.text(), start);
+    const index = source.indexOf(pattern, start);
     if (index < 0) {
       break;
     }
-    result += text.text().slice(start, index) + newText.text();
-    start = index + Number(oldText.sourceLength());
+    replacement ??= newText.text();
+    result += source.slice(start, index) + replacement;
+    start = index + pattern.length;
     replacements += 1;
   }
-  return replacements === 0 ? text : GoString.fromText(result + text.text().slice(start));
+  return replacements === 0 ? text : GoString.fromText(result + source.slice(start));
 }
 
 export function ReplaceAll(text: gostring, oldText: gostring, newText: gostring): gostring {
@@ -101,19 +106,22 @@ export function ToUpper(text: gostring): gostring {
 
 export function ToValidUTF8(text: gostring, replacement: gostring): gostring {
   let result = "";
+  const source = text.text();
+  let substitute: string | undefined;
   let invalid = false;
   for (let index = 0; index < Number(text.sourceLength()); ) {
     const [rune, width] = decodeRuneAt(text, index);
     if (rune === 0xfffd && width === 1n && text.read(index) >= 0x80) {
       if (!invalid) {
-        result += replacement.text();
+        substitute ??= replacement.text();
+        result += substitute;
         invalid = true;
       }
       index += 1;
       continue;
     }
     invalid = false;
-    result += text.text().slice(index, index + Math.max(1, hostInteger(width)));
+    result += source.slice(index, index + Math.max(1, hostInteger(width)));
     index += Math.max(1, hostInteger(width));
   }
   return GoString.fromText(result);
@@ -165,11 +173,11 @@ export function TrimSpace(text: gostring): gostring {
 }
 
 export function TrimPrefix(text: gostring, prefix: gostring): gostring {
-  return text.text().startsWith(prefix.text()) ? text.slice(Number(prefix.sourceLength())) : text;
+  return HasPrefix(text, prefix) ? text.slice(Number(prefix.sourceLength())) : text;
 }
 
 export function TrimSuffix(text: gostring, suffix: gostring): gostring {
-  return text.text().endsWith(suffix.text()) ? text.slice(0, Number(text.sourceLength()) - Number(suffix.sourceLength())) : text;
+  return HasSuffix(text, suffix) ? text.slice(0, Number(text.sourceLength()) - Number(suffix.sourceLength())) : text;
 }
 
 function cutsetPredicate(cutset: gostring): (rune: int32) => bool {

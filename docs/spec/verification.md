@@ -499,6 +499,10 @@ shape gate; neither descriptor identity nor byte behavior may change. Character
 materialization uses bounded batches, with exact tests across complete and
 partial batch boundaries, all 256 byte values and missing elements in later
 batches. No mutable backing cache or host text decoder may replace byte reads.
+Search a live, offset pointer-backed window for a byte, a multi-byte delimiter
+and a line ending in both directions. A nearby match must not visit the far
+end. Count and split must not re-materialize the source per occurrence.
+Exercise overlapping patterns, empty separators and subsequent backing edits.
 Passing the canonical Go string to
 Node's string-writing overload must fail this gate by double-encoding the
 multibyte bytes; conversion by decoded host text must fail the invalid-UTF-8

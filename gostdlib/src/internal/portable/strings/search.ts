@@ -18,9 +18,10 @@ import {
   validRune,
 } from "../utf8/codec.js";
 import { SimpleFold } from "../unicode/case.js";
+import { findByte, findPattern, matchAt } from "./byte-search.js";
 
 export function Contains(text: gostring, substring: gostring): bool {
-  return text.text().includes(substring.text());
+  return findPattern(text, substring.text()) >= 0;
 }
 
 export function ContainsFunc(
@@ -31,15 +32,15 @@ export function ContainsFunc(
 }
 
 export function HasPrefix(text: gostring, prefix: gostring): bool {
-  return text.text().startsWith(prefix.text());
+  return matchAt(text, prefix, 0);
 }
 
 export function HasSuffix(text: gostring, suffix: gostring): bool {
-  return text.text().endsWith(suffix.text());
+  return matchAt(text, suffix, Number(text.sourceLength()) - Number(suffix.sourceLength()));
 }
 
 export function Index(text: gostring, substring: gostring): int {
-  return integerFromHost(text.text().indexOf(substring.text()));
+  return integerFromHost(findPattern(text, substring.text()));
 }
 
 export function Clone(text: gostring): gostring {
@@ -74,30 +75,31 @@ export function IndexRune(text: gostring, rune: int32): int {
     }
     return -1n;
   }
-  return integerFromHost(text.text().indexOf(encodeRune(rune)));
+  return integerFromHost(findPattern(text, encodeRune(rune)));
 }
 
 export function Count(text: gostring, substring: gostring): int {
   if (Number(substring.sourceLength()) === 0) {
     return integerFromHost(runeCount(text) + 1);
   }
+  const pattern = substring.text();
   let count = 0;
   for (let start = 0; ; ) {
-    const index = text.text().indexOf(substring.text(), start);
+    const index = findPattern(text, pattern, start);
     if (index < 0) {
       return integerFromHost(count);
     }
     count += 1;
-    start = index + Number(substring.sourceLength());
+    start = index + pattern.length;
   }
 }
 
 export function Cut(text: gostring, separator: gostring): [gostring, gostring, bool] {
-  return cutAt(text, separator, text.text().indexOf(separator.text()));
+  return cutAt(text, separator, findPattern(text, separator.text()));
 }
 
 export function CutLast(text: gostring, separator: gostring): [gostring, gostring, bool] {
-  return cutAt(text, separator, text.text().lastIndexOf(separator.text()));
+  return cutAt(text, separator, findPattern(text, separator.text(), 0, true));
 }
 
 function cutAt(text: gostring, separator: gostring, index: number): [gostring, gostring, bool] {
@@ -107,11 +109,11 @@ function cutAt(text: gostring, separator: gostring, index: number): [gostring, g
 }
 
 export function CutPrefix(text: gostring, prefix: gostring): [gostring, bool] {
-  return text.text().startsWith(prefix.text()) ? [text.slice(Number(prefix.sourceLength())), true] : [text, false];
+  return HasPrefix(text, prefix) ? [text.slice(Number(prefix.sourceLength())), true] : [text, false];
 }
 
 export function CutSuffix(text: gostring, suffix: gostring): [gostring, bool] {
-  return text.text().endsWith(suffix.text()) ? [text.slice(0, Number(text.sourceLength()) - Number(suffix.sourceLength())), true] : [text, false];
+  return HasSuffix(text, suffix) ? [text.slice(0, Number(text.sourceLength()) - Number(suffix.sourceLength())), true] : [text, false];
 }
 
 export function EqualFold(left: gostring, right: gostring): bool {
@@ -142,7 +144,7 @@ export function IndexAny(text: gostring, characters: gostring): int {
 }
 
 export function IndexByte(text: gostring, value: uint8): int {
-  return integerFromHost(text.text().indexOf(String.fromCharCode(value)));
+  return integerFromHost(findByte(text, value, 0));
 }
 
 export function IndexFunc(
@@ -153,7 +155,7 @@ export function IndexFunc(
 }
 
 export function LastIndex(text: gostring, substring: gostring): int {
-  return integerFromHost(text.text().lastIndexOf(substring.text()));
+  return integerFromHost(findPattern(text, substring.text(), 0, true));
 }
 
 export function LastIndexAny(text: gostring, characters: gostring): int {
@@ -169,7 +171,7 @@ export function LastIndexAny(text: gostring, characters: gostring): int {
 }
 
 export function LastIndexByte(text: gostring, value: uint8): int {
-  return integerFromHost(text.text().lastIndexOf(String.fromCharCode(value)));
+  return integerFromHost(findByte(text, value, Number(text.sourceLength()) - 1, true));
 }
 
 export function LastIndexFunc(
