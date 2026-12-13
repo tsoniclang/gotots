@@ -4,8 +4,6 @@ type RuntimeSymbol uint16
 
 const (
 	RuntimeInvalid                    RuntimeSymbol = 0
-	RuntimeStringIndex                RuntimeSymbol = 1
-	RuntimeStringSlice                RuntimeSymbol = 2
 	RuntimeStringMax                  RuntimeSymbol = 3
 	RuntimeStringMin                  RuntimeSymbol = 4
 	RuntimeStringEncodeRune           RuntimeSymbol = 5

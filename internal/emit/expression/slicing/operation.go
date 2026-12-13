@@ -7,6 +7,7 @@ import (
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	expressionoperands "github.com/tsoniclang/gotots/internal/emit/expression/operands"
 	runtimeslice "github.com/tsoniclang/gotots/internal/emit/runtime/slice"
+	"github.com/tsoniclang/gotots/internal/emit/stringvalue"
 	basictype "github.com/tsoniclang/gotots/internal/emit/type/basic"
 	definedtype "github.com/tsoniclang/gotots/internal/emit/type/defined"
 	arrayvalue "github.com/tsoniclang/gotots/internal/emit/value/array"
@@ -148,24 +149,7 @@ func stringRuntimeCall(
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	reference, err := context.Names().Runtime(
-		api.RuntimeStringSlice,
-		api.ImportPhaseValue,
-	)
-	if err != nil {
-		return api.ExpressionEmission{}, err
-	}
-	return api.NewExpressionEmission(
-		ordered.Before(),
-		context.Factory().CallExpression(
-			reference.Expression(context.Factory()),
-			nil,
-			nil,
-			ordered.Values(),
-			tsgo.NodeFlagsNone,
-		),
-		api.CombineRequests(ordered.Requests(), reference.Requests()),
-	)
+	return stringvalue.Slice(context, ordered)
 }
 
 func arrayRuntimeCall(

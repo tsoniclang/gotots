@@ -38,7 +38,7 @@ export class Reader {
       return target;
     };
     equalReaderRepresentation = (left: Reader, right: Reader): boolean => (
-      left.#source.text() === right.#source.text() &&
+      left.#source.equals(right.#source) &&
       left.#offset === right.#offset &&
       left.#previousRune === right.#previousRune
     );

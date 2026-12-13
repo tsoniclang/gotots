@@ -77,6 +77,17 @@ export class GoString {
     sourceLength(): number | bigint {
         return this.count;
     }
+    equals(other: GoString): boolean {
+        if (this.count < other.count || this.count > other.count)
+            return false;
+        if (this.backing instanceof GoStringTextBacking && other.backing instanceof GoStringTextBacking)
+            return this.text() === other.text();
+        for (let index: number | bigint = this.count > Number.MAX_SAFE_INTEGER ? 0n : 0; index < this.count; index++) {
+            if (this.read(index) !== other.read(index))
+                return false;
+        }
+        return true;
+    }
     text(): string {
         return this.backing.text(this.offset, this.count);
     }

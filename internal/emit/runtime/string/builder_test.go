@@ -15,32 +15,30 @@ func TestBuildExactJoinsRequestedStringSymbols(t *testing.T) {
 		tsgo.NewFactory(),
 		api.RuntimeModuleString,
 		[]api.RuntimeSymbol{
-			api.RuntimeStringIndex,
-			api.RuntimeStringSlice,
+			api.RuntimeStringMax,
+			api.RuntimeStringMin,
 		},
 	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(definitions) != 2 ||
-		definitions[0].Symbol() != api.RuntimeStringIndex ||
-		definitions[1].Symbol() != api.RuntimeStringSlice {
+		definitions[0].Symbol() != api.RuntimeStringMax ||
+		definitions[1].Symbol() != api.RuntimeStringMin {
 		t.Fatalf("runtime definitions = %#v", definitions)
 	}
-	index, indexOK := definitions[0].Statement().(tsgo.FunctionDeclaration)
-	slice, sliceOK := definitions[1].Statement().(tsgo.FunctionDeclaration)
-	if !indexOK ||
-		index.Name().Text() != "goStringIndex" ||
-		!sliceOK ||
-		slice.Name().Text() != "goStringSlice" {
+	maximum, maximumOK := definitions[0].Statement().(tsgo.FunctionDeclaration)
+	minimum, minimumOK := definitions[1].Statement().(tsgo.FunctionDeclaration)
+	if !maximumOK ||
+		maximum.Name().Text() != "goStringMax" ||
+		!minimumOK ||
+		minimum.Name().Text() != "goStringMin" {
 		t.Fatalf("runtime statements = %T/%T", definitions[0].Statement(), definitions[1].Statement())
 	}
 }
 
 func TestBuildEmitsOnlyTheDemandedStringDefinition(t *testing.T) {
 	for _, symbol := range []api.RuntimeSymbol{
-		api.RuntimeStringIndex,
-		api.RuntimeStringSlice,
 		api.RuntimeStringMax,
 		api.RuntimeStringMin,
 		api.RuntimeStringEncodeRune,
@@ -75,7 +73,6 @@ func TestBuildRejectsNonStringSymbol(t *testing.T) {
 		_, err := stringruntime.Build(
 			tsgo.NewFactory(),
 			symbols,
-			apiName(t, api.RuntimePanic),
 		)
 		var buildError *stringruntime.BuildError
 		if !errors.As(err, &buildError) {

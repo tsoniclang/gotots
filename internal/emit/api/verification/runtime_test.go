@@ -17,8 +17,6 @@ func TestRuntimeSymbolContractsArePinnedAndClosed(t *testing.T) {
 		typeOK bool
 		deps   []api.RuntimeSymbol
 	}{
-		{api.RuntimeStringIndex, 1, api.RuntimeModuleString, "runtime/string.ts", "goStringIndex", false, []api.RuntimeSymbol{api.RuntimeStringValue}},
-		{api.RuntimeStringSlice, 2, api.RuntimeModuleString, "runtime/string.ts", "goStringSlice", false, []api.RuntimeSymbol{api.RuntimeStringValue}},
 		{api.RuntimeStringMax, 3, api.RuntimeModuleString, "runtime/string.ts", "goStringMax", false, []api.RuntimeSymbol{api.RuntimeStringValue}},
 		{api.RuntimeStringMin, 4, api.RuntimeModuleString, "runtime/string.ts", "goStringMin", false, []api.RuntimeSymbol{api.RuntimeStringValue}},
 		{api.RuntimeStringEncodeRune, 5, api.RuntimeModuleString, "runtime/string.ts", "goStringEncodeRune", false, nil},
@@ -146,7 +144,7 @@ func TestRuntimeSymbolContractsArePinnedAndClosed(t *testing.T) {
 		t.Fatal("invalid runtime symbol unexpectedly has a contract")
 	}
 	for _, retired := range []api.RuntimeSymbol{
-		90, 100, 101, 102, 103, 104, 256, 257, 258, 1199, 1200,
+		1, 2, 90, 100, 101, 102, 103, 104, 256, 257, 258, 1199, 1200,
 		1211, 1212, 1213, 1214,
 	} {
 		if _, err := api.RuntimeContract(retired); err == nil {
@@ -161,7 +159,7 @@ func TestRuntimeImportRequestCarriesDefinitionIdentity(t *testing.T) {
 		factory,
 		api.ImportPhaseValue,
 		"../../../runtime/string.js",
-		api.RuntimeStringIndex,
+		api.RuntimeStringMax,
 		"index__runtime",
 	)
 	if err != nil {
@@ -170,12 +168,12 @@ func TestRuntimeImportRequestCarriesDefinitionIdentity(t *testing.T) {
 	if request.Kind() != api.RootRequestImport ||
 		request.ImportPhase() != api.ImportPhaseValue ||
 		request.ModulePath() != "../../../runtime/string.js" ||
-		request.ExportedName() != "goStringIndex" ||
+		request.ExportedName() != "goStringMax" ||
 		request.LocalName() != "index__runtime" {
 		t.Fatalf("runtime import request = %#v", request)
 	}
 	symbol, ok := request.RuntimeSymbol()
-	if !ok || symbol != api.RuntimeStringIndex {
+	if !ok || symbol != api.RuntimeStringMax {
 		t.Fatalf("runtime symbol = %v, %v", symbol, ok)
 	}
 }
@@ -212,8 +210,8 @@ func TestRuntimeClassRequestAllowsTypeUseAndRejectsHelperTypeUse(t *testing.T) {
 		factory,
 		api.ImportPhaseType,
 		"../../../runtime/string.js",
-		api.RuntimeStringIndex,
-		"StringIndexType",
+		api.RuntimeStringMax,
+		"StringMaxType",
 	); err == nil {
 		t.Fatal("value-only string helper accepted a type-only request")
 	}

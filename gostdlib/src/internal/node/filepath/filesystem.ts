@@ -33,7 +33,7 @@ export function EvalSymlinks(path: gostring): [gostring, GoError | undefined] {
       return [Clean(resolvedPath), undefined];
     }
     const workingDirectory = fromHostString(process.cwd());
-    if (resolvedPath.text() === workingDirectory.text()) {
+    if (resolvedPath.equals(workingDirectory)) {
       return [GoString.fromText("."), undefined];
     }
     const prefix = `${Clean(workingDirectory).text()}/`;

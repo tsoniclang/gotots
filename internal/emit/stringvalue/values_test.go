@@ -36,10 +36,10 @@ func TestStringFamilyCreatesExactTargetTrees(t *testing.T) {
 		returnExpression(t, source, "InvalidBytes"),
 		[]byte{0xff, 0x00, 0x41},
 	)
-	assertRuntimeCall(t, returnExpression(t, source, "ByteAt"), "goStringIndex", 2)
-	assertRuntimeCall(t, returnExpression(t, source, "Window"), "goStringSlice", 3)
-	assertRuntimeCall(t, returnExpression(t, source, "Prefix"), "goStringSlice", 3)
-	assertRuntimeCall(t, returnExpression(t, source, "Suffix"), "goStringSlice", 2)
+	assertStringMethod(t, returnExpression(t, source, "ByteAt"), "read", 1)
+	assertStringMethod(t, returnExpression(t, source, "Window"), "slice", 2)
+	assertStringMethod(t, returnExpression(t, source, "Prefix"), "slice", 2)
+	assertStringMethod(t, returnExpression(t, source, "Suffix"), "slice", 1)
 
 	length, ok := returnExpression(t, source, "Length").(tsgo.CallExpression)
 	if !ok || len(length.Arguments()) != 1 {
@@ -54,17 +54,8 @@ func TestStringFamilyCreatesExactTargetTrees(t *testing.T) {
 		t.Fatal("Length does not use the canonical descriptor count")
 	}
 
-	runtimeFile := targetFile(t, emission, emit.TargetFileSupport, "runtime/string.ts")
 	valueFile := targetFile(t, emission, emit.TargetFileSupport, "runtime/string-value.ts")
-	for operation, method := range map[string]string{"goStringIndex": "read", "goStringSlice": "slice"} {
-		call, ok := returnExpression(t, runtimeFile, operation).(tsgo.CallExpression)
-		if !ok {
-			t.Fatalf("%s does not delegate to its value owner", operation)
-		}
-		member, ok := call.Expression().(tsgo.PropertyAccessExpression)
-		if !ok || member.Name().(tsgo.Identifier).Text() != method {
-			t.Fatalf("%s delegates to the wrong operation", operation)
-		}
+	for _, method := range []string{"read", "slice"} {
 		if !hasPanicBoundsCheck(stringValueMethod(t, valueFile, method).Body().(tsgo.Block)) {
 			t.Fatalf("GoString.%s lacks its panic bounds check", method)
 		}
@@ -88,13 +79,13 @@ func TestStringShapeChecksRejectRequiredMutations(t *testing.T) {
 		factory.Identifier("index"),
 		tsgo.NodeFlagsNone,
 	)
-	if runtimeCallMatches(nativeIndex, "goStringIndex", 2) {
+	if stringMethodMatches(nativeIndex, "read", 1) {
 		t.Fatal("UTF-16 element-access mutation passed runtime-index check")
 	}
 	unchecked := factory.FunctionDeclaration(
 		[]tsgo.ModifierLike{factory.ExportKeyword()},
 		nil,
-		factory.Identifier("goStringIndex"),
+		factory.Identifier("read"),
 		nil,
 		nil,
 		factory.KeywordTypeNode(tsgo.KeywordTypeSyntaxKindNumberKeyword),
@@ -158,6 +149,7 @@ func TestStringFamilyPrintsTypechecksAndExecutesDifferentially(t *testing.T) {
 } from "`+module+`";
 import "./program.js";
 import { GoString } from "./runtime/string-value.js";
+import type { uint8 } from "@tsonic/core/types.js";
 
 function bytes(value: GoString): string {
     return Array.from(value.text(), value => value.charCodeAt(0).toString(16).padStart(2, "0")).join("");
@@ -172,6 +164,23 @@ function panics(operation: () => void): boolean {
     }
 }
 
+const raw: uint8[] = [8, 9, 255, 0, 65, 7];
+const window = GoString.fromRegion({ kind: "indexed", values: raw, offset: 1 }, 5n).slice(1n, 4n);
+const same = GoString.fromRegion({ kind: "indexed", values: raw, offset: 2 }, 3);
+const expectedBytes = GoString.fromText("\u00ff\x00A");
+Object.defineProperty(window, "text", { value() { throw new Error("equality materialized a byte window"); } });
+if (!Equal(window, expectedBytes) || NotEqual(expectedBytes, window) || !Equal(window, same)) {
+    throw new Error("distinct backings differ on identical Go bytes");
+}
+raw[4] = 66;
+if (Equal(window, expectedBytes) || !NotEqual(expectedBytes, window) || !Equal(window, same)) {
+    throw new Error("comparison ignored live storage");
+}
+delete raw[4];
+if (Equal(window, GoString.fromText("\u00ff")) || Equal(GoString.fromText("abc"), window)) {
+    throw new Error("comparison ignored unequal length or byte");
+}
+if (!panics(() => Equal(window, expectedBytes))) throw new Error("missing reached byte was not read");
 console.log(bytes(ASCII()));
 console.log(bytes(UTF8()));
 console.log(bytes(RawUTF8()));
@@ -240,7 +249,7 @@ func TestStringFamilyStrictTypechecksWithBigIntIndices(t *testing.T) {
 	writeFile(t, filepath.Join(workingDirectory, "package.json"), "{\"type\":\"module\"}\n")
 	compileTypeScript(t, workingDirectory, targetPaths)
 	if !strings.Contains(printed, "BigInt(value.sourceLength())") ||
-		!strings.Contains(printed, "goStringSlice(value, 0n, high)") {
+		!strings.Contains(printed, "value.slice(0n, high)") {
 		t.Fatalf("BigInt string artifact lacks exact index adaptation:\n%s", printed)
 	}
 }
@@ -370,25 +379,29 @@ func byteLiteralMatches(expression tsgo.Expression, expected []byte) bool {
 	return true
 }
 
-func assertRuntimeCall(
+func assertStringMethod(
 	t *testing.T,
 	expression tsgo.Expression,
 	name string,
 	arguments int,
 ) {
 	t.Helper()
-	if !runtimeCallMatches(expression, name, arguments) {
+	if !stringMethodMatches(expression, name, arguments) {
 		t.Fatalf("expression = %T, want %s call with %d arguments", expression, name, arguments)
 	}
 }
 
-func runtimeCallMatches(expression tsgo.Expression, name string, arguments int) bool {
+func stringMethodMatches(expression tsgo.Expression, name string, arguments int) bool {
 	call, ok := expression.(tsgo.CallExpression)
 	if !ok || len(call.Arguments()) != arguments {
 		return false
 	}
-	callee, ok := call.Expression().(tsgo.Identifier)
-	return ok && callee.Text() == name
+	callee, ok := call.Expression().(tsgo.PropertyAccessExpression)
+	if !ok {
+		return false
+	}
+	receiver, ok := callee.Expression().(tsgo.Identifier)
+	return ok && receiver.Text() == "value" && callee.Name().(tsgo.Identifier).Text() == name
 }
 
 func materializeStringProgram(

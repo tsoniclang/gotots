@@ -142,8 +142,8 @@ export class PathError extends WrappedProviderError {
   }
 
   static $equal(left: PathError, right: PathError): boolean {
-    return left.Op.text() === right.Op.text() &&
-      left.Path.text() === right.Path.text() &&
+    return left.Op.equals(right.Op) &&
+      left.Path.equals(right.Path) &&
       goInterfaceEqual(left.Err, right.Err);
   }
 

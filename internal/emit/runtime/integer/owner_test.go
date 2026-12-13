@@ -153,7 +153,7 @@ func TestBuildCreatesExactFixedWidthFunctions(t *testing.T) {
 func TestBuildRejectsSymbolsOwnedByOtherRuntimeModules(t *testing.T) {
 	for _, symbols := range [][]api.RuntimeSymbol{
 		nil,
-		{api.RuntimeStringIndex},
+		{api.RuntimeStringMax},
 		{api.RuntimeIntegerDivide, api.RuntimeIntegerDivide},
 	} {
 		if _, err := Build(

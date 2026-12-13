@@ -1019,6 +1019,20 @@ commits the updated descriptor through the owning slot. Copies made before
 that replacement retain their original backing and bounds. This is not a
 requirement for the JavaScript target to implement every aggregate codec.
 
+Indexing and slicing use the checked descriptor directly. After preserving
+operand order, `text[index]` calls `text.read(index)` and `text[low:high]`
+calls `text.slice(low, high)`. Neither requests a forwarding function or
+converts to host text. The descriptor owns bounds checks for both integer
+profiles and retains the original backing on slices.
+
+Go string equality compares byte counts before payloads, including across
+integer carriers. For example a two-byte window over `ff 00 41` is unequal
+to a three-byte window without reading either region. If either operand is
+region-backed, compare live bytes at the original offsets up to the first
+mismatch, without materializing either string. Two text windows can compare
+their native byte-unit substrings directly. Both `==` and `!=` use this one
+operation, including equality composed by record and array operations.
+
 String materialization retains those live backing reads. Its iteration may
 use number integers only when the complete start/length interval is proven
 exactly representable; larger offsets retain BigInt arithmetic. Both paths use

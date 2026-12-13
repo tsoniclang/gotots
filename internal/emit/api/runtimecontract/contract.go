@@ -16,22 +16,6 @@ func RuntimeContract(symbol RuntimeSymbol) (RuntimeSymbolContract, error) {
 	switch symbol {
 	case RuntimeKeepAlive:
 		return runtimeContract(RuntimeModuleLifetime, "runtime/lifetime.ts", "goKeepAlive", false, RuntimeInterfaceValue), nil
-	case RuntimeStringIndex:
-		return runtimeContract(
-			RuntimeModuleString,
-			"runtime/string.ts",
-			"goStringIndex",
-			false,
-			RuntimeStringValue,
-		), nil
-	case RuntimeStringSlice:
-		return runtimeContract(
-			RuntimeModuleString,
-			"runtime/string.ts",
-			"goStringSlice",
-			false,
-			RuntimeStringValue,
-		), nil
 	case RuntimeStringMax:
 		return runtimeContract(
 			RuntimeModuleString,

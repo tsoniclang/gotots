@@ -12,8 +12,6 @@ type RuntimeSymbol = runtimecontract.RuntimeSymbol
 
 const (
 	RuntimeInvalid                    = runtimecontract.RuntimeInvalid
-	RuntimeStringIndex                = runtimecontract.RuntimeStringIndex
-	RuntimeStringSlice                = runtimecontract.RuntimeStringSlice
 	RuntimeStringMax                  = runtimecontract.RuntimeStringMax
 	RuntimeStringMin                  = runtimecontract.RuntimeStringMin
 	RuntimeStringEncodeRune           = runtimecontract.RuntimeStringEncodeRune

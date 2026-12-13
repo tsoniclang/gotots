@@ -11,6 +11,7 @@ const (
 	FromTextMember     = "fromText"
 	FromRegionMember   = "fromRegion"
 	TextMember         = "text"
+	EqualMember        = "equals"
 	DataMember         = "data"
 	SourceLengthMember = "sourceLength"
 	SliceMember        = "slice"
@@ -70,6 +71,7 @@ func (b builder) value(name string) tsgo.Statement {
 			}, true), nil),
 			b.result(newValue(b.factory.NewExpression(b.id("GoStringPointerBacking"), nil, []tsgo.Expression{region}), b.number("0"), b.id("length")))),
 		b.method(SourceLengthMember, nil, b.integerType(), b.result(b.own("count"))),
+		b.equal(stringType),
 		b.method(TextMember, nil, b.textType(), b.result(b.call(b.member(b.own("backing"), TextMember), b.own("offset"), b.own("count")))),
 		b.method(DataMember, nil, b.optional(b.reference("Pointer", byteType)), b.result(b.call(b.member(b.own("backing"), "address"), b.own("offset")))),
 		b.method(ReadMember, []tsgo.ParameterDeclaration{b.parameter("index", b.integerType())}, byteType,
@@ -83,4 +85,35 @@ func (b builder) value(name string) tsgo.Statement {
 			b.result(newValue(b.own("backing"), b.exactArithmetic(b.own("offset"), tsgo.BinaryOperatorPlusToken, start),
 				b.exactArithmetic(end, tsgo.BinaryOperatorMinusToken, start)))),
 	})
+}
+
+func (b builder) equal(stringType tsgo.TypeNode) tsgo.MethodDeclaration {
+	other := b.id("other")
+	count := b.own("count")
+	otherCount := b.member(other, "count")
+	differentLength := b.binary(b.binary(count, tsgo.BinaryOperatorLessThanToken, otherCount),
+		tsgo.BinaryOperatorBarBarToken, b.binary(count, tsgo.BinaryOperatorGreaterThanToken, otherCount))
+	isText := func(value tsgo.Expression) tsgo.Expression {
+		return b.binary(b.member(value, "backing"), tsgo.BinaryOperatorInstanceOfKeyword, b.id("GoStringTextBacking"))
+	}
+	receiver := b.factory.ThisExpression()
+	index := b.id("index")
+	zero := b.factory.ConditionalExpression(
+		b.binary(count, tsgo.BinaryOperatorGreaterThanToken, b.member(b.id("Number"), "MAX_SAFE_INTEGER")),
+		b.factory.QuestionToken(), b.factory.BigIntLiteral("0n", tsgo.TokenFlagsNone), b.factory.ColonToken(), b.number("0"))
+	return b.method(EqualMember, []tsgo.ParameterDeclaration{b.parameter("other", stringType)},
+		b.factory.KeywordTypeNode(tsgo.KeywordTypeSyntaxKindBooleanKeyword),
+		b.factory.IfStatement(differentLength, b.result(b.factory.FalseLiteral()), nil),
+		b.factory.IfStatement(b.binary(isText(receiver), tsgo.BinaryOperatorAmpersandAmpersandToken, isText(other)),
+			b.result(b.binary(b.call(b.own(TextMember)), tsgo.BinaryOperatorEqualsEqualsEqualsToken,
+				b.call(b.member(other, TextMember)))), nil),
+		b.factory.ForStatement(b.factory.VariableDeclarationList([]tsgo.VariableDeclaration{
+			b.factory.VariableDeclaration(index, nil, b.integerType(), zero),
+		}, tsgo.NodeFlagsLet), b.binary(index, tsgo.BinaryOperatorLessThanToken, count),
+			b.factory.PostfixUnaryExpression(index, tsgo.PostfixUnaryExpressionOperatorKindPlusPlusToken),
+			b.factory.Block([]tsgo.Statement{
+				b.factory.IfStatement(b.binary(b.call(b.own(ReadMember), index), tsgo.BinaryOperatorExclamationEqualsEqualsToken,
+					b.call(b.member(other, ReadMember), index)), b.result(b.factory.FalseLiteral()), nil),
+			}, true)),
+		b.result(b.factory.TrueLiteral()))
 }

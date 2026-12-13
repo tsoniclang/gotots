@@ -8,6 +8,7 @@ import (
 	expressionoperands "github.com/tsoniclang/gotots/internal/emit/expression/operands"
 	mapruntime "github.com/tsoniclang/gotots/internal/emit/runtime/map"
 	runtimeslice "github.com/tsoniclang/gotots/internal/emit/runtime/slice"
+	"github.com/tsoniclang/gotots/internal/emit/stringvalue"
 	basictype "github.com/tsoniclang/gotots/internal/emit/type/basic"
 	definedtype "github.com/tsoniclang/gotots/internal/emit/type/defined"
 	arrayvalue "github.com/tsoniclang/gotots/internal/emit/value/array"
@@ -105,29 +106,7 @@ func Apply(
 		if err != nil {
 			return api.ExpressionEmission{}, true, err
 		}
-		reference, err := context.Names().Runtime(
-			api.RuntimeStringIndex,
-			api.ImportPhaseValue,
-		)
-		if err != nil {
-			return api.ExpressionEmission{}, true, err
-		}
-		values := ordered.Values()
-		target := tsgo.Expression(context.Factory().CallExpression(
-			reference.Expression(context.Factory()),
-			nil,
-			nil,
-			values,
-			tsgo.NodeFlagsNone,
-		))
-		result, err := api.NewExpressionEmission(
-			ordered.Before(),
-			target,
-			api.CombineRequests(
-				ordered.Requests(),
-				reference.Requests(),
-			),
-		)
+		result, err := stringvalue.Index(context, ordered)
 		return result, true, err
 	}
 	_, elementType, represented := slicevalue.Resolve(operandType)

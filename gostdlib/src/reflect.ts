@@ -1035,7 +1035,7 @@ function deepValueEqual(
     return operations.bool(left) === operations.bool(right);
   }
   if (operations.string !== undefined) {
-    return operations.string(left).text() === operations.string(right).text();
+    return operations.string(left).equals(operations.string(right));
   }
   if (kind === Pointer.value) {
     if (leftValue.IsNil() && rightValue.IsNil()) {

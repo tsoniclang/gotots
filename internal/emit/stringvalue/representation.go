@@ -2,6 +2,7 @@ package stringvalue
 
 import (
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	expressionoperands "github.com/tsoniclang/gotots/internal/emit/expression/operands"
 	runtimestring "github.com/tsoniclang/gotots/internal/emit/runtime/stringvalue"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
@@ -26,6 +27,23 @@ func Construct(context api.Context, member string, arguments ...api.ExpressionEm
 	factory := context.Factory()
 	return api.NewExpressionEmission(before, factory.CallExpression(factory.PropertyAccessExpression(reference.Expression(factory), nil,
 		factory.Identifier(member), tsgo.NodeFlagsNone), nil, nil, values, tsgo.NodeFlagsNone), requests)
+}
+
+func Index(context api.Context, operands expressionoperands.Sequence) (api.ExpressionEmission, error) {
+	return orderedMember(context, runtimestring.ReadMember, operands)
+}
+
+func Slice(context api.Context, operands expressionoperands.Sequence) (api.ExpressionEmission, error) {
+	return orderedMember(context, runtimestring.SliceMember, operands)
+}
+
+func orderedMember(context api.Context, name string, operands expressionoperands.Sequence) (api.ExpressionEmission, error) {
+	values := operands.Values()
+	receiver, err := api.NewExpressionEmission(operands.Before(), values[0], operands.Requests())
+	if err != nil {
+		return api.ExpressionEmission{}, err
+	}
+	return Member(context, name, receiver, values[1:]...)
 }
 
 func Text(context api.Context, value api.ExpressionEmission) (api.ExpressionEmission, error) {

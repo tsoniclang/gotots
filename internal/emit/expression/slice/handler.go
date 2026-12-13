@@ -8,6 +8,7 @@ import (
 	expressionoperands "github.com/tsoniclang/gotots/internal/emit/expression/operands"
 	slicingexpression "github.com/tsoniclang/gotots/internal/emit/expression/slicing"
 	genericoperation "github.com/tsoniclang/gotots/internal/emit/generic/operation"
+	"github.com/tsoniclang/gotots/internal/emit/stringvalue"
 	basictype "github.com/tsoniclang/gotots/internal/emit/type/basic"
 	definedtype "github.com/tsoniclang/gotots/internal/emit/type/defined"
 	integervalue "github.com/tsoniclang/gotots/internal/emit/value/integer"
@@ -116,27 +117,7 @@ func Emit(
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	reference, err := context.Names().Runtime(
-		api.RuntimeStringSlice,
-		api.ImportPhaseValue,
-	)
-	if err != nil {
-		return api.ExpressionEmission{}, err
-	}
-	target, err := api.NewExpressionEmission(
-		ordered.Before(),
-		context.Factory().CallExpression(
-			reference.Expression(context.Factory()),
-			nil,
-			nil,
-			ordered.Values(),
-			tsgo.NodeFlagsNone,
-		),
-		api.CombineRequests(
-			ordered.Requests(),
-			reference.Requests(),
-		),
-	)
+	target, err := stringvalue.Slice(context, ordered)
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
