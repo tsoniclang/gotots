@@ -32,7 +32,11 @@ func enclosingMembers(context api.Context, source ast.Node, sourceType types.Typ
 		return nil, nil, nil, err
 	}
 	arguments := []tsgo.TypeNode{field.storageType, parentPointer.Value()}
-	parents := factory.Identifier(className + "$parents")
+	table, err := context.Names().Temporary(api.TemporaryEnclosingLocations)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	parents := factory.Identifier(table)
 	locations := factory.VariableStatement(nil, factory.VariableDeclarationList([]tsgo.VariableDeclaration{
 		factory.VariableDeclaration(parents, nil, factory.TypeReferenceNode(factory.Identifier("WeakMap"), arguments),
 			factory.NewExpression(factory.Identifier("WeakMap"), arguments, nil)),

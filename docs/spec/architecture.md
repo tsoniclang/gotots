@@ -775,7 +775,8 @@ address projection. Explicit addresses and promoted pointer receivers retain
 the original typed parent location against the stable, unwrapped storage of
 the actual child. The association is weak, never copied with Go values, and
 only required where the inverse is demanded. One module-private constant
-holds the weak map for that declaration. It is not a static class property:
+holds the weak map for that declaration. The file's name owner reserves its
+binding against source, import and generated names. It is not a static class property:
 location bookkeeping must not expose mutable class state or prevent direct
 reuse of the stateless storage conversions. It contains no second cell,
 layout or address identity. Recovery walks the exact relationships in reverse
