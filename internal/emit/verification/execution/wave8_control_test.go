@@ -376,7 +376,7 @@ func executeWaveEightGo(t *testing.T, workingDirectory string) string {
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/wave8control v0.0.0
 
@@ -460,7 +460,7 @@ func executeWaveEightGotoGo(
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/wave8control v0.0.0
 
@@ -516,7 +516,7 @@ func executeWaveEightStateGotoGo(
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/wave8control v0.0.0
 

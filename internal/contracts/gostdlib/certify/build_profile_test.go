@@ -87,8 +87,6 @@ func TestCertificationRejectsAbsentBuildProfile(t *testing.T) {
 		GoTool:              selectedGo,
 		TSGoTool:            selectedTSGo,
 		Backend:             "node",
-		MinimumGoVersion:    selectedGo.Version(),
-		MaximumGoVersion:    selectedGo.Version(),
 	})
 	if err == nil || !strings.Contains(err.Error(), "build profile") {
 		t.Fatalf("absent build profile error = %v", err)

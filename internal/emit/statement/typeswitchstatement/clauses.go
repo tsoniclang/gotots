@@ -71,7 +71,6 @@ func emitClauses(
 			targets = append(
 				targets,
 				context.Factory().DefaultClause(
-					nil,
 					[]tsgo.Statement{context.Factory().Block(body, true)},
 				),
 			)

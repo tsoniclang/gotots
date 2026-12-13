@@ -17,7 +17,7 @@ func TestFiniteEnumMutationRejectsLegalOpenNumericValue(t *testing.T) {
 	writeDefinedFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/definedbasic\n\ngo 1.26.4\n",
+		"module example.com/definedbasic\n\ngo 1.28\n",
 	)
 	writeDefinedFile(t, filepath.Join(directory, "source.go"), `package definedbasic
 

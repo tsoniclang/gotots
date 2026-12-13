@@ -14,12 +14,17 @@ import { hostInteger } from "../src/internal/host-integer.js";
 import { FileMode } from "../src/io/fs.js";
 import { state as ioState } from "../src/io.js";
 import {
+  Chmod,
   Chtimes,
   Create,
   DirFS,
   File,
   IsNotExist,
+  IsPathSeparator,
+  LookupEnv,
+  Mkdir,
   MkdirAll,
+  MkdirTemp,
   Open,
   OpenFile,
   Remove,
@@ -29,6 +34,42 @@ import {
 } from "../src/os.js";
 import { sliceValues } from "../src/internal/runtime/slice.js";
 import { UnixMilli } from "../src/time.js";
+
+test("Linux environment presence and path separation", () => {
+  const name = "GOTOTS_PRESENCE_" + process.pid;
+  const key = fromHostString(name);
+  assert.deepEqual(LookupEnv(key), [GoString.empty, false]);
+  process.env[name] = "";
+  try {
+    assert.deepEqual(LookupEnv(key), [GoString.empty, true]);
+    assert.equal(IsPathSeparator(47), true);
+    assert.equal(IsPathSeparator(92), false);
+  } finally {
+    delete process.env[name];
+  }
+});
+
+test("Linux temporary directories use a private exclusive leaf in the selected parent", () => {
+  const root = mkdtempSync(join(tmpdir(), "gotots-parent-"));
+  try {
+    const parent = fromHostString(root + "/");
+    const [leaf, failure] = MkdirTemp(parent, fromHostString("prefix*-*.test"));
+    assert.equal(failure, undefined);
+    assert.match(leaf.text().slice(root.length), /^\/prefix\*-\d+\.test$/);
+    assert.equal(Stat(leaf)[0]?.Mode().value, 0x8000_0000 + 0o700);
+    assert.ok(Mkdir(leaf, new FileMode(0o755)));
+    assert.equal(Chmod(leaf, new FileMode(0o750)), undefined);
+    assert.equal(Stat(leaf)[0]?.Mode().value, 0x8000_0000 + 0o750);
+    const missing = fromHostString(root + "/missing");
+    assert.ok(IsNotExist(Mkdir(fromHostString(root + "/missing/sub"), new FileMode(0o700))));
+    assert.ok(IsNotExist(MkdirTemp(missing, GoString.empty)[1]));
+    assert.ok(IsNotExist(Chmod(missing, new FileMode(0o700))));
+    assert.equal(MkdirTemp(parent, fromHostString("bad/*"))[1]?.Error().text(),
+      "mkdirtemp bad/*: pattern contains path separator");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test("os filesystem operations preserve Go result tuples and file state", () => {
   const root = mkdtempSync(join(tmpdir(), "gotots-os-"));

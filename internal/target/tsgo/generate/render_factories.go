@@ -58,6 +58,9 @@ func writeFactory(buffer *bytes.Buffer, model *schemaModel, node concreteNode) e
 		if err != nil {
 			return err
 		}
+		if value.Name == node.NarrowedField {
+			goType = "interface { " + goType + "; " + inlineAliasName(node.Name, value.Name) + " }"
+		}
 		fmt.Fprintf(buffer, "%s %s", parameterName(value.Name), goType)
 	}
 	if node.Name == "SourceFile" {
@@ -77,6 +80,9 @@ func writeFactory(buffer *bytes.Buffer, model *schemaModel, node concreteNode) e
 	}
 	private := privateName(node.Name) + "Node"
 	fmt.Fprintf(buffer, "\treturn &%s{\n", private)
+	if node.NarrowedField != "" {
+		fmt.Fprintf(buffer, "\t%sNode{\n", privateName(node.SchemaName))
+	}
 	fmt.Fprintf(buffer, "\t\tnodeCore: newNodeCore(SyntaxKind%s, %s),\n", node.Kind, flags)
 	for _, value := range members {
 		if value.Name == "Flags" {
@@ -91,6 +97,9 @@ func writeFactory(buffer *bytes.Buffer, model *schemaModel, node concreteNode) e
 	}
 	if node.Name == "SourceFile" {
 		buffer.WriteString("\t\tsourceData: cloneSourceFileData(sourceData),\n")
+	}
+	if node.NarrowedField != "" {
+		buffer.WriteString("},\n")
 	}
 	buffer.WriteString("\t}\n")
 	buffer.WriteString("}\n\n")

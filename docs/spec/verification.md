@@ -90,7 +90,8 @@ Every checkpoint runs, in dependency order:
 4. focused tests for changed owners;
 5. `go build ./...`;
 6. `go vet ./...`;
-7. `go test -count=1 ./...`;
+7. `go test -count=1 -timeout=120m ./...`; allow the outer guard enough
+   time for all packages, not just one package;
 8. race tests for materially concurrent compiler/runtime owners;
 9. representative TS-Go encode/print and strict canonical-source checks;
 10. TSTS fact totality and exact AST-node ownership;
@@ -187,9 +188,21 @@ The pinned TS-Go schema is copied under `schema/tsgo/`. Generation derives:
 - encoder validation.
 
 Tests exact-join generated bindings to the pinned schema and send actual
-protocol values through pinned `tsgo --api printNode`. Required-field
+protocol values through pinned `tsc --api printNode`. The independent
+oracle reads the same clean Microsoft repository revision as the tool
+pin, not the checked-in schema copies. Compare source and detached node
+encodings, absent and present-empty lists, Unicode, and a default clause
+containing statements without an expression slot. A JSDoc name-first
+flag affects common data, not child order. Required-field
 deletion, kind renumbering, field reordering, local object-shape substitution,
 or text-emitter fallback must fail.
+
+For a handwritten narrowing referenced from the schema, use the pinned
+declaration as well as the underlying node. For example, the receiver of
+a JSX tag property access can be an identifier, `this` or another such
+access, not a general expression. The factory restricts that child statically;
+the result retains the ordinary property access interface, layout and
+encoding. A general property access cannot satisfy the JSX tag slot.
 
 Broad walls reject:
 

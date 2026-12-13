@@ -170,7 +170,7 @@ export function registerRuntimeValueOperations(
   type: Type,
   factory: () => RuntimeValueOperations,
 ): void {
-  operationsByType.set(type, { factory });
+  if (!operationsByType.has(type)) operationsByType.set(type, { factory });
 }
 
 export function registerRuntimeStructValueOperations<T, S>(

@@ -40,8 +40,7 @@ func Emit(
 	if err != nil {
 		return api.StatementEmission{}, err
 	}
-	fallthroughLowering := requiresFallthroughLowering(source)
-	if fallthroughLowering && targetLabel == "" {
+	if targetLabel == "" && requiresFallthroughLowering(source) {
 		targetLabel, err = context.Names().Temporary(
 			api.TemporaryControlTarget,
 		)
@@ -71,7 +70,6 @@ func Emit(
 		source,
 		tag,
 		targetLabel,
-		fallthroughLowering,
 	)
 	if err != nil {
 		return api.StatementEmission{}, err
@@ -157,7 +155,8 @@ func emitTag(
 		return tagEmission{}, err
 	}
 	model, wrapped := directSwitchModel(sourceType)
-	if context.IndirectlyMutable(source.Tag) {
+	tagFacts, _ := context.TypesInfo().TypeAndValue(source.Tag)
+	if tagFacts.Value != nil || context.IndirectlyMutable(source.Tag) {
 		represented, typeErr := children.RepresentedType(context.WithRole(api.RoleSwitchTag), source.Tag, sourceType)
 		if typeErr != nil {
 			return tagEmission{}, typeErr
@@ -182,7 +181,6 @@ func emitClauses(
 	source *ast.SwitchStmt,
 	tag tagEmission,
 	targetLabel string,
-	fallthroughLowering bool,
 ) ([]clauseEmission, error) {
 	clauses := make([]clauseEmission, 0, len(source.Body.List))
 	defaultSeen := false
@@ -226,7 +224,6 @@ func emitClauses(
 			sourceClause,
 			index+1 < len(source.Body.List),
 			targetLabel,
-			fallthroughLowering,
 		)
 		if err != nil {
 			return nil, err
@@ -263,6 +260,12 @@ func emitCaseExpressions(
 			target, err = children.Condition(caseContext, sourceExpression)
 		} else {
 			target, err = children.Expression(caseContext, sourceExpression)
+			if err == nil {
+				target, err = context.Values().Transfer(
+					caseContext, sourceExpression, sourceType, tag.sourceType,
+					api.ValueTransferRepresentation, target,
+				)
+			}
 		}
 		if err != nil {
 			return nil, err

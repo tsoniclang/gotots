@@ -98,7 +98,7 @@ func executeFloatGo(t *testing.T, workingDirectory string) string {
 	runnerDirectory := filepath.Join(workingDirectory, "go-runner")
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), `module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/float v0.0.0
 

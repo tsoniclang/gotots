@@ -56,6 +56,37 @@ func TestToolchainKeyIsExactAndMachineIndependent(t *testing.T) {
 	}
 }
 
+func TestToolchainVersionRetainsBuildIdentity(t *testing.T) {
+	seen := make(map[string]string)
+	for _, reported := range []string{
+		"go1.27.5", "go1.28rc1", "go1.28",
+		"go1.28-devel_8b66a5f5 Fri Dec 11 16:23:03 2026 -0800",
+		"go1.28-devel_7bdcee02 Fri Dec 11 16:23:03 2026 -0800",
+	} {
+		profile, err := environment.NewBuildProfileForToolchain(reported, "linux", "amd64", false, nil)
+		if err != nil || !profile.Valid() || profile.ToolchainVersion() != reported {
+			t.Errorf("toolchain %q lost: %q, %v", reported, profile.ToolchainVersion(), err)
+			continue
+		}
+		key, err := environment.ToolchainKey(profile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if previous, exists := seen[key]; exists {
+			t.Errorf("toolchains %q and %q share a key", previous, reported)
+		}
+		seen[key] = reported
+	}
+	for _, reported := range []string{
+		"go", "gobad", "go1..27", "1.27.0", " go1.27", "go1.27-dev ",
+		"go1.27-dev\x00linux", "go1.27-dev\nlinux", "go1.27-dev\xff",
+	} {
+		if _, err := environment.NewBuildProfileForToolchain(reported, "linux", "amd64", false, nil); err == nil {
+			t.Errorf("invalid version %q was accepted", reported)
+		}
+	}
+}
+
 func TestObjectContractUsesPackageAndReceiverIdentity(t *testing.T) {
 	checked := checkPackage(t, `package sample
 type Box struct{}

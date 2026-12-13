@@ -5,10 +5,10 @@ import (
 	"go/types"
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	genericinstance "github.com/tsoniclang/gotots/internal/emit/generic/instance"
 	genericoperation "github.com/tsoniclang/gotots/internal/emit/generic/operation"
 	"github.com/tsoniclang/gotots/internal/emit/methodcall"
 	selectionvalue "github.com/tsoniclang/gotots/internal/emit/selection"
-	interfacetype "github.com/tsoniclang/gotots/internal/emit/type/interfacevalue"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
@@ -16,11 +16,7 @@ func selectedMethod(
 	info api.TypeInfoView,
 	source ast.Expr,
 ) (*ast.SelectorExpr, *types.Func, *types.Selection, bool) {
-	selector, ok := source.(*ast.SelectorExpr)
-	if !ok || !info.Valid() {
-		return nil, nil, nil, false
-	}
-	selection := info.SelectionOf(selector)
+	selector, selection := genericinstance.MethodSelector(info, source)
 	if selection == nil || selection.Kind() != types.MethodVal {
 		return nil, nil, nil, false
 	}
@@ -38,12 +34,10 @@ func emitMethod(
 	discarded bool,
 	detached bool,
 ) (api.ExpressionEmission, error) {
-	signature, ok := method.Type().(*types.Signature)
-	if !ok ||
-		signature.Recv() == nil ||
-		signature.TypeParams().Len() != 0 {
+	signature, methodArguments, ok := genericinstance.MethodEvidence(context.TypesInfo(), selector, method)
+	if !ok {
 		return api.ExpressionEmission{},
-			api.Unsupported(context, api.CategoryExpression, source)
+			api.Unsupported(context, api.CategoryExpression, selector)
 	}
 	if _, constraintReceiver := api.GenericTypeParameter(
 		selection.Recv(),
@@ -75,25 +69,10 @@ func emitMethod(
 			detached,
 		)
 	}
-	if signature.RecvTypeParams().Len() != 0 {
-		return emitGenericReceiverMethod(
-			context,
-			children,
-			source,
-			selector,
-			method,
-			selection,
-			signature,
-			discarded,
-			detached,
-		)
-	}
 	if err := validateResults(context, source, signature, discarded); err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	if _, interfaceReceiver := interfacetype.Resolve(
-		selection.Recv(),
-	); interfaceReceiver {
+	if dispatch, dynamic := selectionvalue.InterfaceDispatch(context, selection); dynamic {
 		return emitInterfaceMethod(
 			context,
 			children,
@@ -101,6 +80,7 @@ func emitMethod(
 			selector,
 			method,
 			selection,
+			dispatch,
 			signature,
 			discarded,
 			detached,
@@ -126,6 +106,7 @@ func emitMethod(
 		source,
 		method,
 		signature,
+		methodArguments,
 	)
 	if err != nil {
 		return api.ExpressionEmission{}, err
@@ -226,6 +207,7 @@ func emitConcretizedConstraintMethod(
 		source,
 		method,
 		signature,
+		api.TypeArgumentList{},
 	)
 	if err != nil {
 		return api.ExpressionEmission{}, err

@@ -177,7 +177,7 @@ func executeNumberIntegerOperationsGo(
 	runnerDirectory := filepath.Join(workingDirectory, "go-number-runner")
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/integerboundaries v0.0.0
 
@@ -232,7 +232,7 @@ func executeIntegerDivideByZeroGo(
 	runnerDirectory := filepath.Join(workingDirectory, "go-zero-runner")
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/integerfamily v0.0.0
 

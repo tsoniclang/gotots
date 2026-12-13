@@ -21,7 +21,7 @@ func TestAggregateMapUseGrowthKeepsOneStaticShapeOwner(t *testing.T) {
 		writeFile(
 			t,
 			filepath.Join(directory, "go.mod"),
-			"module example.com/aggregatescaling\n\ngo 1.26.4\n",
+			"module example.com/aggregatescaling\n\ngo 1.28\n",
 		)
 		writeFile(
 			t,

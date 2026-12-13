@@ -197,7 +197,7 @@ func (r *Registry) internGenericCapability(
 		existingSignature, existingOperation, valid :=
 			existing.owner.GenericCapability()
 		if !valid ||
-			existingOperation != selection ||
+			!existingOperation.Same(selection) ||
 			!types.Identical(existingSignature, signature) {
 			return genericCapabilityBinding{}, &api.NameError{
 				Name:   existing.name,
@@ -213,9 +213,10 @@ func (r *Registry) internGenericCapability(
 		return existing, nil
 	}
 	name, err := semanticname.OperationNameWithIdentityTokens(
-		selection.Operation().Identifier(),
+		selection.Identifier(),
 		selectedMethod(selection),
 		signature,
+		nil,
 		namedToken,
 		packageToken,
 	)
@@ -357,20 +358,25 @@ func (n *File) callableABI(
 			n.sourceGeneratedNamedObjectIdentity(sourceScope),
 		)
 	}
+	binders := api.GenericDeclarationParameters(sourceScope)
 	identityName, err := semanticname.TypeWithLocalIdentity(
 		signature,
+		binders,
 		localIdentity,
 	)
 	if err != nil {
 		return api.CallableABIReference{}, err
 	}
-	name, err := n.semanticGeneratedTypeName(
-		"$goCallable$",
+	contract, err := semanticname.TypeWithIdentityTokens(
 		signature,
+		binders,
+		n.generatedNamedObjectToken,
+		n.generatedPackageToken,
 	)
 	if err != nil {
 		return api.CallableABIReference{}, err
 	}
+	name := "$goCallable$" + contract
 	digest := sha256.Sum256([]byte("callable-abi|" + identityName))
 	artifactKey := hex.EncodeToString(digest[:])
 	binding, err := n.owner.registry.internCallableABI(

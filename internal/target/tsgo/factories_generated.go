@@ -329,7 +329,7 @@ func (Factory) OverrideKeyword() OverrideKeyword {
 	}
 }
 
-func (Factory) QualifiedName(left EntityName, right Identifier) QualifiedName {
+func (Factory) QualifiedName(left EntityName, right MemberName) QualifiedName {
 	return &qualifiedNameNode{
 		nodeCore: newNodeCore(SyntaxKindQualifiedName, NodeFlagsNone),
 		left:     left,
@@ -724,6 +724,20 @@ func (Factory) ObjectLiteralExpression(properties []ObjectLiteralElementLike, mu
 		nodeCore:   newNodeCore(SyntaxKindObjectLiteralExpression, NodeFlagsNone),
 		properties: cloneSlice(properties),
 		multiLine:  multiLine,
+	}
+}
+
+func (Factory) JsxTagNamePropertyAccess(expression interface {
+	Expression
+	JsxTagNamePropertyAccessExpression
+}, questionDotToken QuestionDotToken, name MemberName, flags NodeFlags) JsxTagNamePropertyAccess {
+	return &jsxTagNamePropertyAccessNode{
+		propertyAccessExpressionNode{
+			nodeCore:         newNodeCore(SyntaxKindPropertyAccessExpression, flags),
+			expression:       expression,
+			questionDotToken: questionDotToken,
+			name:             name,
+		},
 	}
 }
 
@@ -1195,13 +1209,14 @@ func (Factory) EnumDeclaration(modifiers []ModifierLike, name Identifier, member
 	}
 }
 
-func (Factory) ModuleDeclaration(modifiers []ModifierLike, keyword ModuleDeclarationKeywordKind, name ModuleName, body ModuleBody) ModuleDeclaration {
+func (Factory) ModuleDeclaration(modifiers []ModifierLike, keyword ModuleDeclarationKeywordKind, name ModuleName, attributes TypeLiteralNode, body ModuleBody) ModuleDeclaration {
 	return &moduleDeclarationNode{
-		nodeCore:  newNodeCore(SyntaxKindModuleDeclaration, NodeFlagsNone),
-		modifiers: cloneSlice(modifiers),
-		keyword:   keyword,
-		name:      name,
-		body:      body,
+		nodeCore:   newNodeCore(SyntaxKindModuleDeclaration, NodeFlagsNone),
+		modifiers:  cloneSlice(modifiers),
+		keyword:    keyword,
+		name:       name,
+		attributes: attributes,
+		body:       body,
 	}
 }
 
@@ -1438,15 +1453,14 @@ func (Factory) CaseClause(expression Expression, statements []Statement) CaseCla
 	}
 }
 
-func (Factory) DefaultClause(expression Expression, statements []Statement) DefaultClause {
+func (Factory) DefaultClause(statements []Statement) DefaultClause {
 	return &defaultClauseNode{
 		nodeCore:   newNodeCore(SyntaxKindDefaultClause, NodeFlagsNone),
-		expression: expression,
 		statements: cloneSlice(statements),
 	}
 }
 
-func (Factory) HeritageClause(token HeritageClauseTokenKind, types []ExpressionWithTypeArguments) HeritageClause {
+func (Factory) HeritageClause(token HeritageClauseTokenKind, types []HeritageClauseElement) HeritageClause {
 	return &heritageClauseNode{
 		nodeCore: newNodeCore(SyntaxKindHeritageClause, NodeFlagsNone),
 		token:    token,
@@ -1597,7 +1611,7 @@ func (Factory) JSDocTypeLiteral(jSDocPropertyTags []JSDocTag, isArrayType bool) 
 	}
 }
 
-func (Factory) JSDocSignature(typeParameters []TypeParameterDeclaration, parameters []ParameterDeclaration, typeNode TypeNode) JSDocSignature {
+func (Factory) JSDocSignature(typeParameters []JSDocTemplateTag, parameters []JSDocSignatureParameters, typeNode JSDocReturnTag) JSDocSignature {
 	return &jsDocSignatureNode{
 		nodeCore:       newNodeCore(SyntaxKindJSDocSignature, NodeFlagsNone),
 		typeParameters: cloneSlice(typeParameters),
@@ -1638,7 +1652,7 @@ func (Factory) JSDocUnknownTag(tagName Identifier, comment []JSDocComment) JSDoc
 	}
 }
 
-func (Factory) JSDocAugmentsTag(tagName Identifier, className ExpressionWithTypeArguments, comment []JSDocComment) JSDocAugmentsTag {
+func (Factory) JSDocAugmentsTag(tagName Identifier, className TypeReferenceNode, comment []JSDocComment) JSDocAugmentsTag {
 	return &jsDocAugmentsTagNode{
 		nodeCore:  newNodeCore(SyntaxKindJSDocAugmentsTag, NodeFlagsNone),
 		tagName:   tagName,
@@ -1647,7 +1661,7 @@ func (Factory) JSDocAugmentsTag(tagName Identifier, className ExpressionWithType
 	}
 }
 
-func (Factory) JSDocImplementsTag(tagName Identifier, className ExpressionWithTypeArguments, comment []JSDocComment) JSDocImplementsTag {
+func (Factory) JSDocImplementsTag(tagName Identifier, className TypeReferenceNode, comment []JSDocComment) JSDocImplementsTag {
 	return &jsDocImplementsTagNode{
 		nodeCore:  newNodeCore(SyntaxKindJSDocImplementsTag, NodeFlagsNone),
 		tagName:   tagName,
@@ -1772,7 +1786,7 @@ func (Factory) JSDocTemplateTag(tagName Identifier, constraint Node, typeParamet
 	}
 }
 
-func (Factory) JSDocTypedefTag(tagName Identifier, typeExpression Node, name JSDocFullName, comment []JSDocComment) JSDocTypedefTag {
+func (Factory) JSDocTypedefTag(tagName Identifier, typeExpression JSDocTypedefTagTypeExpression, name JSDocFullName, comment []JSDocComment) JSDocTypedefTag {
 	return &jsDocTypedefTagNode{
 		nodeCore:       newNodeCore(SyntaxKindJSDocTypedefTag, NodeFlagsNone),
 		tagName:        tagName,

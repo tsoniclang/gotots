@@ -158,7 +158,7 @@ func executeZeroResultGo(t *testing.T, workingDirectory string) string {
 	}
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/voidcalls v0.0.0
 

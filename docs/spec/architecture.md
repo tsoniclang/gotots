@@ -160,6 +160,32 @@ the selected `GOROOT`, and scratch variables rooted in `tools.cache`.
 loading until an exact external-tool contract is explicitly selected; ambient
 C compilers and host `PATH` are never inherited.
 
+`GOVERSION` is an exact Go toolchain version, not a build tag. The selected
+tool, build profile and provider manifests use Go's `go/version` grammar.
+The complete value must be printable UTF-8 without surrounding whitespace;
+control characters, including the identity separator, are invalid. An
+official development build such as `go1.28-devel_8b66a5f5 Fri Dec 11 16:23:03 2026 -0800`
+keeps its entire suffix in equality, snapshot and provider keys. Only the
+packages driver's language-level field uses the minor version. A matching
+language level never authorizes a different frontend.
+
+A standard library certificate covers exactly its resolved Go toolchain.
+The schema's minimum and maximum endpoints must both equal that version,
+including its development suffix. They are outputs of certification, never
+additional configuration. For example, checking go1.28 source cannot issue
+a certificate claiming a go1.26.4 range.
+
+Project inspection creates a snapshot for the exact configuration and uses
+the returned numeric project handle, not the logical project name. An AST
+location is a node index within one source-file ID. A declaration response
+also carries its kind and path; both the file ID and the indexed kind must
+agree with the official source before dereference. For example, two parses
+of the same path with the same declaration index are not interchangeable.
+Symbol requests carry the checker's original file or snapshot owner. A
+signature's compact parameter identities are joined to its full parameter
+symbols in declaration order before querying their types, including rest
+parameters. Neither source text nor a reconstructed path supplies identity.
+
 `go/packages` runs through one exact self-driver using that same selection,
 profile, build flags, tests setting, and overlay bytes. The public driver JSON
 schema omits `Dir`, `Module`, and `ForTest`; the driver therefore writes those
@@ -177,16 +203,46 @@ certification, source-implementation certification, and strict TypeScript
 compilation all consume the same resolved TS-Go object; none resolves a tool
 again.
 
+The pinned compiler command is Microsoft's `tsc/cmd/tsc` in the
+`github.com/microsoft/TypeScript/tsc` module. Its monorepo revision also
+owns the external AST schema and reference encoder, which are outside
+the Go module. The schema manifest binds the exact upstream input bytes.
+Protocol 10 uses the official header, child slots and extended records.
+An emitted detached source file has no server-assigned lease, binder
+data or content mapper. Its text is also its original text.
+
 Ambient shell values do not silently change selection. The loader uses
 toolchain metadata, not import-path spelling, to distinguish:
 
 - workspace and source-available dependency packages, which are translated
   unless an exact certified package implementation is selected;
 - standard-library packages, whose declarations come from the selected
-  `GOROOT` and whose behavior comes from `gostdlib`;
+  `GOROOT`. A package owned as portable source is translated there, including
+  its initialization and internal imports. Environment contracts supply the
+  remaining standard-library behavior;
 - toolchain/language pseudo-packages, which have explicit compiler ownership;
 - true native, cgo, platform, or unavailable boundaries, which receive exact
   obligations or typed unsupported diagnostics.
+
+The environment contract assigns implementation ownership once per standard
+package, before discovery of individual object uses. The portable JSON token
+and v2 packages, their JSON-internal support packages, flag, strconv,
+internal/strconv, internal/stringslite and sort are source-owned. Select their
+bodies through imports of selected source, not through private imports of a
+provider implementation. Transitive contract declarations remain available
+for signature identity. A source package reached both ways is selected once
+as source and never as an environment contract. Flag registration
+retains caller locations through later parses and shallow copies. Numeric
+errors have their declared Go pointer type and mutable fields; error
+sentinels use the package's own initialization. Assembly byte search is an
+environment operation, not a reason to reimplement its callers.
+They must be the selected toolchain's real packages, not a module with similar
+spelling. They share the caller's checked graph, source seal, ordinary demand
+selection, state and initialization. Their output owner is
+`toolchain/<toolchain-key>/<import-path>` under the same modules and packages
+roots; no fabricated module version or host filesystem path participates.
+The standard provider cannot certify a second implementation of a source-owned
+package. A missing provider binding never changes ownership.
 
 A load fails on parse/type errors, inconsistent package identity, an
 unavailable selected file, or build-profile drift.
@@ -702,6 +758,30 @@ canonical marker identity, operation meaning, source signature, nil
 shape, or location identity is a contract change and fails before target
 planning rather than being adapted by a compatibility route.
 
+### Enclosing record locations
+
+For an immediate conversion from a pointer through unsafe.Pointer back to a
+typed pointer, the two conversions form one operation if the destination
+contains the source as a nonempty, zero-offset embedded record. A source
+pointer convertible by Go to the embedded pointer uses the same reversible
+typed projection before lookup; the conversion is never proof of ownership.
+The selected
+Go field objects and sizes must establish every inline step. A pointer field,
+later offset, equal size or matching spelling is not evidence of containment.
+An open type argument selects this operation only at its concrete binding.
+
+Each selected concrete enclosing declaration owns the inverse of its field
+address projection. Explicit addresses and promoted pointer receivers retain
+the original typed parent location against the stable, unwrapped storage of
+the actual child. The association is weak, never copied with Go values, and
+only required where the inverse is demanded. It contains no second cell,
+layout or address identity. Recovery walks the exact relationships in reverse
+and preserves nil. A missing relationship fails before access; it cannot
+manufacture a parent. No content test, kind tag, type assertion or byte view
+can substitute for the original location. Storage members outside the path
+need no physical encoding. Ordinary raw-pointer values and byte operations
+still require the complete memory contract.
+
 ### Unsafe Pointer Memory
 
 Raw addresses are a different semantic class from typed locations. Shared
@@ -883,12 +963,43 @@ override.
 A Go struct is emitted as a TypeScript class when that preserves its selected
 value and method behavior. Fields are initialized to Go zero values.
 
+Construction, copy and conversion schedule each field's prerequisites
+before its value. When a later field needs statements (for example copying
+an array of records), capture preceding values in order before those
+statements. The remaining fields stay direct constructor arguments. Retain
+the normal copy semantics for each field, never a shallow array alias.
+
 - value-receiver methods are instance methods using `this`;
 - pointer-receiver methods are class-owned static/unbound methods whose first
   parameter is the represented receiver;
 - nil pointer receivers enter the body; dereference panics only where Go would;
 - ordinary concrete calls use the exact `go/types.Selection`, not target
   virtual lookup.
+
+The selected method, its use and any required instantiation must agree
+at the selector. A mismatch is an unsupported selector expression, whether
+the consumer takes a method value or expression, calls it, or defers it.
+
+Method type parameters belong to a static selection. A method declaring
+its own type parameters cannot satisfy an interface method and does not
+contribute a runtime reflection method token. This rule applies after Go
+selection and shadowing, including promotions. Ordinary methods of a
+closed generic receiver still contribute their instantiated signatures.
+An open function value takes its type variables from the enclosing source
+declaration. Its callable identity and readable name use the same ordered
+binders, receiver parameters before method parameters. For example, in
+`func (Box[A]) Apply[B any](left func(A), right func(B))` the two callback
+types refer to distinct slots, even though each parameter starts its own
+list. Neither the spelling nor encounter order supplies an unbound slot.
+An ordinary method required by a constraint uses its checked parameter
+and result lists, not the single-result convention of a scalar operator.
+A generated capability calls a zero-result method as a statement and
+returns one result or the complete result tuple for other signatures.
+Generic indexing selects the same concrete container operation as a
+direct index. An array pointer, including a defined pointer and an
+instantiation of a constrained parameter, retains implicit dereference:
+evaluate the pointer and subscript once, then perform nil and bounds
+checks against the original array, not a copied array.
 
 Embedding does not automatically mean `extends`. Native inheritance is used
 only when one proved spine preserves promoted field/method selection, nil
@@ -1063,6 +1174,29 @@ reflection descriptor or value-operation facet. A
 source-less synthetic address value, detached cell,
 reconstructed pointer, or provider-side storage inspection is forbidden.
 
+A descriptor whose type names a local declaration belongs to that declaration's
+lexical scope. Direct requests and demands through adapters must select the
+same artifact, including its value and pointer operations. The descriptor
+builder is shared by both placements. Identity denotes a Go declaration, not
+an activation of its surrounding function. A peer declaration with the same
+spelling has a different identity. An identity token is a module constant:
+it contains no lexical type references. For local types its readable name is
+qualified by package and declaration scope path. Local descriptor creation
+reuses the descriptor already registered for that token before constructing
+metadata or registering pointer edges. A token for a reflected interface
+type does not permit boxing an interface as a concrete value.
+
+Reflected struct iteration validates the receiver before returning the
+sequence. Each yielded field uses the descriptor's indexed field and,
+for a value receiver, the same indexed location as direct field access.
+Early termination must not materialize the remaining fields.
+
+Ordinary assertions and reflected TypeAssert share one assertion owner.
+An open target selects the ordinary assertion capability at its generic
+binding, including a method-local binding. The reflected operand is
+evaluated once, and failure returns the selected zero and false for
+comma-ok rather than asserting the type parameter at run time.
+
 The same exposure owner records every concrete adapter installed in a
 reflected value-operation registration, including values created by `Zero`,
 `New`, and container constructors. Therefore provider-created values receive
@@ -1104,6 +1238,17 @@ class binding during its temporal dead zone. Import reordering, duplicated
 adapters, and eager registration-time resolution are forbidden.
 
 Descriptor definitions are emitted once and use-site references are O(1).
+Compilation-scoped descriptors and their value registrations share an
+owner. Use the same Go type association as interface adapters, in distinct
+reflection modules: one associated package selects its package module,
+no associated package selects a language type family, and several select
+a composite type family. Lexical owners stay local. Descriptor references
+import their defining module directly. Dynamic reflection requests one
+initialization module whose only work is a side-effect import of each
+actual compilation-scoped descriptor module once. Derive those imports
+from settled ownership, not from candidate types or source text. This
+keeps unrelated packages out of a single AST frame without size heuristics
+or changes to printer budgets.
 Metadata growth is linear in reached canonical types plus their actual
 fields/methods; it may not grow by type-pair, call-site, implementer, or package
 cross-product. An unsupported reflection operation fails at its closed
@@ -1360,6 +1505,49 @@ as Go concurrency parity. Its generated channel shapes and operations express
 only the selected serial behavior; they are not a portable concurrency fact
 store.
 
+Signal notification uses the existing directional channel contract. A host
+event attempts one nonblocking send per registered channel; it does not create
+a queue, start a goroutine or block the event loop. Stop removes that channel;
+Reset removes only the selected signals across registrations, never unrelated
+host listeners. Serial execution cannot preempt a synchronous Go calculation.
+
+The Node profile exposes Go's mutable runtime.MemProfileRate and its heap
+profile period in bytes. A zero rate disables new observations. An enabled
+profile reports the selected Node memory snapshot, not Go allocator samples.
+Under serial execution sync.OnceFunc, OnceValue and OnceValues share a single
+completion or panic. A tuple carrier is not shared mutable return storage.
+WithoutCancel carries parent values but never a deadline, done, error or cause.
+
+The Linux Node profile distinguishes a present empty environment entry from
+an absent entry. Paths at the filesystem boundary are Go string bytes. One
+directory creation is exclusive and does not create parents; recursive creation
+is a different operation. Temporary directories replace only the last wildcard,
+use private permissions, and retry only collisions. Permission changes use the
+selected platform's mode bits, not the numeric layout of Go's FileMode.
+
+Process creation, formatting and capture share one command state. Command
+resolves a bare executable at construction using the calling environment,
+rejecting implicit relative paths. It preserves the requested argument zero.
+String reports the selected path or, on lookup failure, the original arguments.
+Start consumes this state without a second path search.
+CommandContext keeps
+the supplied context, its cancellation error identity and the default process
+kill callback. Cancellation before launch cannot create a process or consume
+stdin. A deadline while blocked requires a host-enforced timeout; polling the
+same Node event loop after the child returns is not a timeout. A completed
+child cannot be signaled again by its recycled numeric process ID.
+
+An executing child owns one host event loop, not a second Go scheduler. The
+serial caller must be able to write a request and read a response before
+closing stdin. A host-only worker in the same ESM module owns the real child,
+its streams, deadline and termination. Launch, pipe I/O and wait rendezvous
+through its private port. Only the Go thread invokes Go methods, including
+output writers. A read returns available bytes before EOF, not an entire
+process transcript. Output uses the same start and wait operations as explicit
+pipes. Launch failure has no exit state; wait publishes the state exactly once
+and distinguishes nonzero exit, signal, stream failure and wait-delay expiry.
+Closing, failure and completed wait release the port and process resources.
+
 ## Provider And External Boundary
 
 `@gotots/gostdlib` is a standalone, manually maintainable strict-ESM package.
@@ -1500,6 +1688,14 @@ direct string field. `unicode.RangeTable{LatinOffset: 5}` converts only the
 `int` constructor argument; its equal-representation slice fields remain
 direct.
 
+The same rule governs a package variable supplied by a provider. For
+`saved := runtime.MemProfileRate; runtime.MemProfileRate = 0;
+runtime.MemProfileRate = saved`, each assignment stores the provider's
+integer representation, not the representation of the incoming expression.
+A qualified name and an imported identifier select the same checked variable.
+Read-modify-write reads once in the product representation and stores back
+once. Its address projects the original storage, never a local copy.
+
 When a slice element has different provider and generated representations, the
 boundary emits one typed, bidirectional slice projection. Reads convert from
 provider storage, writes convert back to provider storage, and nil, length,
@@ -1561,6 +1757,31 @@ target method contract, one synchronous view call, and the implementation
 owner. The view implementation may use provider-owned classes or other static
 provider facts; it may not inspect member spelling or host object shape.
 
+When an environment operation consumes or creates a concrete value through
+a Go interface, its required profile may bind the canonical concrete adapter
+as a value. The source is a package type declaration, not a package variable;
+the named adapter interface must be certified in that profile and implemented
+by the exact concrete source type. Bind the existing constructor and type
+predicate at the certified parameter position. For example, os/signal.Notify
+must send a boxed syscall.Signal even when no individual signal was passed.
+An unrelated implementation of os.Signal is not a syscall.Signal, regardless
+of its String result. Do not manufacture dynamic type tokens in a provider.
+For this slot the interface must have a direct ABI throughout its method
+closure. Authenticate it in the required profile, but transport its original
+boxes, including in slices and channels. A profile wrapper is not the box.
+
+For a producer of a concrete pointer through an interface, the profile
+explicitly selects a pointer factory instead of a value adapter. Its referent
+must be a selected package record and its pointer must implement the exact
+interface. A mandatory producer may have only result roots: for example
+Wait has no parameters, and its sole canonical boundary is result zero.
+The compiler binds the provider object as a pointer to that same
+storage and constructs the canonical adapter. For example, Wait and Output
+both return a nonzero child exit as an error with dynamic type *exec.ExitError.
+Neither a matching message nor provider interface assignability establishes
+that dynamic type. Consumers use ordinary Go assertions without a second
+provider-specific type test.
+
 Every exported capability view has one closed certified usage. A
 `provider-internal` view supports a hand-maintained provider algorithm and is
 never visible to generated bridge reconstruction. A `generated-bridge` view is
@@ -1597,7 +1818,7 @@ generated declarations and values never inherit the provider ABI.
 
 Every provider boundary identity has at most one callable certificate. Its
 transported callbacks and interface methods are all synchronous. Ordinary
-direct provider calls that need no semantic protocol use their regular binding
+direct provider calls that need no semantic protocol or concrete adapter use their regular binding
 and require no duplicate profile. A Promise-bearing sibling, mixed-effect
 certificate, or second callable certificate for the same identity is invalid.
 
@@ -1629,12 +1850,16 @@ generation exact-joins both the total arity and each ordered marker identity.
 These are statically imported facade dependencies; they never form a policy
 object or appear at a translated source call site.
 
-For example, `sort.Sort(data sort.Interface)` may require one private facade
-whose `Len`, `Less`, and `Swap` inputs use the canonical direct method ABI.
-`sort.Search(n, predicate func(int) bool)` may require one private facade whose
-predicate returns `bool` directly. The public `Sort` and `Search` exports remain
-source-shaped, and neither facade adds a source parameter or runtime policy
-object.
+Sorting is selected Go source. The checked comparator and the selected
+toolchain's sort algorithm control comparison order and in-place swaps.
+The internal reflectlite boundary requests length and swap from actual
+boxed slices. Slice adapters explicitly override the two optional operations
+of the boxed base. A slice adapter projects its exact descriptor; a swap uses
+the element's declared storage and copy/assignment operations. An adapter
+for a non-slice cannot supply this evidence. Neither ordinary unboxed
+slices nor applications that never box slices require a new value carrier.
+Provider callback profiles such as `strings.ContainsFunc` use their
+canonical direct invocation ABI without additional source parameters.
 
 For example, Go `io/fs.WalkDirFunc` remains one non-generic generated callable
 type whose result is `error` directly. The provider may implement its private
@@ -1696,7 +1921,7 @@ belongs to the exact private concretization. The kernel cannot introduce a
 second effect profile or inspect callback results at runtime. An absent or
 suspending kernel fails before source output is sealed.
 
-A provider profile marked required by certified semantic-protocol evidence is
+A provider profile required by a certified semantic protocol or concrete adapter is
 selected even when the generated interface ABI is already structurally direct.
 Its parameter and result roots are independently rejoined to interfaces present
 in the selected Go signature, and its synchronous method/effect contract must
@@ -2104,9 +2329,11 @@ selected-package requirements in a separate immutable certified-selection
 ledger. That ledger answers representation queries such as whether an early
 `T{}` consumer must use canonical storage, but it never queues an owner,
 schedules a declaration, or materializes output. Only requirements discovered
-from final-session consumers enter the liveness scheduler. Every such batch for
-a selected source-implementation owner must be a subset of the certified set;
-a new or foreign requirement fails instead of changing an authored contract,
+from final-session consumers enter the liveness scheduler. All requests for a
+selected owner are checked for ownership as they arrive. Provisional consumer
+revisions do not extend that owner's immutable selection. At quiescence, before
+sealing, each selected owner's live requirements must be a subset of the
+certified set; a new or foreign requirement fails instead of changing an authored contract,
 while a certified capability unused by the final graph remains inert. When a
 final consumer requests a selected-package source artifact, the source owner
 publishes the captured
@@ -2242,6 +2469,13 @@ Every target file is built from exact generated bindings for the pinned TS-Go
 external AST protocol. The encoder validates required fields and discriminants.
 Pinned TS-Go decodes, constructs real nodes, and prints. No target text exists
 before printing, and no post-print mutation is allowed.
+
+For a constructed file, SourceFileData is exactly the scalar and reference
+input of Microsoft's external source-file encoder. Its original text is the
+emitted input text. Declaration detection, module indicators, resolved imports,
+content mapping and mapped diagnostics are owned by the checked program.
+Only the checker's opaque source file can carry those records; a caller
+cannot manufacture them or supply a value the encoder would silently drop.
 
 Compilation, source-implementation contract verification, and printing are
 separate process lifetimes. The parent command owns one unpublished output

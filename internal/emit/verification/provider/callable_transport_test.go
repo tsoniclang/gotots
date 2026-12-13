@@ -15,7 +15,7 @@ func TestContextProviderProfileConstructsExactInterfaceValue(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/contextprofile\n\ngo 1.26.4\n",
+		"module example.com/contextprofile\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package contextprofile
 
@@ -86,7 +86,7 @@ func TestCallableFieldTransportUsesOneDeclarationDecision(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/fieldtransport\n\ngo 1.26.4\n",
+		"module example.com/fieldtransport\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package fieldtransport
 
@@ -216,7 +216,7 @@ func TestGenericCallbackSelectionUsesExactFieldEvidence(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/synchronousfield\n\ngo 1.26.4\n",
+		"module example.com/synchronousfield\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package synchronousfield
 

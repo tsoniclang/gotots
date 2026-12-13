@@ -65,38 +65,25 @@ export function BinarySearchFunc<S, E, EStorage, Target>(
   target: Target,
   compare: Comparison<E, Target>,
 ): [int64, bool] {
-  if (compare === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
-  }
   const values = toSlice(source);
   let low = 0;
   let high = values.length;
+  let found = false;
   while (low < high) {
     const middle = Math.floor((low + high) / 2);
-    if (
-      compare(
-        readElement(
-          values,
-          middle,
-          copyElement,
-          fromStorage,
-        ),
-        target,
-      ) < 0n
-    ) {
+    const value = readElement(values, middle, copyElement, fromStorage);
+    if (compare === undefined) {
+      GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    }
+    const order = compare(value, target);
+    if (order < 0n) {
       low = middle + 1;
     } else {
       high = middle;
+      found = order === 0n;
     }
   }
-  return [
-    integerFromHost(low),
-    low < values.length
-      && compare(
-        readElement(values, low, copyElement, fromStorage),
-        target,
-      ) === 0n,
-  ];
+  return [integerFromHost(low), found];
 }
 
 export function Compare<S, E, EStorage>(

@@ -33,7 +33,7 @@ import {
   type RuntimeValueLocation,
   type RuntimeValueOperations,
 } from "./internal/portable/reflect/runtime-value.js";
-import type { Seq } from "./iter.js";
+import { type Seq, Seq2 } from "./iter.js";
 
 export class ChanDir {
   constructor(readonly value: int) {}
@@ -522,6 +522,23 @@ export class Value {
       elementType,
     );
   }
+  Fields(): Seq2<StructField, Value> {
+    const descriptor = this.Type();
+    if (descriptor.Kind().value !== Struct.value) {
+      return GoPanic.raise(ProviderError.fromText(
+        "reflect: Fields of non-struct type " + descriptor.String().text(),
+      ));
+    }
+    return new Seq2<StructField, Value>((yieldValue): void => {
+      const count = this.NumField();
+      for (let index = 0n; index < count; index++) {
+        if (yieldValue === undefined) {
+          GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+        }
+        if (!yieldValue(descriptor.Field(index), this.Field(index))) return;
+      }
+    });
+  }
   NumField(): int {
     const count = this.operations()?.numField;
     if (count === undefined || this.source === undefined) {
@@ -692,7 +709,7 @@ export class Value {
       : `<${type.String().text()} Value>`);
   }
 
-  Type(): Type | undefined {
+  Type(): Type {
     if (!this.IsValid()) {
       return GoPanic.raise(
         ProviderError.fromText(

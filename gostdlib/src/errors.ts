@@ -1,12 +1,15 @@
-import type { GoError } from "@gotots/runtime/interface-value.js";
+import type { GoError, GoInterfaceValue } from "@gotots/runtime/interface-value.js";
+import type { RuntimeSlice } from "@gotots/runtime/slice.js";
 import { GoPanic } from "@gotots/runtime/panic.js";
 import type { bool, gostring } from "@gotots/gostdlib/internal/scalars.js";
 
 import {
+  ErrorsAsDirect,
   AsProviderErrorIsDirect,
   AsProviderErrorUnwrapDirect,
   AsProviderErrorUnwrapManyDirect,
 } from "./internal/facets/provider-error.js";
+import { JoinedError } from "./internal/portable/errors/tree.js";
 import { unsupported } from "./internal/portable/errors/sentinel.js";
 import { ProviderError } from "./internal/runtime/error.js";
 import { sliceValues } from "./internal/runtime/slice.js";
@@ -19,6 +22,17 @@ export const state: {
 
 export function New(text: gostring): GoError {
   return new ProviderError(text);
+}
+
+export function Join(failures: RuntimeSlice<GoError | undefined>): GoError | undefined {
+  const causes: GoError[] = [];
+  for (let index = 0; index < failures.length; index++) {
+    const failure = failures.get(index);
+    if (failure !== undefined) {
+      causes.push(failure);
+    }
+  }
+  return causes.length === 0 ? undefined : new JoinedError(causes);
 }
 
 export function Unwrap(failure: GoError | undefined): GoError | undefined {
@@ -48,6 +62,14 @@ export function Is(failure: GoError | undefined, target: GoError | undefined): b
     return sliceValues(many.Unwrap()).some((cause) => Is(cause, target));
   }
   return false;
+}
+
+function noGeneratedMethod(_value: GoInterfaceValue | undefined): _value is never {
+  return false;
+}
+
+export function As(failure: GoError | undefined, target: GoInterfaceValue | undefined): bool {
+  return ErrorsAsDirect(failure, target, noGeneratedMethod, noGeneratedMethod, noGeneratedMethod);
 }
 
 export function AsType<E>(

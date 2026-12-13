@@ -236,7 +236,7 @@ func executeNarrowOverflowGo(t *testing.T, workingDirectory string) string {
 	}
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/narrowrunner
 
-go 1.26.4
+go 1.28
 
 require example.com/integerfamily v0.0.0
 
@@ -309,7 +309,7 @@ func executeIntegerOverflowGo(t *testing.T, workingDirectory string) string {
 	}
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/overflowrunner
 
-go 1.26.4
+go 1.28
 
 require example.com/integerfamily v0.0.0
 
@@ -387,7 +387,7 @@ func executeWideHashGo(t *testing.T, workingDirectory string) string {
 	}
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/hashrunner
 
-go 1.26.4
+go 1.28
 
 require example.com/integerfamily v0.0.0
 

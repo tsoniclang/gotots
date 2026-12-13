@@ -19,7 +19,7 @@ func (p *Package) ModuleVersion() string { return p.moduleVersion }
 func (p *Package) SourceRoot() string    { return p.sourceRoot }
 
 func (p *Package) ToolchainKey() string {
-	if p.kind != PackageStandardLibraryContract {
+	if p.kind == PackageExternalContract {
 		return ""
 	}
 	return p.contractKey

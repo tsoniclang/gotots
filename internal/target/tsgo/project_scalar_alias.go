@@ -45,15 +45,12 @@ func (p *ProjectInspection) MemberScalarAliases(
 	}
 	var result []string
 	for index, handle := range handles {
-		node, _, sourcePath, err := parseProjectNodeHandle(handle)
+		site, source, err := p.declarationSource(handle)
 		if err != nil {
 			return nil, err
 		}
-		source, err := p.projectSourceEvidence(sourcePath)
-		if err != nil {
-			return nil, err
-		}
-		typeNode, err := source.singleDirectTypeNode(node)
+		sourcePath := site.Path
+		typeNode, err := source.singleDirectTypeNode(site.Index)
 		if err != nil {
 			return nil, projectNodeEvidenceError(
 				"member "+target.Name(),
@@ -67,8 +64,8 @@ func (p *ProjectInspection) MemberScalarAliases(
 				source,
 				typeNode,
 				expectedPaths,
-				make(map[uint64]error),
-				make(map[uint64]bool),
+				make(map[compactSymbolReference]error),
+				make(map[compactSymbolReference]bool),
 				true,
 			)
 			if err != nil {
@@ -140,7 +137,7 @@ func (p *ProjectInspection) CallableScalarAliases(
 		selected, err := p.callableDeclarationScalarAliases(
 			handle,
 			expectedPaths,
-			make(map[uint64]error),
+			make(map[compactSymbolReference]error),
 		)
 		if err != nil {
 			return ProjectCallableScalarAliases{}, err
@@ -163,14 +160,14 @@ func (p *ProjectInspection) CallableScalarAliases(
 func (p *ProjectInspection) callableDeclarationScalarAliases(
 	handle string,
 	expectedPaths map[string]string,
-	verified map[uint64]error,
+	verified map[compactSymbolReference]error,
 ) (ProjectCallableScalarAliases, error) {
 	sourcePath, source, parameterNodes, err :=
 		p.callableDeclarationParameters(handle)
 	if err != nil {
 		return ProjectCallableScalarAliases{}, err
 	}
-	index, _, _, err := parseProjectNodeHandle(handle)
+	site, err := ParseNodeHandle(handle)
 	if err != nil {
 		return ProjectCallableScalarAliases{}, err
 	}
@@ -194,14 +191,14 @@ func (p *ProjectInspection) callableDeclarationScalarAliases(
 			typeNode,
 			expectedPaths,
 			verified,
-			make(map[uint64]bool),
+			make(map[compactSymbolReference]bool),
 			false,
 		)
 		if err != nil {
 			return ProjectCallableScalarAliases{}, err
 		}
 	}
-	returnNode, err := source.singleDirectTypeNode(index)
+	returnNode, err := source.singleDirectTypeNode(site.Index)
 	if err != nil {
 		return ProjectCallableScalarAliases{}, projectNodeEvidenceError(
 			"callable result",
@@ -217,7 +214,7 @@ func (p *ProjectInspection) callableDeclarationScalarAliases(
 		returnNode,
 		expectedPaths,
 		verified,
-		make(map[uint64]bool),
+		make(map[compactSymbolReference]bool),
 		false,
 	)
 	if err != nil {
@@ -247,8 +244,8 @@ func (p *ProjectInspection) scalarAliasesInTypeNode(
 	source projectSourceEvidence,
 	root uint32,
 	expectedPaths map[string]string,
-	verified map[uint64]error,
-	expanding map[uint64]bool,
+	verified map[compactSymbolReference]error,
+	expanding map[compactSymbolReference]bool,
 	expandAliases bool,
 ) ([]string, error) {
 	var result []string
@@ -279,33 +276,32 @@ func (p *ProjectInspection) scalarAliasesInTypeNode(
 					return nil
 				}
 				if expandAliases &&
-					!expanding[symbol.ID] &&
+					!expanding[symbol.Reference.compact()] &&
 					declarationsWithinProject(
 						symbol.Declarations,
 						filepath.Dir(p.config),
 					) {
-					expanding[symbol.ID] = true
-					defer delete(expanding, symbol.ID)
+					expanding[symbol.Reference.compact()] = true
+					defer delete(expanding, symbol.Reference.compact())
 					for _, declaration := range symbol.Declarations {
-						aliasNode, kind, aliasPath, err :=
-							parseProjectNodeHandle(declaration)
+						site, err := ParseNodeHandle(declaration)
 						if err != nil {
 							return err
 						}
-						if kind != uint32(SyntaxKindTypeAliasDeclaration) {
+						if site.Kind != SyntaxKindTypeAliasDeclaration {
 							continue
 						}
-						aliasSource, err := p.projectSourceEvidence(aliasPath)
+						aliasSource, err := p.checkedSource(site)
 						if err != nil {
 							return err
 						}
-						aliasType, err := aliasSource.singleDirectTypeNode(aliasNode)
+						aliasType, err := aliasSource.singleDirectTypeNode(site.Index)
 						if err != nil {
 							return err
 						}
 						if aliasType != 0 {
 							aliases, err := p.scalarAliasesInTypeNode(
-								aliasPath,
+								site.Path,
 								aliasSource,
 								aliasType,
 								expectedPaths,
@@ -355,13 +351,13 @@ func (source projectSourceEvidence) directIdentifier(
 func (p *ProjectInspection) verifyScalarAliasSymbol(
 	symbol symbolResponse,
 	expectedPath string,
-	verified map[uint64]error,
+	verified map[compactSymbolReference]error,
 ) error {
-	if result, exists := verified[symbol.ID]; exists {
+	if result, exists := verified[symbol.Reference.compact()]; exists {
 		return result
 	}
 	result := p.verifyScalarAliasSymbolUncached(symbol, expectedPath)
-	verified[symbol.ID] = result
+	verified[symbol.Reference.compact()] = result
 	return result
 }
 
@@ -370,20 +366,17 @@ func (p *ProjectInspection) verifyScalarAliasSymbolUncached(
 	expectedPath string,
 ) error {
 	for _, declaration := range symbol.Declarations {
-		index, kind, sourcePath, err := parseProjectNodeHandle(declaration)
+		site, source, err := p.declarationSource(declaration)
 		if err != nil {
 			return err
 		}
+		index, kind, sourcePath := site.Index, uint32(site.Kind), site.Path
 		if filepath.ToSlash(sourcePath) == expectedPath &&
 			kind == uint32(SyntaxKindTypeAliasDeclaration) {
 			return nil
 		}
 		if kind != uint32(SyntaxKindImportSpecifier) {
 			continue
-		}
-		source, err := p.projectSourceEvidence(sourcePath)
-		if err != nil {
-			return err
 		}
 		importDeclaration := source.ancestorOfKind(
 			index,
@@ -404,7 +397,7 @@ func (p *ProjectInspection) verifyScalarAliasSymbolUncached(
 			if err != nil {
 				return err
 			}
-			exports, err := p.symbolExports(module.ID)
+			exports, err := p.symbolExports(module.Reference)
 			if err != nil {
 				return err
 			}
@@ -413,13 +406,12 @@ func (p *ProjectInspection) verifyScalarAliasSymbolUncached(
 					continue
 				}
 				for _, exportedDeclaration := range exported.Declarations {
-					_, exportedKind, exportedPath, err :=
-						parseProjectNodeHandle(exportedDeclaration)
+					exportedSite, _, err := p.declarationSource(exportedDeclaration)
 					if err != nil {
 						return err
 					}
-					if filepath.ToSlash(exportedPath) == expectedPath &&
-						exportedKind == uint32(SyntaxKindTypeAliasDeclaration) {
+					if filepath.ToSlash(exportedSite.Path) == expectedPath &&
+						exportedSite.Kind == SyntaxKindTypeAliasDeclaration {
 						return nil
 					}
 				}
@@ -447,16 +439,16 @@ func (source projectSourceEvidence) ancestorOfKind(
 }
 
 func (p *ProjectInspection) symbolExports(
-	symbol uint64,
+	symbol symbolReference,
 ) ([]symbolResponse, error) {
+	if !p.ownsSymbol(symbol) {
+		return nil, fmt.Errorf("invalid module symbol owner")
+	}
 	var exports []symbolResponse
 	if err := requestProjectJSON(
 		p.client,
 		"getExportsOfSymbol",
-		getExportsOfSymbolParams{
-			Snapshot: p.snapshot,
-			Symbol:   symbol,
-		},
+		getExportsOfSymbolParams{Symbol: symbol},
 		&exports,
 	); err != nil {
 		return nil, err

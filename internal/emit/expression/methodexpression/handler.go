@@ -11,7 +11,6 @@ import (
 	genericinstance "github.com/tsoniclang/gotots/internal/emit/generic/instance"
 	"github.com/tsoniclang/gotots/internal/emit/methodcall"
 	selectionvalue "github.com/tsoniclang/gotots/internal/emit/selection"
-	interfacetype "github.com/tsoniclang/gotots/internal/emit/type/interfacevalue"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
@@ -19,25 +18,22 @@ func Emit(
 	context api.Context,
 	children api.ChildEmitter,
 	source *ast.SelectorExpr,
+	operand ast.Expr,
 	selected *types.Selection,
 ) (api.ExpressionEmission, error) {
 	if selected == nil || selected.Kind() != types.MethodExpr {
 		return api.ExpressionEmission{},
 			api.Unsupported(context, api.CategoryExpression, source)
 	}
-	if _, interfaceReceiver := interfacetype.Resolve(
-		selected.Recv(),
-	); interfaceReceiver {
-		return emitInterface(context, children, source, selected)
+	if dispatch, dynamic := selectionvalue.InterfaceDispatch(context, selected); dynamic {
+		return emitInterface(context, children, source, selected, dispatch)
 	}
 	method, direct := selectionvalue.DirectMethodExpression(
 		context,
 		source,
 		selected,
 	)
-	typeArguments := genericinstance.ReceiverTypeArguments(selected.Recv())
-	generic := typeArguments != nil
-	signature, ok := selected.Type().(*types.Signature)
+	signature, ok := context.TypesInfo().TypeOf(operand).(*types.Signature)
 	if !ok ||
 		signature.Params().Len() == 0 ||
 		!types.Identical(
@@ -47,17 +43,9 @@ func Emit(
 		return api.ExpressionEmission{},
 			api.Unsupported(context, api.CategoryExpression, source)
 	}
-	targetSignatureSource := signature
-	if generic {
-		var err error
-		targetSignatureSource, err =
-			genericinstance.ConcreteCallableSignature(signature)
-		if err != nil {
-			return api.ExpressionEmission{}, err
-		}
-	} else if !callable.Supports(signature) {
-		return api.ExpressionEmission{},
-			api.Unsupported(context, api.CategoryExpression, source)
+	targetSignatureSource, err := genericinstance.ConcreteCallableSignature(signature)
+	if err != nil {
+		return api.ExpressionEmission{}, err
 	}
 	targetSignature, err := callable.EmitABIAdapter(
 		context,
@@ -68,7 +56,7 @@ func Emit(
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	if direct {
+	if direct && len(api.GenericDeclarationParameters(method.Origin())) == 0 {
 		methodTarget, targetErr := context.Names().MethodTarget(method)
 		if targetErr != nil {
 			return api.ExpressionEmission{}, targetErr
@@ -98,29 +86,17 @@ func Emit(
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	owner := method.Origin()
-	if generic {
-		return emitGenericMethodExpression(
-			context,
-			children,
-			source,
-			receiver,
-			method,
-			targetSignatureSource,
-			targetSignature,
-		)
-	}
-	methodSignature, ok := owner.Type().(*types.Signature)
-	if !ok || methodSignature.Recv() == nil {
-		return api.ExpressionEmission{},
-			api.Unsupported(context, api.CategoryExpression, source)
+	methodSignature, methodArguments, ok := genericinstance.MethodEvidence(context.TypesInfo(), source, method)
+	if !ok {
+		return api.ExpressionEmission{}, api.Unsupported(context, api.CategoryExpression, source)
 	}
 	invocation, err := methodcall.Resolve(
 		context,
 		children,
 		source,
-		owner,
+		method,
 		methodSignature,
+		methodArguments,
 	)
 	if err != nil {
 		return api.ExpressionEmission{}, err
@@ -274,6 +250,7 @@ func emitInterface(
 	children api.ChildEmitter,
 	source *ast.SelectorExpr,
 	selected *types.Selection,
+	dispatch types.Type,
 ) (api.ExpressionEmission, error) {
 	signature, ok := selected.Type().(*types.Signature)
 	if !ok ||
@@ -301,36 +278,16 @@ func emitInterface(
 		return api.ExpressionEmission{},
 			api.Unsupported(context, api.CategoryExpression, source)
 	}
-	member, err := context.Names().InterfaceMethodName(method)
-	if err != nil {
-		return api.ExpressionEmission{}, err
-	}
-	nonNil, err := context.Names().Runtime(
-		api.RuntimeInterfaceNonNil,
-		api.ImportPhaseValue,
+	projected, _, err := selectionvalue.MethodExpressionReceiver(
+		context, children, source, selected, api.DirectExpression(arguments[0]),
 	)
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	receiver := context.Factory().CallExpression(
-		context.Factory().Identifier(nonNil.Name()),
-		nil,
-		nil,
-		[]tsgo.Expression{arguments[0]},
-		tsgo.NodeFlagsNone,
-	)
-	call := context.Factory().CallExpression(
-		context.Factory().PropertyAccessExpression(
-			receiver,
-			nil,
-			context.Factory().Identifier(member),
-			tsgo.NodeFlagsNone,
-		),
-		nil,
-		nil,
-		arguments[1:],
-		tsgo.NodeFlagsNone,
-	)
+	call, err := interfaceoperation.Apply(context, children, source, dispatch, projected, method, arguments[1:], nil, nil)
+	if err != nil {
+		return api.ExpressionEmission{}, err
+	}
 	methodSignature, ok := method.Type().(*types.Signature)
 	if !ok || methodSignature.Recv() == nil {
 		return api.ExpressionEmission{},
@@ -353,8 +310,8 @@ func emitInterface(
 		context,
 		children,
 		source,
-		selected.Recv(),
-		api.DirectExpression(arguments[0]),
+		dispatch,
+		projected,
 		method,
 		valueSignature,
 		arguments[1:],
@@ -369,20 +326,8 @@ func emitInterface(
 		target.Parameters(),
 		target.Result(),
 		context.Factory().EqualsGreaterThanToken(),
-		call,
+		methodExpressionBody(context, signature, call),
 	)
-	deferredStatements := deferredCall.Before()
-	if signature.Results().Len() == 0 {
-		deferredStatements = append(
-			deferredStatements,
-			context.Factory().ExpressionStatement(deferredCall.Value()),
-		)
-	} else {
-		deferredStatements = append(
-			deferredStatements,
-			context.Factory().ReturnStatement(deferredCall.Value()),
-		)
-	}
 	deferred := context.Factory().ArrowFunction(
 		nil,
 		nil,
@@ -392,7 +337,7 @@ func emitInterface(
 		),
 		target.Result(),
 		context.Factory().EqualsGreaterThanToken(),
-		context.Factory().Block(deferredStatements, true),
+		methodExpressionBody(context, signature, deferredCall),
 	)
 	registry, err := deferredregistry.Reference(context, source, signature)
 	if err != nil {
@@ -415,7 +360,7 @@ func emitInterface(
 		),
 		api.CombineRequests(
 			target.Requests(),
-			nonNil.Requests(),
+			call.Requests(),
 			deferredCall.Requests(),
 			recoveryRequests,
 			registry.Requests(),

@@ -207,98 +207,76 @@ func genericTypeParametersIn(
 }
 
 type ContextualStructField struct {
-	declaration *types.Var
-	selected    *types.Var
-	index       int
+	selected *types.Var
+	index    int
 }
 
-func (f ContextualStructField) Declaration() *types.Var {
-	return f.declaration
+func (field ContextualStructField) Declaration() *types.Var {
+	return field.selected.Origin()
 }
 
-func (f ContextualStructField) Selected() *types.Var {
-	return f.selected
+func (field ContextualStructField) Selected() *types.Var {
+	return field.selected
 }
 
-func (f ContextualStructField) Index() int {
-	return f.index
+func (field ContextualStructField) Index() int {
+	return field.index
 }
 
-func (v TypeInfoView) StructFieldAt(
+func (view TypeInfoView) StructFieldPathAt(
 	source *ast.CompositeLit,
 	index int,
-) (ContextualStructField, bool) {
-	declaration, selected, ok := v.structFields(source)
-	if !ok || index < 0 || index >= declaration.NumFields() {
-		return ContextualStructField{}, false
+) ([]ContextualStructField, bool) {
+	structure := view.literalStruct(source)
+	if structure == nil || index < 0 || index >= structure.NumFields() {
+		return nil, false
 	}
-	return contextualStructField(declaration, selected, index)
+	return []ContextualStructField{{selected: structure.Field(index), index: index}}, true
 }
 
-func (v TypeInfoView) StructFieldOf(
+func (view TypeInfoView) StructFieldPathOf(
 	source *ast.CompositeLit,
 	key *ast.Ident,
-) (ContextualStructField, bool) {
-	declaration, selected, ok := v.structFields(source)
-	field, fieldOK := v.UseOf(key).(*types.Var)
-	if !ok || !fieldOK {
-		return ContextualStructField{}, false
+) ([]ContextualStructField, bool) {
+	structure := view.literalStruct(source)
+	selected, ok := view.UseOf(key).(*types.Var)
+	if structure == nil || !ok || !selected.IsField() {
+		return nil, false
 	}
-	for index := range declaration.NumFields() {
-		if declaration.Field(index) == field || selected.Field(index) == field {
-			return contextualStructField(declaration, selected, index)
+	field, indices, indirect := types.LookupFieldOrMethod(structure, false, selected.Pkg(), key.Name)
+	if field != selected || indirect || len(indices) == 0 {
+		return nil, false
+	}
+	path := make([]ContextualStructField, len(indices))
+	for depth, index := range indices {
+		if index < 0 || index >= structure.NumFields() {
+			return nil, false
+		}
+		member := structure.Field(index)
+		path[depth] = ContextualStructField{selected: member, index: index}
+		if depth+1 < len(indices) {
+			structure, ok = member.Type().Underlying().(*types.Struct)
+			if !ok || !member.Embedded() {
+				return nil, false
+			}
 		}
 	}
-	return ContextualStructField{}, false
+	return path, path[len(path)-1].selected == selected
 }
 
-func (v TypeInfoView) structFields(
-	source *ast.CompositeLit,
-) (*types.Struct, *types.Struct, bool) {
-	if v.source == nil || source == nil {
-		return nil, nil, false
-	}
-	declaration, selected, ok := contextualStructTypes(v.TypeOf(source))
-	return declaration, selected,
-		ok && declaration.NumFields() == selected.NumFields()
-}
-
-func contextualStructField(
-	declaration *types.Struct,
-	selected *types.Struct,
-	index int,
-) (ContextualStructField, bool) {
-	sourceField := declaration.Field(index)
-	targetField := selected.Field(index)
-	if sourceField.Id() != targetField.Id() ||
-		sourceField.Embedded() != targetField.Embedded() ||
-		declaration.Tag(index) != selected.Tag(index) {
-		return ContextualStructField{}, false
-	}
-	return ContextualStructField{
-		declaration: sourceField,
-		selected:    targetField,
-		index:       index,
-	}, true
-}
-
-func contextualStructTypes(
-	source types.Type,
-) (*types.Struct, *types.Struct, bool) {
+func (view TypeInfoView) literalStruct(source *ast.CompositeLit) *types.Struct {
 	if source == nil {
-		return nil, nil, false
+		return nil
 	}
-	selectedType := types.Unalias(source)
-	if pointer, ok := selectedType.(*types.Pointer); ok {
-		selectedType = types.Unalias(pointer.Elem())
+	selected := view.TypeOf(source)
+	if selected == nil {
+		return nil
 	}
-	if named, ok := selectedType.(*types.Named); ok {
-		selected, selectedOK := named.Underlying().(*types.Struct)
-		declaration, declarationOK := named.Origin().Underlying().(*types.Struct)
-		return declaration, selected, declarationOK && selectedOK
+	if pointer, ok := types.Unalias(selected).(*types.Pointer); ok {
+		selected = pointer.Elem()
 	}
-	selected, ok := selectedType.Underlying().(*types.Struct)
-	return selected, selected, ok
+	structure, _ := selected.Underlying().(*types.Struct)
+	return structure
 }
 
 type Category = diagnosticcontract.Category

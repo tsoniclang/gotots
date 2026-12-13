@@ -98,7 +98,7 @@ console.log([
 	writeProgramFile(t, filepath.Join(goRunner, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/genericcallback v0.0.0
 

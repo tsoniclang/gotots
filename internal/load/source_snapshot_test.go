@@ -145,7 +145,7 @@ func Score(value int) int { return helper(value) + bias + len(payload) }
 func writeSourceSnapshotFixture(t *testing.T, root string) {
 	t.Helper()
 	for name, content := range map[string]string{
-		"go.mod": "module example.test/snapshot\n\ngo 1.26.4\n",
+		"go.mod": "module example.test/snapshot\n\ngo 1.28\n",
 		"source.go": `package snapshot
 
 import (

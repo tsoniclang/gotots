@@ -175,7 +175,7 @@ func TestNumberProfileDefinedIntegerUpdatesKeepTheirRepresentationOwner(t *testi
 	writeFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/definedupdate\n\ngo 1.26.4\n",
+		"module example.com/definedupdate\n\ngo 1.28\n",
 	)
 	writeFile(t, filepath.Join(directory, "source.go"), `package definedupdate
 
@@ -246,7 +246,7 @@ func TestPrimitiveAccessorCompoundAndIncrementAreOwned(t *testing.T) {
 	writeFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/compoundboundary\n\ngo 1.26.4\n",
+		"module example.com/compoundboundary\n\ngo 1.28\n",
 	)
 	writeFile(t, filepath.Join(directory, "source.go"), `package compoundboundary
 
@@ -276,7 +276,7 @@ func TestSingleBlankAssignmentEvaluatesRuntimeValuesAndErasesConstants(
 	writeFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/blankassignment\n\ngo 1.26.4\n",
+		"module example.com/blankassignment\n\ngo 1.28\n",
 	)
 	writeFile(t, filepath.Join(directory, "source.go"), `package blankassignment
 
@@ -406,7 +406,7 @@ func executeGo(t *testing.T, workingDirectory string) string {
 	}
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/parallelassignment v0.0.0
 

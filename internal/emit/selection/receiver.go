@@ -5,7 +5,17 @@ import (
 	"go/types"
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	interfacetype "github.com/tsoniclang/gotots/internal/emit/type/interfacevalue"
 )
+
+func InterfaceDispatch(context api.Context, selected *types.Selection) (types.Type, bool) {
+	resolved, _, ok := methodPath(context, selected)
+	if !ok {
+		return nil, false
+	}
+	_, dynamic := interfacetype.Resolve(resolved.effective)
+	return resolved.effective, dynamic
+}
 
 func MethodReceiver(
 	context api.Context,
@@ -140,6 +150,12 @@ func methodSetReceiver(
 			api.Unsupported(context, api.CategoryExpression, source)
 	}
 	declared := signature.Recv().Type()
+	if _, dynamic := interfacetype.Resolve(resolved.effective); dynamic {
+		if !types.IsInterface(declared) || !types.AssignableTo(resolved.effective, declared) {
+			return api.ExpressionEmission{}, api.Unsupported(context, api.CategoryExpression, source)
+		}
+		return projectValue(context, children, source, resolved, root)
+	}
 	abiReceiver, receiverABI, err := methodABIReceiver(
 		context,
 		method,
@@ -250,109 +266,8 @@ func MethodExpressionReceiver(
 		return api.ExpressionEmission{}, nil,
 			api.Unsupported(context, api.CategoryExpression, source)
 	}
-	signature, ok := contextualMethodSignature(context, method)
-	if !ok {
-		return api.ExpressionEmission{}, nil,
-			api.Unsupported(context, api.CategoryExpression, source)
-	}
-	declared := signature.Recv().Type()
-	abiReceiver, receiverABI, err := methodABIReceiver(
-		context,
-		method,
-		resolved.effective,
-	)
-	if err != nil {
-		return api.ExpressionEmission{}, nil, err
-	}
-	abiPointer, _, _, abiIsPointer := pointerType(abiReceiver)
-	_, declaredElement, _, declaredPointer := pointerType(declared)
-	effectiveRaw, effectiveElement, _, effectivePointer :=
-		pointerType(resolved.effective)
-
-	if declaredPointer &&
-		!effectivePointer &&
-		types.Identical(declaredElement, resolved.effective) {
-		if _, _, _, rootPointer := pointerType(resolved.root); !rootPointer {
-			return api.ExpressionEmission{}, nil,
-				api.Unsupported(context, api.CategoryExpression, source)
-		}
-		receiver, err := projectAddress(
-			context,
-			children,
-			source,
-			resolved,
-			root,
-		)
-		return receiver, method, err
-	}
-	if receiverABI == api.MethodReceiverABIContractDirect {
-		value, selected, err := projectProviderRepresentationMethodReceiver(
-			context,
-			children,
-			source,
-			resolved,
-			method,
-			root,
-			true,
-		)
-		if err != nil || selected {
-			return value, method, err
-		}
-	}
-	value, err := projectValue(
-		context,
-		children,
-		source,
-		resolved,
-		root,
-	)
-	if err != nil {
-		return api.ExpressionEmission{}, nil, err
-	}
-	switch {
-	case declaredPointer &&
-		abiIsPointer &&
-		effectivePointer &&
-		types.Identical(declaredElement, effectiveElement):
-		value, err = adaptPointerMethodReceiver(
-			context,
-			children,
-			source,
-			abiPointer,
-			effectiveRaw,
-			receiverABI,
-			value,
-		)
-		return value, method, err
-	case !declaredPointer &&
-		effectivePointer &&
-		types.Identical(declared, effectiveElement):
-		value, _, err = dereferenceValue(
-			context,
-			children,
-			source,
-			resolved.effective,
-			value,
-		)
-		if err != nil {
-			return api.ExpressionEmission{}, nil, err
-		}
-	case !declaredPointer &&
-		!effectivePointer &&
-		types.Identical(declared, resolved.effective):
-	default:
-		return api.ExpressionEmission{}, nil,
-			api.Unsupported(context, api.CategoryExpression, source)
-	}
-	value, err = context.Values().Transfer(
-		context.WithRole(api.RoleReceiverValue),
-		source,
-		declared,
-		declared,
-		api.ValueTransferCopy,
-		value,
-	)
-	return value, method, err
+	receiver, err := methodSetReceiver(context, children, source, resolved, method, root, true)
+	return receiver, method, err
 }
 
 func projectProviderRepresentationMethodReceiver(

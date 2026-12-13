@@ -24,5 +24,6 @@ export {
   Pow,
   Round,
   Signbit,
+  Sqrt,
   Trunc,
 } from "./internal/portable/math/scalars.js";

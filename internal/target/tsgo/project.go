@@ -27,7 +27,7 @@ func (e *ProjectInspectionError) Error() string {
 type ProjectInspection struct {
 	client   *Client
 	snapshot uint64
-	project  string
+	project  uint64
 	config   string
 	sources  map[string]projectSourceEvidence
 }
@@ -39,7 +39,7 @@ type ProjectExport struct {
 	declaredTypeString string
 	typeID             uint32
 	declaredTypeID     uint32
-	typeSymbolID       uint64
+	typeSymbol         compactSymbolReference
 	typeParameters     int
 	exportHandles      []string
 	handles            []string
@@ -96,11 +96,11 @@ func (c *Client) OpenProject(configFile string) (*ProjectInspection, error) {
 	if err != nil {
 		return nil, projectInspectionError("open", configFile, err)
 	}
-	var response updateSnapshotResponse
+	var response createSnapshotResponse
 	if err := requestProjectJSON(
 		c,
-		"updateSnapshot",
-		updateSnapshotParams{OpenProject: filepath.ToSlash(absolute)},
+		"createSnapshot",
+		createSnapshotParams{OpenProjects: []string{filepath.ToSlash(absolute)}},
 		&response,
 	); err != nil {
 		return nil, err
@@ -120,7 +120,7 @@ func (c *Client) OpenProject(configFile string) (*ProjectInspection, error) {
 			break
 		}
 	}
-	if selected == nil || selected.ID == "" {
+	if selected == nil || selected.Handle == 0 {
 		return nil, &ProjectInspectionError{
 			Operation: "open",
 			Path:      absolute,
@@ -130,14 +130,14 @@ func (c *Client) OpenProject(configFile string) (*ProjectInspection, error) {
 	return &ProjectInspection{
 		client:   c,
 		snapshot: response.Snapshot,
-		project:  selected.ID,
+		project:  selected.Handle,
 		config:   filepath.ToSlash(absolute),
 		sources:  make(map[string]projectSourceEvidence),
 	}, nil
 }
 
 func (p *ProjectInspection) Exports(sourceFile string) ([]ProjectExport, error) {
-	if p == nil || p.client == nil || p.snapshot == 0 || p.project == "" {
+	if p == nil || p.client == nil || p.snapshot == 0 || p.project == 0 {
 		return nil, &ProjectInspectionError{
 			Operation: "exports",
 			Path:      sourceFile,
@@ -149,7 +149,8 @@ func (p *ProjectInspection) Exports(sourceFile string) ([]ProjectExport, error) 
 		return nil, projectInspectionError("exports", sourceFile, err)
 	}
 	sourcePath := filepath.ToSlash(absolute)
-	if _, err := p.projectSourceEvidence(sourcePath); err != nil {
+	source, err := p.projectSourceEvidence(sourcePath)
+	if err != nil {
 		return nil, err
 	}
 	var module *symbolResponse
@@ -159,29 +160,21 @@ func (p *ProjectInspection) Exports(sourceFile string) ([]ProjectExport, error) 
 		getSymbolAtLocationParams{
 			Snapshot: p.snapshot,
 			Project:  p.project,
-			Location: "1.0." + sourcePath,
+			Location: source.location(1),
 		},
 		&module,
 	); err != nil {
 		return nil, err
 	}
-	if module == nil || module.ID == 0 {
+	if module == nil || !p.ownsSymbol(module.Reference) {
 		return nil, &ProjectInspectionError{
 			Operation: "exports",
 			Path:      sourcePath,
 			Reason:    "source-file module symbol is absent",
 		}
 	}
-	var symbols []symbolResponse
-	if err := requestProjectJSON(
-		p.client,
-		"getExportsOfSymbol",
-		getExportsOfSymbolParams{
-			Snapshot: p.snapshot,
-			Symbol:   module.ID,
-		},
-		&symbols,
-	); err != nil {
+	symbols, err := p.symbolExports(module.Reference)
+	if err != nil {
 		return nil, err
 	}
 	result := make([]ProjectExport, 0, len(symbols))
@@ -211,7 +204,7 @@ func (p *ProjectInspection) projectExport(
 	sourcePath string,
 	symbol symbolResponse,
 ) (ProjectExport, error) {
-	if symbol.ID == 0 || symbol.Name == "" {
+	if !p.ownsSymbol(symbol.Reference) || symbol.Name == "" {
 		return ProjectExport{}, &ProjectInspectionError{
 			Operation: "exports",
 			Path:      sourcePath,
@@ -225,7 +218,7 @@ func (p *ProjectInspection) projectExport(
 		getTypeOfSymbolParams{
 			Snapshot: p.snapshot,
 			Project:  p.project,
-			Symbol:   symbol.ID,
+			Symbol:   symbol.Reference,
 		},
 		&targetType,
 	); err != nil {
@@ -274,7 +267,7 @@ func (p *ProjectInspection) projectExport(
 		getTypeOfSymbolParams{
 			Snapshot: p.snapshot,
 			Project:  p.project,
-			Symbol:   symbol.ID,
+			Symbol:   symbol.Reference,
 		},
 		&declaredType,
 	); err != nil {
@@ -373,7 +366,7 @@ func (p *ProjectInspection) projectExport(
 		declaredTypeString: declaredTypeString,
 		typeID:             targetType.ID,
 		declaredTypeID:     typeResponseID(declaredType),
-		typeSymbolID:       preferredTypeSymbol(declaredType, targetType),
+		typeSymbol:         preferredTypeSymbol(declaredType, targetType),
 		typeParameters:     typeParameters,
 		exportHandles:      sortedStrings(symbol.Declarations),
 		handles:            sortedStrings(declarationHandles),
@@ -384,14 +377,14 @@ func (p *ProjectInspection) projectExport(
 	}, nil
 }
 
-func preferredTypeSymbol(primary *typeResponse, fallback *typeResponse) uint64 {
-	if primary != nil && primary.Symbol != 0 {
+func preferredTypeSymbol(primary *typeResponse, fallback *typeResponse) compactSymbolReference {
+	if primary != nil && primary.Symbol.ID != 0 {
 		return primary.Symbol
 	}
 	if fallback != nil {
 		return fallback.Symbol
 	}
-	return 0
+	return compactSymbolReference{}
 }
 
 func typeResponseID(source *typeResponse) uint32 {
@@ -436,19 +429,8 @@ func sameProjectPath(left string, right string) bool {
 }
 
 func declarationPath(handle string) (string, bool) {
-	first := strings.IndexByte(handle, '.')
-	if first < 0 {
-		return "", false
-	}
-	secondRelative := strings.IndexByte(handle[first+1:], '.')
-	if secondRelative < 0 {
-		return "", false
-	}
-	path := handle[first+1+secondRelative+1:]
-	if path == "" {
-		return "", false
-	}
-	return path, true
+	declaration, err := ParseNodeHandle(handle)
+	return declaration.Path, err == nil
 }
 
 func declarationsWithinProject(handles []string, root string) bool {
@@ -482,23 +464,23 @@ func projectInspectionError(
 	}
 }
 
-type updateSnapshotParams struct {
-	OpenProject string `json:"openProject"`
+type createSnapshotParams struct {
+	OpenProjects []string `json:"openProjects"`
 }
 
-type updateSnapshotResponse struct {
+type createSnapshotResponse struct {
 	Snapshot uint64            `json:"snapshot"`
 	Projects []projectResponse `json:"projects"`
 }
 
 type projectResponse struct {
-	ID             string `json:"id"`
+	Handle         uint64 `json:"handle"`
 	ConfigFileName string `json:"configFileName"`
 }
 
 type getSourceFileParams struct {
 	Snapshot uint64 `json:"snapshot"`
-	Project  string `json:"project"`
+	Project  uint64 `json:"project"`
 	File     string `json:"file"`
 }
 
@@ -508,50 +490,44 @@ type sourceFileResponse struct {
 
 type getSymbolAtLocationParams struct {
 	Snapshot uint64 `json:"snapshot"`
-	Project  string `json:"project"`
+	Project  uint64 `json:"project"`
 	Location string `json:"location"`
 }
 
 type getExportsOfSymbolParams struct {
-	Snapshot uint64 `json:"snapshot"`
-	Symbol   uint64 `json:"symbol"`
+	Symbol symbolReference `json:"symbol"`
 }
 
 type getTypeOfSymbolParams struct {
-	Snapshot uint64 `json:"snapshot"`
-	Project  string `json:"project"`
-	Symbol   uint64 `json:"symbol"`
+	Snapshot uint64          `json:"snapshot"`
+	Project  uint64          `json:"project"`
+	Symbol   symbolReference `json:"symbol"`
 }
 
 type typeToStringParams struct {
 	Snapshot uint64 `json:"snapshot"`
-	Project  string `json:"project"`
+	Project  uint64 `json:"project"`
 	Type     uint32 `json:"type"`
 }
 
-type getSymbolOfTypeParams struct {
+type checkerTypeParams struct {
 	Snapshot uint64 `json:"snapshot"`
-	Type     uint32 `json:"type"`
-}
-
-type getPropertiesOfTypeParams struct {
-	Snapshot uint64 `json:"snapshot"`
-	Project  string `json:"project"`
+	Project  uint64 `json:"project"`
 	Type     uint32 `json:"type"`
 }
 
 type symbolResponse struct {
-	ID           uint64   `json:"id"`
-	Name         string   `json:"name"`
-	Flags        uint32   `json:"flags"`
-	Declarations []string `json:"declarations"`
+	Reference    symbolReference `json:"reference"`
+	Name         string          `json:"name"`
+	Flags        uint32          `json:"flags"`
+	Declarations []string        `json:"declarations"`
 }
 
 type typeResponse struct {
-	ID                 uint32   `json:"id"`
-	Flags              uint32   `json:"flags"`
-	ObjectFlags        uint32   `json:"objectFlags"`
-	Target             uint32   `json:"target"`
-	AliasTypeArguments []uint32 `json:"aliasTypeArguments"`
-	Symbol             uint64   `json:"symbol"`
+	ID                 uint32                 `json:"id"`
+	Flags              uint32                 `json:"flags"`
+	ObjectFlags        uint32                 `json:"objectFlags"`
+	Target             uint32                 `json:"target"`
+	AliasTypeArguments []uint32               `json:"aliasTypeArguments"`
+	Symbol             compactSymbolReference `json:"symbol"`
 }

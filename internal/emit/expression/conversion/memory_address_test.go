@@ -14,7 +14,7 @@ func TestRawAddressConversionsRetainExactSelectedDomain(test *testing.T) {
 	for _, architecture := range []string{"386", "amd64"} {
 		test.Run(architecture, func(subtest *testing.T) {
 			directory := subtest.TempDir()
-			writeFile(subtest, filepath.Join(directory, "go.mod"), "module example.com/address\n\ngo 1.26.4\n")
+			writeFile(subtest, filepath.Join(directory, "go.mod"), "module example.com/address\n\ngo 1.28\n")
 			writeFile(subtest, filepath.Join(directory, "source.go"), `package conversion
 import "unsafe"
 type Address uintptr

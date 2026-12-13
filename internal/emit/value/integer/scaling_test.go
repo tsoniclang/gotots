@@ -23,7 +23,7 @@ func TestIntegerEmissionScalesWithUseSitesNotCarrierWidth(t *testing.T) {
 		directory := t.TempDir()
 		writeFile(t, filepath.Join(directory, "go.mod"), `module example.com/integerscaling
 
-go 1.26.4
+go 1.28
 `)
 		writeFile(t, filepath.Join(directory, "source.go"), source)
 		loaded, err := load.One(context.Background(), load.Request{

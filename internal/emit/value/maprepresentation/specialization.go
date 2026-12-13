@@ -123,7 +123,7 @@ func BuildSpecialization(
 	return Specialization{
 		heritage: []tsgo.HeritageClause{context.Factory().HeritageClause(
 			tsgo.HeritageClauseTokenKindExtendsKeyword,
-			[]tsgo.ExpressionWithTypeArguments{
+			[]tsgo.HeritageClauseElement{
 				context.Factory().ExpressionWithTypeArguments(
 					mapValueReference.Expression(context.Factory()),
 					[]tsgo.TypeNode{keyType, valueType},

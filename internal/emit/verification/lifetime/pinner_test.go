@@ -21,7 +21,7 @@ func TestPinnerPreservesProviderObligations(test *testing.T) {
 	}
 	project := test.TempDir()
 	for name, text := range map[string]string{
-		"go.mod": "module example.com/pinner\n\ngo 1.26.4\n",
+		"go.mod": "module example.com/pinner\n\ngo 1.28\n",
 		"source.go": `package lifetime
 import "runtime"
 

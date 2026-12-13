@@ -100,52 +100,21 @@ func (s *Scheduler) AppliedForWithWork(
 }
 
 func (s *Scheduler) WasSelected(requirement api.DeclarationRequirement) bool {
-	return s.certified.contains(requirement) || s.WasApplied(requirement)
+	return s.selection(requirement.Owner()).contains(requirement)
 }
 
 func (s *Scheduler) SelectedFor(
 	owner api.ArtifactOwner,
 ) []api.DeclarationRequirement {
-	certified, _ := s.certified.forOwner(owner, s.compare)
-	applied := s.AppliedFor(owner)
-	return merge(certified, applied, s.compare)
+	selected, _ := s.selection(owner).forOwner(owner, s.compare)
+	return selected
 }
 
-func merge(
-	left []api.DeclarationRequirement,
-	right []api.DeclarationRequirement,
-	compare func(api.DeclarationRequirement, api.DeclarationRequirement) int,
-) []api.DeclarationRequirement {
-	if len(left) == 0 {
-		return right
+func (s *Scheduler) selection(owner api.ArtifactOwner) ledger {
+	if _, fixed := s.certified.byOwner[owner]; fixed {
+		return s.certified
 	}
-	if len(right) == 0 {
-		return left
-	}
-	result := make(
-		[]api.DeclarationRequirement,
-		0,
-		len(left)+len(right),
-	)
-	leftIndex := 0
-	rightIndex := 0
-	for leftIndex < len(left) && rightIndex < len(right) {
-		switch order := compare(left[leftIndex], right[rightIndex]); {
-		case order < 0:
-			result = append(result, left[leftIndex])
-			leftIndex++
-		case order > 0:
-			result = append(result, right[rightIndex])
-			rightIndex++
-		default:
-			result = append(result, left[leftIndex])
-			leftIndex++
-			rightIndex++
-		}
-	}
-	result = append(result, left[leftIndex:]...)
-	result = append(result, right[rightIndex:]...)
-	return result
+	return s.applied
 }
 
 func (s *Scheduler) ConsumedBy(
@@ -336,21 +305,35 @@ func (s *Scheduler) CertifiedEmpty() bool {
 	return s.certified.empty()
 }
 
-func (s *Scheduler) CertifiedContains(
-	requirement api.DeclarationRequirement,
-) bool {
-	return s.certified.contains(requirement)
+func (s *Scheduler) UncertifiedRequirement() (api.DeclarationRequirement, bool) {
+	var first api.DeclarationRequirement
+	found := false
+	for owner, accepted := range s.certified.byOwner {
+		for requirement := range s.active.byOwner[owner] {
+			if _, certified := accepted[requirement]; !certified &&
+				(!found || s.compare(requirement, first) < 0) {
+				first = requirement
+				found = true
+			}
+		}
+	}
+	return first, found
 }
 
 func (s *Scheduler) InstallCertified(
+	owners []api.ArtifactOwner,
 	requirements []api.DeclarationRequirement,
 ) bool {
 	if !s.certified.empty() {
 		return false
 	}
 	selected := newLedger()
+	for _, owner := range owners {
+		selected.byOwner[owner] = nil
+	}
 	for _, requirement := range requirements {
-		if selected.contains(requirement) {
+		if _, fixed := selected.byOwner[requirement.Owner()]; !fixed ||
+			selected.contains(requirement) {
 			return false
 		}
 		selected.add(requirement)

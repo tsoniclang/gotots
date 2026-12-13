@@ -140,7 +140,7 @@ console.log(String(Audit()));
 	writeProgramFile(t, filepath.Join(goRunner, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/crosslocal v0.0.0
 
@@ -265,7 +265,7 @@ console.log(String(Audit()));
 	writeProgramFile(t, filepath.Join(goRunner, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/deferredfree v0.0.0
 

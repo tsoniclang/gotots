@@ -49,48 +49,32 @@ export class Once {
   }
 }
 
-export function OnceFunc(
-  f: (() => void) | undefined,
-): () => void {
-  let state: "idle" | "running" | "done" | "panicked" = "idle";
-  let panicValue: unknown;
-  return (): void => {
-    if (state === "panicked") {
-      throw panicValue;
-    }
-    if (state === "done") {
-      return;
-    }
-    if (state === "running") {
-      GoPanic.raiseRuntime(
-        "sync: OnceFunc would block under serial execution",
-      );
-    }
-    state = "running";
-    try {
-      if (f === undefined) {
-        GoPanic.raiseRuntime("sync.OnceFunc called with nil function");
-      }
-      f();
-      state = "done";
-    } catch (failure) {
-      panicValue = failure;
-      state = "panicked";
-      throw failure;
-    }
+export function OnceFunc(callback: (() => void) | undefined): () => void {
+  return onceResult("OnceFunc", callback);
+}
+
+export function OnceValue<Value>(callback: (() => Value) | undefined): () => Value {
+  return onceResult("OnceValue", callback);
+}
+
+export function OnceValues<First, Second>(
+  callback: (() => [First, Second]) | undefined,
+): () => [First, Second] {
+  const pair = onceResult("OnceValues", callback);
+  return () => {
+    const result = pair();
+    return [result[0], result[1]];
   };
 }
 
-export function OnceValue<T>(
-  f: (() => T) | undefined,
-): () => T {
+function onceResult<Value>(operation: string, callback: (() => Value) | undefined): () => Value {
   type Outcome =
     | { readonly kind: "idle" }
     | { readonly kind: "running" }
-    | { readonly kind: "done"; readonly value: T }
+    | { readonly kind: "done"; readonly value: Value }
     | { readonly kind: "panicked"; readonly value: unknown };
   let outcome: Outcome = { kind: "idle" };
-  return (): T => {
+  return (): Value => {
     if (outcome.kind === "panicked") {
       throw outcome.value;
     }
@@ -99,20 +83,22 @@ export function OnceValue<T>(
     }
     if (outcome.kind === "running") {
       GoPanic.raiseRuntime(
-        "sync: OnceValue would block under serial execution",
+        `sync: ${operation} would block under serial execution`,
       );
     }
     outcome = { kind: "running" };
     try {
-      if (f === undefined) {
-        GoPanic.raiseRuntime("sync.OnceValue called with nil function");
+      if (callback === undefined) {
+        GoPanic.raiseRuntime(`sync.${operation} called with nil function`);
       }
-      const value = f();
+      const value = callback();
       outcome = { kind: "done", value };
       return value;
     } catch (failure) {
       outcome = { kind: "panicked", value: failure };
       throw failure;
+    } finally {
+      callback = undefined;
     }
   };
 }

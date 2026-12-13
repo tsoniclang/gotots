@@ -73,6 +73,36 @@ func FieldStoreTarget(
 			return api.StoreTargetEmission{}, err
 		}
 	}
+	return fieldStore(context, children, source, resolved, receiver)
+}
+
+func LiteralFieldStore(
+	context api.Context,
+	children api.ChildEmitter,
+	source ast.Node,
+	root *types.Named,
+	receiver api.ExpressionEmission,
+	fields []api.ContextualStructField,
+) (api.StoreTargetEmission, error) {
+	if len(fields) == 0 {
+		return api.StoreTargetEmission{}, &api.InvariantError{Role: context.Role(), Reason: "empty literal field path"}
+	}
+	resolved := path{root: root, fields: make([]*types.Var, len(fields))}
+	for index, field := range fields {
+		resolved.fields[index] = field.Selected()
+	}
+	resolved.effective = fields[len(fields)-1].Selected().Type()
+	return fieldStore(context, children, source, resolved, receiver)
+}
+
+func fieldStore(
+	context api.Context,
+	children api.ChildEmitter,
+	source ast.Node,
+	resolved path,
+	receiver api.ExpressionEmission,
+) (api.StoreTargetEmission, error) {
+	var err error
 	receiverType := resolved.root
 	for _, field := range resolved.fields[:len(resolved.fields)-1] {
 		receiver, receiverType, err = projectMutableFieldValue(
@@ -149,6 +179,20 @@ func addressSource(
 		return api.ExpressionEmission{},
 			api.Unsupported(context, api.CategoryExpression, source)
 	}
+	if _, _, _, pointer := pointerType(resolved.root); !pointer {
+		_, selected, err := prefixField(context, resolved.root, resolved.fields[0])
+		if err != nil {
+			return api.ExpressionEmission{}, err
+		}
+		if selected {
+			resolved.root = types.NewPointer(resolved.root)
+			address, err := children.Address(context.WithRole(api.RoleFieldReceiver).WithExpectedType(resolved.root), rootSource)
+			if err != nil {
+				return api.ExpressionEmission{}, err
+			}
+			return projectAddress(context, children, source, resolved, address)
+		}
+	}
 	root, err := children.Expression(
 		context.
 			WithRole(api.RoleFieldReceiver).
@@ -172,7 +216,30 @@ func projectAddress(
 	currentType := resolved.root
 	for index, field := range resolved.fields {
 		var err error
-		if _, _, _, pointer := pointerType(currentType); pointer {
+		if _, parent, defined, pointer := pointerType(currentType); pointer {
+			owner, selected, err := prefixField(context, parent, field)
+			if err != nil {
+				return api.ExpressionEmission{}, err
+			}
+			if selected {
+				if defined {
+					model, _ := definedtype.ResolvePointer(currentType)
+					current, err = model.Project(context, current)
+					if err != nil {
+						return api.ExpressionEmission{}, err
+					}
+				}
+				guarded, err := pointermarker.Guard(context, current)
+				if err != nil {
+					return api.ExpressionEmission{}, err
+				}
+				current, err = namedstructstorage.LocationProjection(context, owner, guarded, true)
+				if err != nil || index == len(resolved.fields)-1 {
+					return current, err
+				}
+				currentType = types.NewPointer(field.Type())
+				continue
+			}
 			current, currentType, err = loadAddressParent(
 				context,
 				children,
@@ -198,6 +265,18 @@ func projectAddress(
 				field,
 			)
 		}
+		_, nextPrefix, err := prefixField(context, field.Type(), resolved.fields[index+1])
+		if err != nil {
+			return api.ExpressionEmission{}, err
+		}
+		if nextPrefix {
+			current, err = addressField(context, children, source, currentType, current, field)
+			if err != nil {
+				return api.ExpressionEmission{}, err
+			}
+			currentType = types.NewPointer(field.Type())
+			continue
+		}
 		current, currentType, err = projectMutableFieldValue(
 			context,
 			children,
@@ -212,6 +291,18 @@ func projectAddress(
 	}
 	return api.ExpressionEmission{},
 		api.Unsupported(context, api.CategoryExpression, source)
+}
+
+func prefixField(context api.Context, parent types.Type, field *types.Var) (*types.Named, bool, error) {
+	if !field.Embedded() {
+		return nil, false, nil
+	}
+	owner, first, ok := namedstructstorage.Prefix(context, parent)
+	if !ok || first != field {
+		return nil, false, nil
+	}
+	selected, err := context.ResolveNamedStructOperation(owner.Obj(), api.NamedStructOperationEnclosing)
+	return owner, selected, err
 }
 
 func addressField(

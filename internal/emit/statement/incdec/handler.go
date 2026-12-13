@@ -61,9 +61,7 @@ func EmitExpression(
 	)
 	if supportsInteger &&
 		!context.ScalarABI().RequiresExactIntegerResult(integerAlias) &&
-		!target.IsAccessor() &&
-		!target.IsProperty() &&
-		(!target.UsesCanonicalStorage() || !requiresStorageProjection) {
+		target.CanUpdateDirectly(requiresStorageProjection) {
 		return api.DirectExpression(
 			context.Factory().PostfixUnaryExpression(
 				target.Value(),

@@ -41,6 +41,9 @@ import {
   SlicesSortStableFuncKernel as SortStableFunc,
   SlicesSortedFuncKernel as SortedFunc,
   SlicesSortedKernel as Sorted,
+  SlicesBackwardKernel as Backward,
+  SlicesMaxKernel as Max,
+  SlicesMinKernel as Min,
   SlicesValuesKernel as Values,
 } from "../src/internal/facets/generic-slices-kernel.js";
 
@@ -58,6 +61,37 @@ const lessValue = <T extends number | string>(left: T, right: T): boolean => (
 const sliceValue = <T>(source: RuntimeSlice<T>): RuntimeSlice<T> => source;
 const zeroNumber = (): number => 0;
 const zeroString = (): string => "";
+
+test("slices extrema use the selected operation for signed zero and NaN", () => {
+  const maximum = (...numbers: number[]) => Max(Math.max, sliceValue, copyNumber, copyNumber, RuntimeSlice.literal(numbers));
+  const minimum = (...numbers: number[]) => Min(Math.min, sliceValue, copyNumber, copyNumber, RuntimeSlice.literal(numbers));
+  assert.equal(maximum(-0, 0), 0);
+  assert.equal(minimum(0, -0), -0);
+  assert.equal(maximum(10, NaN), NaN);
+  assert.equal(minimum(NaN, 1), NaN);
+  assert.throws(() => maximum());
+  assert.throws(() => minimum());
+});
+
+test("slices.Backward reads each reached element at its original reverse index", () => {
+  const source = RuntimeSlice.literal([1, 2, 3]);
+  const reads: number[] = [];
+  const sequence = Backward<RuntimeSlice<number>, number, number>(
+    sliceValue,
+    copyNumber,
+    value => { reads.push(value); return value; },
+    source,
+  );
+  const visited: [bigint, number][] = [];
+  sequence.value?.((index, value) => {
+    visited.push([index, value]);
+    source.set(1, 42);
+    return index !== 1n;
+  });
+  assert.deepEqual(visited, [[2n, 3], [1n, 42]]);
+  assert.deepEqual(reads, [3, 42]);
+  Backward(sliceValue, copyNumber, copyNumber, RuntimeSlice.nil<number>()).value?.(undefined);
+});
 
 test("slices search and comparison operations are generic", (): void => {
   const source = RuntimeSlice.literal([1, 3, 3, 8]);

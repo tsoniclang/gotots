@@ -26,6 +26,7 @@ import {
   ContainsRune,
   Count,
   Cut,
+  CutLast,
   CutPrefix,
   CutSuffix,
   EqualFold,
@@ -38,6 +39,7 @@ import {
   IndexRune,
   Join,
   LastIndex,
+  LastIndexAny,
   LastIndexByte,
   LastIndexFunc,
   Lines,
@@ -51,6 +53,7 @@ import {
   Replacer,
   Split,
   SplitN,
+  SplitSeq,
   ToLower,
   ToUpper,
   ToValidUTF8,
@@ -244,3 +247,24 @@ func main() {
   )
 }
 `;
+test("last search and lazy split use original Go byte indices", () => {
+  const value = GoString.fromText("a:\xc3\xa9:b:");
+  const colon = GoString.fromText(":");
+  assert.equal(LastIndexAny(value, GoString.fromText("a\xc3\xa9")), 2n);
+  assert.equal(LastIndexAny(value, GoString.empty), -1n);
+  assert.equal(LastIndexAny(GoString.fromText("x\xff"), GoString.fromText("\xef\xbf\xbd")), 1n);
+  const [prefix, suffix, found] = CutLast(value, colon);
+  assert.equal(found, true);
+  assert.equal(prefix.text(), "a:\xc3\xa9:b");
+  assert.equal(suffix.text(), "");
+  assert.deepEqual(CutLast(value, GoString.fromText("!")), [value, GoString.empty, false]);
+  const parts: string[] = [];
+  SplitSeq(value, colon).value?.((part) => parts.push(part.text()) < 2);
+  assert.deepEqual(parts, ["a", "\xc3\xa9"]);
+  parts.length = 0;
+  SplitSeq(value, colon).value?.((part) => parts.push(part.text()) > 0);
+  assert.deepEqual(parts, ["a", "\xc3\xa9", "b", ""]);
+  parts.length = 0;
+  SplitSeq(GoString.fromText("\xc3\xa9\xff"), GoString.empty).value?.((part) => parts.push(part.text()) > 0);
+  assert.deepEqual(parts, ["\xc3\xa9", "\xff"]);
+});

@@ -34,8 +34,6 @@ import {
 import { state as ioState } from "../io.js";
 import type { Time } from "../time.js";
 
-const modeTypeMask = 0x8f28_0000;
-
 export class FileMode {
   constructor(readonly value: uint32) {}
 
@@ -76,7 +74,17 @@ export class FileMode {
 
 export const ModeDir = new FileMode(0x8000_0000);
 export const ModeSymlink = new FileMode(0x0800_0000);
+export const ModeDevice = new FileMode(0x0400_0000);
+export const ModeNamedPipe = new FileMode(0x0200_0000);
+export const ModeSocket = new FileMode(0x0100_0000);
+export const ModeSetuid = new FileMode(0x0080_0000);
+export const ModeSetgid = new FileMode(0x0040_0000);
+export const ModeCharDevice = new FileMode(0x0020_0000);
+export const ModeSticky = new FileMode(0x0010_0000);
 export const ModeIrregular = new FileMode(0x0008_0000);
+
+const modeTypeMask = ModeDir.value | ModeDevice.value | ModeSymlink.value | ModeNamedPipe.value
+  | ModeSocket.value | ModeCharDevice.value | ModeIrregular.value;
 
 export interface DirEntry extends GoInterfaceValue {
   Info(): [FileInfo | undefined, GoError | undefined];

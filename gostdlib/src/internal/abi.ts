@@ -25,6 +25,10 @@ export class TypeOff {
   constructor(readonly value: int32) {}
 }
 
+export class UFlag {
+  constructor(readonly value: uint16) {}
+}
+
 type EqualFunction =
   | ((
       argument0: RawPointer | undefined,
@@ -77,16 +81,19 @@ export class UncommonType {
   Mcount: uint16;
   Xcount: uint16;
   Moff: uint32;
+  Flags: UFlag;
 
   constructor(fields: {
     PkgPath: NameOff;
     Mcount: uint16;
     Xcount: uint16;
     Moff: uint32;
+    Flags: UFlag;
   }) {
     this.PkgPath = fields.PkgPath;
     this.Mcount = fields.Mcount;
     this.Xcount = fields.Xcount;
     this.Moff = fields.Moff;
+    this.Flags = fields.Flags;
   }
 }

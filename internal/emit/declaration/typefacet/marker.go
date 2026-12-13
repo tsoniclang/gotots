@@ -72,7 +72,7 @@ func Build(
 	}
 	slices.Sort(selected)
 	members := make([]tsgo.ClassElement, 0, len(selected))
-	implements := make([]tsgo.ExpressionWithTypeArguments, 0, len(selected))
+	implements := make([]tsgo.HeritageClauseElement, 0, len(selected))
 	for _, facet := range selected {
 		targetType := targetTypes[facet]
 		tokenSymbol, contractSymbol := runtimeSymbols(facet)
@@ -108,8 +108,8 @@ func Build(
 		))
 		implements = append(
 			implements,
-			context.Factory().ExpressionWithTypeArguments(
-				contract.Expression(context.Factory()),
+			context.Factory().TypeReferenceNode(
+				contract.EntityName(context.Factory()),
 				[]tsgo.TypeNode{targetType},
 			),
 		)

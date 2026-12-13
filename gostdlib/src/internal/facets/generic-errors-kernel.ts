@@ -2,7 +2,7 @@ import type { GoInterfaceValue } from "@gotots/runtime/interface-value.js";
 import type { bool } from "@gotots/gostdlib/internal/scalars.js";
 
 import {
-  MessageWrappedErrors,
+  MultipleCauses,
   WrappedProviderError,
 } from "../portable/errors/tree.js";
 import { sliceValues } from "../runtime/slice.js";
@@ -34,7 +34,7 @@ function asType<ErrorType>(
       current = current.Unwrap();
       continue;
     }
-    if (current instanceof MessageWrappedErrors) {
+    if (current instanceof MultipleCauses) {
       for (const cause of sliceValues(current.Unwrap())) {
         const nested = asType(assertError, cause, absent);
         if (nested[1]) {

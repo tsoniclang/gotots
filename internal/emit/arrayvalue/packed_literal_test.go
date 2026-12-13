@@ -121,7 +121,7 @@ func compilePackedArrayFixtureWithOptions(
 	writeFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/packedarray\n\ngo 1.26.4\n",
+		"module example.com/packedarray\n\ngo 1.28\n",
 	)
 	writeFile(t, filepath.Join(directory, "values.go"), packedArraySource())
 	program, err := load.Load(context.Background(), load.Request{
@@ -182,7 +182,7 @@ func executePackedArrayGo(t *testing.T, directory string) string {
 	writeFile(
 		t,
 		filepath.Join(fixtureDirectory, "go.mod"),
-		"module example.com/packedarray\n\ngo 1.26.4\n",
+		"module example.com/packedarray\n\ngo 1.28\n",
 	)
 	writeFile(
 		t,
@@ -191,7 +191,7 @@ func executePackedArrayGo(t *testing.T, directory string) string {
 	)
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), `module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/packedarray v0.0.0
 

@@ -15,7 +15,7 @@ func TestEnvironmentObligationsAreCanonicalAndImmutable(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/obligations\n\ngo 1.26.4\n",
+		"module example.com/obligations\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package obligations
 

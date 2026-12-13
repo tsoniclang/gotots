@@ -38,6 +38,10 @@ export function Div64(
 }
 
 export function Len(value: uint): int {
+  return Len64(value);
+}
+
+export function Len64(value: uint64): int {
   const bits = uint64BigInt(value);
   return bits === 0n ? 0n : integerFromHost(bits.toString(2).length);
 }
@@ -105,6 +109,14 @@ export function Mul64(left: uint64, right: uint64): [uint64, uint64] {
     uint64Value(product >> uint64WidthBigInt),
     uint64Value(product),
   ];
+}
+
+export function TrailingZeros(value: uint): int {
+  const bits = uint64BigInt(value);
+  if (bits === 0n) return 64n;
+  const lower = Number(bits & 0xffff_ffffn);
+  const word = lower === 0 ? Number(bits >> 32n) : lower;
+  return integerFromHost((lower === 0 ? 63 : 31) - Math.clz32(word & -word));
 }
 
 function uint64BigInt(value: uint64): bigint {

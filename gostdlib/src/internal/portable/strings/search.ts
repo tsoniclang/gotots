@@ -11,6 +11,7 @@ import type {
 import { hostInteger, integerFromHost } from "../../host-integer.js";
 
 import {
+  decodeLastRune,
   decodeRuneAt,
   encodeRune,
   runeCount,
@@ -92,7 +93,14 @@ export function Count(text: gostring, substring: gostring): int {
 }
 
 export function Cut(text: gostring, separator: gostring): [gostring, gostring, bool] {
-  const index = text.text().indexOf(separator.text());
+  return cutAt(text, separator, text.text().indexOf(separator.text()));
+}
+
+export function CutLast(text: gostring, separator: gostring): [gostring, gostring, bool] {
+  return cutAt(text, separator, text.text().lastIndexOf(separator.text()));
+}
+
+function cutAt(text: gostring, separator: gostring, index: number): [gostring, gostring, bool] {
   return index < 0
     ? [text, GoString.empty, false]
     : [text.slice(0, index), text.slice(index + Number(separator.sourceLength())), true];
@@ -146,6 +154,18 @@ export function IndexFunc(
 
 export function LastIndex(text: gostring, substring: gostring): int {
   return integerFromHost(text.text().lastIndexOf(substring.text()));
+}
+
+export function LastIndexAny(text: gostring, characters: gostring): int {
+  if (characters.sourceLength() === 0 || characters.sourceLength() === 0n) return -1n;
+  const allowed = runeSet(characters);
+  let end = Number(text.sourceLength());
+  while (end > 0) {
+    const [rune, width] = decodeLastRune(text, end);
+    end -= hostInteger(width);
+    if (allowed.has(rune)) return integerFromHost(end);
+  }
+  return -1n;
 }
 
 export function LastIndexByte(text: gostring, value: uint8): int {

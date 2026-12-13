@@ -52,6 +52,9 @@ func EmitUse(
 		return api.ExpressionEmission{},
 			api.Unsupported(context, api.CategoryExpression, source)
 	}
+	if parameter, generic := api.GenericTypeParameter(facts.Type); generic {
+		return EmitValue(context, source, parameter, facts.Value)
+	}
 	projection, defined, wrapsDefined, ok := effectiveProjection(
 		context,
 		facts,
@@ -177,6 +180,10 @@ func EmitFolded(
 	facts, ok := context.TypesInfo().TypeAndValue(source)
 	if !ok || facts.Value == nil {
 		return api.ExpressionEmission{}, false, nil
+	}
+	if parameter, generic := api.GenericTypeParameter(facts.Type); generic {
+		target, err := EmitValue(context, source, parameter, facts.Value)
+		return target, true, err
 	}
 	projection, defined, wrapsDefined, ok := effectiveProjection(
 		context,

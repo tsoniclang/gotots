@@ -19,7 +19,7 @@ func TestSourceImplementationOwnsPrivateStateAndInitialization(t *testing.T) {
 	writeSourceImplementationFixture(
 		t,
 		filepath.Join(root, "go.mod"),
-		"module example.test/app\n\ngo 1.26.4\n",
+		"module example.test/app\n\ngo 1.28\n",
 	)
 	writeSourceImplementationFixture(t, filepath.Join(root, "fast", "fast.go"), `package fast
 

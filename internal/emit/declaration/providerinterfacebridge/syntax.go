@@ -203,64 +203,31 @@ func isDefined(
 func fromMethod(
 	factory tsgo.Factory,
 	name string,
-	providerType api.NameReference,
-	canonicalType string,
+	providerType tsgo.TypeNode,
+	canonical api.InterfaceContractReference,
 ) tsgo.MethodDeclaration {
 	value := factory.Identifier("value")
+	original := factory.Identifier("original")
+	recoverValue := factory.CallExpression(
+		factory.PropertyAccessExpression(value, nil, factory.Identifier(contract.GeneratedMember), tsgo.NodeFlagsNone),
+		factory.QuestionDotToken(), nil, nil, tsgo.NodeFlagsOptionalChain,
+	)
 	return factory.MethodDeclaration(
-		[]tsgo.ModifierLike{factory.StaticKeyword()},
-		nil,
-		factory.Identifier(api.ProviderBridgeFromMember),
-		nil,
-		nil,
-		[]tsgo.ParameterDeclaration{
-			parameter(
-				factory,
-				value,
-				nullableReferenceType(factory, providerType),
-			),
-		},
-		nullableType(factory, canonicalType),
-		factory.Block(
-			[]tsgo.Statement{
-				factory.ReturnStatement(
-					factory.ConditionalExpression(
-						factory.BinaryExpression(
-							nil,
-							value,
-							nil,
-							factory.BinaryOperatorToken(
-								tsgo.BinaryOperatorEqualsEqualsEqualsToken,
-							),
-							factory.Identifier("undefined"),
-						),
-						factory.QuestionToken(),
-						factory.Identifier("undefined"),
-						factory.ColonToken(),
-						factory.ConditionalExpression(
-							factory.BinaryExpression(
-								nil,
-								value,
-								nil,
-								factory.BinaryOperatorToken(
-									tsgo.BinaryOperatorInstanceOfKeyword,
-								),
-								factory.Identifier(name),
-							),
-							factory.QuestionToken(),
-							value,
-							factory.ColonToken(),
-							factory.NewExpression(
-								factory.Identifier(name),
-								nil,
-								[]tsgo.Expression{value},
-							),
-						),
-					),
-				),
-			},
-			true,
-		),
+		[]tsgo.ModifierLike{factory.StaticKeyword()}, nil, factory.Identifier(api.ProviderBridgeFromMember),
+		nil, nil, []tsgo.ParameterDeclaration{parameter(factory, value, providerType)},
+		nullableType(factory, canonical.TypeName()),
+		factory.Block([]tsgo.Statement{
+			profileUndefinedReturn(factory, value),
+			factory.IfStatement(profileInstanceOf(factory, value, name), factory.ReturnStatement(value), nil),
+			factory.VariableStatement(nil, factory.VariableDeclarationList([]tsgo.VariableDeclaration{
+				factory.VariableDeclaration(original, nil, nil, recoverValue),
+			}, tsgo.NodeFlagsConst)),
+			factory.ReturnStatement(factory.ConditionalExpression(
+				factory.CallExpression(factory.Identifier(canonical.GuardName()), nil, nil, []tsgo.Expression{original}, tsgo.NodeFlagsNone),
+				factory.QuestionToken(), original, factory.ColonToken(),
+				factory.NewExpression(factory.Identifier(name), nil, []tsgo.Expression{value}),
+			)),
+		}, true),
 	)
 }
 

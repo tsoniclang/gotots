@@ -127,6 +127,7 @@ type concreteNode struct {
 	InlineAliases  []string
 	GenericAliases []string
 	VariantOf      string
+	NarrowedField  string
 	Constructible  bool
 	UnsupportedAny bool
 }
@@ -165,7 +166,7 @@ func loadModel(directory string) (*schemaModel, error) {
 	if err := decoder.Decode(&schema); err != nil {
 		return nil, fmt.Errorf("decode ast.json: %w", err)
 	}
-	kinds, err := parseEnumFile(filepath.Join(directory, "upstream", "syntaxKind.enum.ts"), "SyntaxKind")
+	kinds, err := parseEnumFile(filepath.Join(directory, "upstream", "syntaxKind.d.ts"), "SyntaxKind")
 	if err != nil {
 		return nil, err
 	}
@@ -247,7 +248,7 @@ func (m *schemaModel) buildKindModel() error {
 	for index, name := range m.canonicalKinds {
 		value, exists := m.syntaxKindByName[name]
 		if !exists {
-			return fmt.Errorf("canonical syntax kind %s is absent from syntaxKind.enum.ts", name)
+			return fmt.Errorf("canonical syntax kind %s is absent from syntaxKind.d.ts", name)
 		}
 		if value != uint32(index) {
 			return fmt.Errorf("syntax kind %s = %d, schema position is %d", name, value, index)
@@ -333,6 +334,9 @@ func (m *schemaModel) buildNodeModel() error {
 				Constructible: true,
 			})
 		}
+	}
+	if err := m.loadNarrowings(); err != nil {
+		return err
 	}
 	if err := m.assignUnionAliases(); err != nil {
 		return err

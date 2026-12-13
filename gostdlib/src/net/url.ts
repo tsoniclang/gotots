@@ -2,7 +2,8 @@ import type { GoError } from "@gotots/runtime/interface-value.js";
 import { GoString } from "@gotots/runtime/string-value.js";
 import type { bool, gostring } from "@gotots/gostdlib/internal/scalars.js";
 
-import { escapePathSegment, escapeQuery } from "../internal/portable/url/escape.js";
+import { GoPanic } from "@gotots/runtime/panic.js";
+import { decode, encode, escapedComponent, EscapeMode, escapePathSegment, escapeQuery, escapeUserPassword } from "../internal/portable/url/escape.js";
 import {
   parseURL,
   type ParsedURL,
@@ -10,17 +11,21 @@ import {
 } from "../internal/portable/url/parse.js";
 import { ProviderError } from "../internal/runtime/error.js";
 
-export abstract class Userinfo {
-  protected constructor() {}
-}
-
-class ParsedUserinfoValue extends Userinfo {
+export class Userinfo {
   constructor(
     readonly username: gostring,
     readonly password: gostring,
     readonly passwordPresent: bool,
-  ) {
-    super();
+  ) {}
+
+  static String(receiver: Userinfo | undefined): gostring {
+    if (receiver === undefined) {
+      return GoString.empty;
+    }
+    const name = escapeUserPassword(receiver.username);
+    return receiver.passwordPresent
+      ? GoString.fromText(name.text() + ":" + escapeUserPassword(receiver.password).text())
+      : name;
   }
 }
 
@@ -36,12 +41,51 @@ export class URL {
   RawFragment: gostring = GoString.empty;
   ForceQuery: bool = false;
   OmitHost: bool = false;
+
+  static String(receiver: URL | undefined): gostring {
+    const url = receiver ?? GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    let result = url.Scheme.text() ? url.Scheme.text() + ":" : "";
+    if (url.Opaque.text()) {
+      result += url.Opaque.text();
+    } else {
+      const host = url.Host.text();
+      const omit = url.OmitHost && !host && !url.User;
+      if (!omit && (result || host || url.User)) {
+        if (host || url.Path.text() || url.User) {
+          result += "//";
+        }
+        if (url.User) {
+          result += Userinfo.String(url.User).text() + "@";
+        }
+        result += encode(url.Host, EscapeMode.Host).text();
+      }
+      let path = escapedComponent(url.RawPath, url.Path, EscapeMode.Path).text();
+      if (omit && path.startsWith("//")) {
+        result += "%2F";
+        path = path.slice(1);
+      }
+      if (path && !path.startsWith("/") && host) {
+        result += "/";
+      }
+      if (!result && /^[^/]*:/u.test(path)) {
+        result += "./";
+      }
+      result += path;
+    }
+    if (url.ForceQuery || url.RawQuery.text()) {
+      result += "?" + url.RawQuery.text();
+    }
+    if (url.Fragment.text()) {
+      result += "#" + escapedComponent(url.RawFragment, url.Fragment, EscapeMode.Fragment).text();
+    }
+    return GoString.fromText(result);
+  }
 }
 
 function materializeUserinfo(source: ParsedUserinfo | undefined): Userinfo | undefined {
   return source === undefined
     ? undefined
-    : new ParsedUserinfoValue(source.username, source.password, source.passwordPresent);
+    : new Userinfo(source.username, source.password, source.passwordPresent);
 }
 
 function materializeURL(source: ParsedURL): URL {
@@ -66,6 +110,17 @@ export function Parse(rawURL: gostring): [URL | undefined, GoError | undefined] 
   } catch (failure) {
     if (failure instanceof URIError) {
       return [undefined, ProviderError.fromText(`parse ${JSON.stringify(rawURL.text())}: ${failure.message}`)];
+    }
+    throw failure;
+  }
+}
+
+export function PathUnescape(value: gostring): [gostring, GoError | undefined] {
+  try {
+    return [decode(value, EscapeMode.PathSegment), undefined];
+  } catch (failure) {
+    if (failure instanceof URIError) {
+      return [GoString.empty, ProviderError.fromText(failure.message)];
     }
     throw failure;
   }

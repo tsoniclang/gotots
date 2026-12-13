@@ -174,12 +174,21 @@ func Load(ctx context.Context, request Request) (*Program, error) {
 	}
 	var sourcePackages []*packages.Package
 	var environmentPackages []*packages.Package
-	packages.Visit(loaded, nil, func(current *packages.Package) {
+	ownsSource := func(current *packages.Package) bool {
 		_, selected := selectedSet[current]
-		if selected ||
-			current.Module != nil &&
-				(!request.ContractDependencies || current.Module.Main) {
+		return selected ||
+			current.Module == nil && environmentcontract.StandardLibrarySource(current.PkgPath) ||
+			current.Module != nil && (!request.ContractDependencies || current.Module.Main)
+	}
+	packages.Visit(loaded, func(current *packages.Package) bool {
+		if ownsSource(current) {
 			sourcePackages = append(sourcePackages, current)
+			return true
+		}
+		return false
+	}, nil)
+	packages.Visit(loaded, nil, func(current *packages.Package) {
+		if ownsSource(current) {
 			return
 		}
 		environmentPackages = append(environmentPackages, current)
@@ -214,6 +223,15 @@ func Load(ctx context.Context, request Request) (*Program, error) {
 	toolchainKey := currentToolchainKey(buildProfile)
 	byLoaded := make(map[*packages.Package]*Package, len(sourcePackages))
 	for _, current := range sourcePackages {
+		if current.Module == nil {
+			if !environmentcontract.StandardLibrarySource(current.PkgPath) ||
+				current.Dir != filepath.Join(selectedGo.Root(), "src", filepath.FromSlash(current.PkgPath)) {
+				return nil, &Error{
+					Pattern: request.Pattern,
+					Reason:  current.PkgPath + " is not a source-owned package of the selected toolchain",
+				}
+			}
+		}
 		sourcePackage, err := wrapPackage(
 			request.Pattern,
 			current,
@@ -231,6 +249,10 @@ func Load(ctx context.Context, request Request) (*Program, error) {
 		program.packages = append(program.packages, sourcePackage)
 		program.byPath[sourcePackage.path] = sourcePackage
 		program.byTypes[sourcePackage.typesPackage] = sourcePackage
+		if current.Module == nil {
+			sourcePackage.contractKey = toolchainKey
+			sourcePackage.sourceRoot = filepath.Join(selectedGo.Root(), "src")
+		}
 		sourcePackage.program = program
 		byLoaded[current] = sourcePackage
 	}

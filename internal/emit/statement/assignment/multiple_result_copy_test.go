@@ -15,7 +15,7 @@ func TestMultipleResultDestinationsUseTheRHSOwnershipEvidence(t *testing.T) {
 	writeFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/resultcopy\n\ngo 1.26.4\n",
+		"module example.com/resultcopy\n\ngo 1.28\n",
 	)
 	writeFile(t, filepath.Join(directory, "source.go"), `package resultcopy
 

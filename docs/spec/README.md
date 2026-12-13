@@ -24,7 +24,7 @@ contracts. A selected target separately lowers that checked artifact to its
 executable representation. Any intentional departure from Go semantics is
 named in the target profile and may not be described as exact.
 
-It is a general Go compiler. `typescript-go` is an acceptance corpus, not a
+It is a general Go compiler. Microsoft's TypeScript compiler is an acceptance corpus, not a
 production dependency, language authority, package-name exception, or source
 of privileged translation rules.
 

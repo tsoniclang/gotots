@@ -127,12 +127,14 @@ func selectedMethodCall(
 			requests = append(requests, reference.Requests()...)
 			break
 		}
-		if len(typeArguments) != 0 {
+		signature := method.Signature()
+		if len(typeArguments) != signature.RecvTypeParams().Len()+signature.TypeParams().Len() {
 			return nil, nil, &api.InvariantError{
 				Role:   context.Role(),
-				Reason: "instance class method received method type arguments",
+				Reason: "instance class method type argument count is inconsistent",
 			}
 		}
+		typeArguments = typeArguments[signature.RecvTypeParams().Len():]
 		callee = context.Factory().PropertyAccessExpression(
 			receiver,
 			nil,

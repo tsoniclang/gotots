@@ -66,8 +66,8 @@ func testStaticSpecialization(
 	if len(heritage) != 1 ||
 		heritage[0].Token() != tsgo.HeritageClauseTokenKindExtendsKeyword ||
 		len(heritage[0].Types()) != 1 ||
-		heritage[0].Types()[0].Expression().(tsgo.Identifier).Text() != "GoMapValue" ||
-		len(heritage[0].Types()[0].TypeArguments()) != 2 {
+		heritage[0].Types()[0].(tsgo.ExpressionWithTypeArguments).Expression().(tsgo.Identifier).Text() != "GoMapValue" ||
+		len(heritage[0].Types()[0].(tsgo.ExpressionWithTypeArguments).TypeArguments()) != 2 {
 		t.Fatalf("specialization heritage = %#v, want GoMapValue<Key,Box>", heritage)
 	}
 	heritage[0] = nil

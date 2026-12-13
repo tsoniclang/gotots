@@ -11,12 +11,13 @@ import (
 	selectionvalue "github.com/tsoniclang/gotots/internal/emit/selection"
 	interfacetype "github.com/tsoniclang/gotots/internal/emit/type/interfacevalue"
 	"github.com/tsoniclang/gotots/internal/emit/typescriptclass"
+	slicevalue "github.com/tsoniclang/gotots/internal/emit/value/slice"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
 const (
 	ValueMember = interfacecontract.PayloadMember
-	GuardMember = "$is"
+	GuardMember = interfacecontract.GuardMember
 )
 
 func Build(
@@ -59,7 +60,9 @@ func Build(
 	if err != nil {
 		return nil, nil, err
 	}
-	if len(demanded) == 0 {
+	_, element, boxedSlice := slicevalue.Source(sourceType)
+	errorElement := errorTargetElement(sourceType)
+	if len(demanded) == 0 && !boxedSlice && errorElement == nil {
 		adapterFactory, factoryErr := context.Names().Runtime(
 			api.RuntimeInterfaceAdapterFactory,
 			api.ImportPhaseValue,
@@ -176,6 +179,7 @@ func Build(
 	classMembers := []tsgo.ClassElement{
 		constructor(context.Factory(), payload.Value()),
 		dynamicTypeProperty(context.Factory(), dynamicType.Name()),
+		interfacecontract.GeneratedMethod(context.Factory(), context.Factory().TypeReferenceNode(runtimeValue.EntityName(context.Factory()), nil), context.Factory().ThisExpression()),
 		guardMethod(
 			context.Factory(),
 			name,
@@ -189,11 +193,27 @@ func Build(
 		formatStringProperty(context.Factory(), sourceType),
 		format,
 	}
+	if errorElement != nil {
+		method, assignmentRequests, err := errorTargetMethod(context, children, runtimeValue.Name(), sourceType, errorElement)
+		if err != nil {
+			return nil, nil, err
+		}
+		classMembers = append(classMembers, method)
+		requests = api.CombineRequests(requests, assignmentRequests)
+	}
+	if boxedSlice {
+		sliceMethods, sliceRequests, err := sliceMethods(context, sourceType, element)
+		if err != nil {
+			return nil, nil, err
+		}
+		classMembers = append(classMembers, sliceMethods...)
+		requests = api.CombineRequests(requests, sliceRequests)
+	}
 	classMembers = append(classMembers, methods...)
 	heritage := []tsgo.HeritageClause{
 		context.Factory().HeritageClause(
 			tsgo.HeritageClauseTokenKindExtendsKeyword,
-			[]tsgo.ExpressionWithTypeArguments{
+			[]tsgo.HeritageClauseElement{
 				context.Factory().ExpressionWithTypeArguments(
 					context.Factory().Identifier(
 						runtimeValue.Name(),
@@ -294,6 +314,7 @@ func emitMethod(
 			nil,
 			method,
 			sourceSignature,
+			api.TypeArgumentList{},
 		)
 		if err != nil {
 			return nil, nil, nil, methodStageError(MethodStageContract, err)

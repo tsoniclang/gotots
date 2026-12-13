@@ -519,6 +519,7 @@ func (r *Registry) internReflectionType(
 	sourceType types.Type,
 	reflectionType *types.TypeName,
 	name string,
+	placement generatedArtifactPlacement,
 ) (reflectionTypeBinding, error) {
 	if r == nil || artifactKey == "" || sourceType == nil ||
 		reflectionType == nil || name == "" {
@@ -529,7 +530,7 @@ func (r *Registry) internReflectionType(
 	if existing, ok := r.reflectionTypes[artifactKey]; ok {
 		bound, contract, valid := existing.owner.ReflectionType()
 		if !valid || !types.Identical(bound, sourceType) ||
-			contract != reflectionType {
+			contract != reflectionType || !sameGeneratedPlacement(existing.owner, placement) {
 			return reflectionTypeBinding{}, &api.NameError{
 				Name:   existing.name,
 				Reason: "reflection-type key joined non-identical Go types",
@@ -537,20 +538,35 @@ func (r *Registry) internReflectionType(
 		}
 		return existing, nil
 	}
-	if err := reserveGeneratedName(
+	path := ""
+	if placement.kind == api.GeneratedArtifactPlacementCompilation {
+		module, err := r.typeSupportModule(sourceType)
+		if err != nil {
+			return reflectionTypeBinding{}, err
+		}
+		path, err = output.ReflectionTypeSupportPath(module)
+		if err != nil {
+			return reflectionTypeBinding{}, err
+		}
+	}
+	if err := reserveGeneratedScopedName(
 		r.reflectionTypeNames,
 		name,
 		artifactKey,
 		"reflection type",
+		placement,
+		path,
 	); err != nil {
 		return reflectionTypeBinding{}, err
 	}
-	owner, err := api.NewCompilationReflectionTypeArtifact(
+	owner, err := api.NewReflectionTypeArtifact(
 		sourceType,
 		reflectionType,
 		artifactKey,
 		name,
-		output.ReflectionTypeSupportPath,
+		path,
+		placement.lexicalOwner,
+		placement.anchor,
 	)
 	if err != nil {
 		return reflectionTypeBinding{}, err

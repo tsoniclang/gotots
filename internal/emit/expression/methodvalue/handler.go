@@ -11,7 +11,6 @@ import (
 	genericinstance "github.com/tsoniclang/gotots/internal/emit/generic/instance"
 	"github.com/tsoniclang/gotots/internal/emit/methodcall"
 	selectionvalue "github.com/tsoniclang/gotots/internal/emit/selection"
-	interfacetype "github.com/tsoniclang/gotots/internal/emit/type/interfacevalue"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
@@ -25,30 +24,22 @@ func Emit(
 		return api.ExpressionEmission{},
 			api.Unsupported(context, api.CategoryExpression, source)
 	}
-	signature, ok := selected.Type().(*types.Signature)
+	method, ok := selected.Obj().(*types.Func)
 	if !ok {
-		return api.ExpressionEmission{},
-			api.Unsupported(context, api.CategoryExpression, source)
+		return api.ExpressionEmission{}, api.Unsupported(context, api.CategoryExpression, source)
 	}
-	targetSignatureSource := signature
-	generic := genericinstance.ReceiverTypeArguments(selected.Recv()) != nil
-	if generic {
-		var err error
-		targetSignatureSource, err =
-			genericinstance.ConcreteCallableSignature(signature)
-		if err != nil {
-			return api.ExpressionEmission{}, err
-		}
-	} else if !callable.Supports(signature) {
-		return api.ExpressionEmission{},
-			api.Unsupported(context, api.CategoryExpression, source)
+	signature, methodArguments, ok := genericinstance.MethodEvidence(context.TypesInfo(), source, method)
+	if !ok {
+		return api.ExpressionEmission{}, api.Unsupported(context, api.CategoryExpression, source)
 	}
-	if _, interfaceReceiver := interfacetype.Resolve(
-		selected.Recv(),
-	); interfaceReceiver {
-		return emitInterface(context, children, source, selected, signature)
+	targetSignatureSource, err := genericinstance.ConcreteCallableSignature(signature)
+	if err != nil {
+		return api.ExpressionEmission{}, err
 	}
-	receiver, method, err := selectionvalue.MethodReceiver(
+	if dispatch, dynamic := selectionvalue.InterfaceDispatch(context, selected); dynamic {
+		return emitInterface(context, children, source, selected, dispatch, targetSignatureSource)
+	}
+	receiver, resolved, err := selectionvalue.MethodReceiver(
 		context,
 		children,
 		source,
@@ -57,28 +48,16 @@ func Emit(
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	owner := method.Origin()
-	if generic {
-		return emitGenericMethodValue(
-			context,
-			children,
-			source,
-			receiver,
-			method,
-			targetSignatureSource,
-		)
-	}
-	methodSignature, ok := owner.Type().(*types.Signature)
-	if !ok || methodSignature.Recv() == nil {
-		return api.ExpressionEmission{},
-			api.Unsupported(context, api.CategoryExpression, source)
+	if resolved != method {
+		return api.ExpressionEmission{}, api.Unsupported(context, api.CategoryExpression, source)
 	}
 	invocation, err := methodcall.Resolve(
 		context,
 		children,
 		source,
-		owner,
-		methodSignature,
+		method,
+		signature,
+		methodArguments,
 	)
 	if err != nil {
 		return api.ExpressionEmission{}, err
@@ -271,14 +250,10 @@ func emitInterface(
 	children api.ChildEmitter,
 	source *ast.SelectorExpr,
 	selected *types.Selection,
+	dispatch types.Type,
 	signature *types.Signature,
 ) (api.ExpressionEmission, error) {
-	receiver, err := children.Expression(
-		context.
-			WithRole(api.RoleReceiverValue).
-			WithExpectedType(selected.Recv()),
-		source.X,
-	)
+	receiver, _, err := selectionvalue.DirectMethodReceiver(context, children, source, selected)
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
@@ -358,7 +333,7 @@ func emitInterface(
 		context,
 		children,
 		source,
-		selected.Recv(),
+		dispatch,
 		api.DirectExpression(context.Factory().Identifier(receiverName)),
 		method,
 		signature,

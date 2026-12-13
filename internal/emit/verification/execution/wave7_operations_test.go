@@ -246,7 +246,7 @@ func executeWaveSevenScalarGo(
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/wave7generics v0.0.0
 
@@ -481,7 +481,7 @@ func executeWaveSevenIteratorGo(
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/wave7generics v0.0.0
 

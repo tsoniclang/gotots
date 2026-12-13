@@ -6,6 +6,7 @@ import (
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	"github.com/tsoniclang/gotots/internal/emit/value/providerboundary"
+	"github.com/tsoniclang/gotots/internal/emit/value/structconstruction"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
@@ -57,7 +58,7 @@ func arrange(
 	if canonicalStorage {
 		elements = append([]element(nil), elements...)
 		for index := range elements {
-			fieldType := structType.Field(elements[index].fieldIndex).Type()
+			fieldType := structType.Field(elements[index].path[0].Index()).Type()
 			stored, err := context.Values().ToStorage(
 				context.WithRole(api.RoleStructAssignField),
 				elements[index].source,
@@ -72,7 +73,7 @@ func arrange(
 	}
 	present := make(map[int]struct{}, len(elements))
 	for _, element := range elements {
-		present[element.fieldIndex] = struct{}{}
+		present[element.path[0].Index()] = struct{}{}
 	}
 	zeroByField := make(map[int]api.ExpressionEmission)
 	for fieldIndex := range structType.NumFields() {
@@ -154,29 +155,15 @@ func arrange(
 		requests = append(requests, element.value.Requests()...)
 		value := element.value.Value()
 		if index <= captureThrough {
-			name, err := context.Names().Temporary(api.TemporaryCompositeField)
+			var err error
+			before, value, err = structconstruction.CaptureField(context, before, element.value)
 			if err != nil {
 				return nil, nil, nil, err
 			}
-			captured := context.Factory().Identifier(name)
-			before = append(before, element.value.Before()...)
-			before = append(before, context.Factory().VariableStatement(
-				nil,
-				context.Factory().VariableDeclarationList(
-					[]tsgo.VariableDeclaration{context.Factory().VariableDeclaration(
-						captured,
-						nil,
-						nil,
-						value,
-					)},
-					tsgo.NodeFlagsConst,
-				),
-			))
-			value = captured
 		}
-		byField[element.fieldIndex] = value
+		byField[element.path[0].Index()] = value
 		ordered = append(ordered, arrangedField{
-			index: element.fieldIndex,
+			index: element.path[0].Index(),
 			value: value,
 		})
 	}
@@ -223,8 +210,8 @@ func constructionCaptureBoundary(
 		}
 		if (form == constructionFormDirectPositional ||
 			form == constructionFormProviderFacet) &&
-			(element.fieldIndex != index ||
-				structType.Field(element.fieldIndex).Name() == "_") &&
+			(element.path[0].Index() != index ||
+				structType.Field(element.path[0].Index()).Name() == "_") &&
 			context.EvaluationOrder() == api.EvaluationOrderPreserveGo {
 			boundary = index
 			if reason == constructionCaptureNone {

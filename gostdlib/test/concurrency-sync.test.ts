@@ -16,6 +16,7 @@ import {
   Once,
   OnceFunc,
   OnceValue,
+  OnceValues,
   Pool,
   RWMutex,
   WaitGroup,
@@ -103,6 +104,22 @@ test("Once, OnceFunc, and OnceValue evaluate exactly once", () => {
   assert.equal(count, 111);
 });
 
+test("OnceValues shares the evaluation and panic but not the returned pair", () => {
+  let calls = 0;
+  const pair = OnceValues((): [number, boolean] => [++calls, false]);
+  assert.equal(calls, 0);
+  pair()[1] = true;
+  assert.deepEqual(pair(), [1, false]);
+  const failure = new Error("paired");
+  const broken = OnceValues(() => {
+    calls += 1;
+    throw failure;
+  });
+  assert.throws(broken, (cause) => cause === failure);
+  assert.throws(broken, (cause) => cause === failure);
+  assert.equal(calls, 2);
+});
+
 test("OnceValue replays the first panic", () => {
   let count = 0;
   const onceValue = OnceValue<number>(() => {
@@ -170,6 +187,11 @@ test("sync Map and Pool preserve stored interface values", () => {
     return true;
   });
   assert.deepEqual(visited, [[key, first]]);
+  assert.deepEqual(SyncMap.LoadAndDelete(values, key), [first, true]);
+  assert.deepEqual(SyncMap.LoadAndDelete(values, key), [undefined, false]);
+  SyncMap.Store(values, key, undefined);
+  assert.deepEqual(SyncMap.LoadAndDelete(values, key), [undefined, true]);
+  SyncMap.Store(values, key, first);
   SyncMap.Delete(values, key);
   assert.deepEqual(SyncMap.Load(values, key), [undefined, false]);
   SyncMap.Store(values, key, second);

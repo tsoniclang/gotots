@@ -20,7 +20,7 @@ func TestAssignableDefinedValuesTransferAtTypedBoundaries(t *testing.T) {
 	writeFile(
 		t,
 		filepath.Join(sourceDirectory, "go.mod"),
-		"module example.com/transfer\n\ngo 1.26.4\n",
+		"module example.com/transfer\n\ngo 1.28\n",
 	)
 	writeFile(t, filepath.Join(sourceDirectory, "api.go"), `package api
 
@@ -297,7 +297,7 @@ func executeTransferGo(
 	runnerDirectory := filepath.Join(targetDirectory, "go-transfer-runner")
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/transfer v0.0.0
 

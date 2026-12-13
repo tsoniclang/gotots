@@ -29,7 +29,7 @@ func environmentUseSession(t *testing.T) (*programSession, *load.Program) {
 	writeUseRecordFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/userecord\n\ngo 1.26.4\n",
+		"module example.com/userecord\n\ngo 1.28\n",
 	)
 	writeUseRecordFile(t, filepath.Join(project, "source.go"), `package userecord
 
@@ -261,7 +261,7 @@ func TestProjectionExactJoinsSchedulerRecords(t *testing.T) {
 	writeUseRecordFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/joinproof\n\ngo 1.26.4\n",
+		"module example.com/joinproof\n\ngo 1.28\n",
 	)
 	writeUseRecordFile(t, filepath.Join(project, "source.go"), `package joinproof
 

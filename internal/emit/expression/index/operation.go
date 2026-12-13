@@ -19,6 +19,7 @@ import (
 
 func Apply(
 	context api.Context,
+	children api.ChildEmitter,
 	source ast.Node,
 	operandType types.Type,
 	indexType types.Type,
@@ -66,6 +67,22 @@ func Apply(
 			),
 			ordered.Requests(),
 		)
+		return target, true, err
+	}
+	if pointer, ok := operandType.Underlying().(*types.Pointer); ok {
+		array, supported := arrayvalue.Resolve(context, pointer.Elem())
+		if !supported || !types.Identical(resultType, array.ElementType()) ||
+			!integeroperand.Supports(context.TypesSizes(), indexType) {
+			return api.ExpressionEmission{}, false, nil
+		}
+		if defined, named := definedtype.ResolvePointer(operandType); named {
+			var err error
+			operand, err = defined.Project(context, operand)
+			if err != nil {
+				return api.ExpressionEmission{}, true, err
+			}
+		}
+		target, err := array.ApplyPointerIndex(context, children, source, operand, index)
 		return target, true, err
 	}
 	if array, ok := arrayvalue.Resolve(context, operandType); ok {

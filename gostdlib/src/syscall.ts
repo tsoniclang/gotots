@@ -16,7 +16,8 @@ import type {
 } from "@gotots/gostdlib/internal/scalars.js";
 import { hostInteger } from "./internal/host-integer.js";
 import { errnoMessage } from "./internal/node/syscall/errno.js";
-import { signalName } from "./internal/node/syscall/signal.js";
+import { errnoError } from "./internal/portable/syscall/errno.js";
+import { signalName, signalProcessID } from "./internal/node/syscall/signal.js";
 import {
   errnoMatchesSentinel,
 } from "./internal/portable/errors/sentinel.js";
@@ -99,6 +100,11 @@ export const EPERM = new Errno(1n);
 export const SIGINT = new Signal(2n);
 export const SIGTERM = new Signal(15n);
 
+export function Kill(pid: int, signal: Signal): GoError | undefined {
+  const errno = signalProcessID(pid, signal.value);
+  return errno === 0n ? undefined : errnoError(new Errno(errno));
+}
+
 export class Credential {
   constructor(
     public Uid: uint32 = 0,
@@ -135,8 +141,12 @@ export class SysProcAttr {
     public GidMappings: RuntimeSlice<SysProcIDMap> = RuntimeSlice.nil<SysProcIDMap>(),
     public GidMappingsEnableSetgroups: bool = false,
     public AmbientCaps: RuntimeSlice<uintptr> = RuntimeSlice.nil<uintptr>(),
+    public NoNewPrivs: bool = false,
     public UseCgroupFD: bool = false,
     public CgroupFD: int = 0n,
     public PidFD: ProviderPointer<int> | undefined = undefined,
+    public UseLandlock: bool = false,
+    public LandlockFD: int = 0n,
+    public LandlockFlags: uint32 = 0,
   ) {}
 }

@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"go/version"
 	"io"
 	"os"
 	"os/exec"
@@ -104,7 +103,7 @@ func ResolveGo(selection string, cacheRoot string) (Go, error) {
 		return Go{}, goError("inspect", executable.Path(), err.Error())
 	}
 	root, err := canonicalDirectory(identity.Root)
-	if err != nil || identity.Root == "" || !version.IsValid(identity.Version) ||
+	if err != nil || identity.Root == "" || !environmentcontract.ValidToolchainVersion(identity.Version) ||
 		!validWord(identity.GOOS) || !validWord(identity.GOARCH) || identity.ToolDirectory == "" {
 		if err != nil {
 			return Go{}, goError("inspect", executable.Path(), err.Error())
@@ -173,7 +172,7 @@ func (g Go) Identity() GoIdentity {
 func (g Go) Valid() bool {
 	return g.executable.Valid() && g.cacheRoot != "" && g.temporaryRoot != "" &&
 		g.root != "" &&
-		g.toolDirectory != "" && g.rootContract.Valid() && version.IsValid(g.version) &&
+		g.toolDirectory != "" && g.rootContract.Valid() && environmentcontract.ValidToolchainVersion(g.version) &&
 		validWord(g.defaultGOOS) && validWord(g.defaultGOARCH)
 }
 
@@ -181,7 +180,7 @@ func (i GoIdentity) Version() string          { return i.version }
 func (i GoIdentity) ExecutableDigest() string { return i.executableDigest }
 func (i GoIdentity) RootDigest() string       { return i.rootDigest }
 func (i GoIdentity) Valid() bool {
-	return version.IsValid(i.version) && len(i.executableDigest) == 64 &&
+	return environmentcontract.ValidToolchainVersion(i.version) && len(i.executableDigest) == 64 &&
 		len(i.rootDigest) == 64
 }
 func (i GoIdentity) String() string {

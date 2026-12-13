@@ -1,6 +1,7 @@
 package emit
 
 import (
+	"fmt"
 	"github.com/tsoniclang/gotots/internal/contracts/sourceimplementation"
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	artifactstate "github.com/tsoniclang/gotots/internal/emit/artifact"
@@ -11,7 +12,6 @@ import (
 	targetoutput "github.com/tsoniclang/gotots/internal/output"
 	"go/ast"
 	"go/types"
-	"slices"
 )
 
 func sourceImplementationForPackage(
@@ -186,19 +186,11 @@ func (s *programSession) acceptSourceImplementationRequirements(
 			Reason: "source-implementation observable contract is absent",
 		}
 	}
-	contract := s.sourceImplementationContracts[owner]
 	for _, requirement := range requirements {
 		if !requirement.Valid() || requirement.Owner() != owner {
 			return true, &ScheduleError{
 				Object: owner.Name(),
 				Reason: "source-implementation contract batch has mixed or invalid ownership",
-			}
-		}
-		if !s.requirements.CertifiedContains(requirement) ||
-			!slices.Contains(contract.acceptedRequirements, requirement) {
-			return true, &ScheduleError{
-				Object: owner.Name(),
-				Reason: "source-implementation requirement was not certified",
 			}
 		}
 		if !s.requirements.WasApplied(requirement) {
@@ -210,6 +202,21 @@ func (s *programSession) acceptSourceImplementationRequirements(
 	}
 	s.artifacts.DiscardDirty(owner)
 	return true, nil
+}
+
+func (s *programSession) verifySourceImplementationRequirements() error {
+	requirement, found := s.requirements.UncertifiedRequirement()
+	if !found {
+		return nil
+	}
+	detail := fmt.Sprintf("kind %d", requirement.Kind())
+	if _, operation, ok := requirement.NamedStructOperation(); ok {
+		detail = "struct " + operation.String()
+	}
+	return &ScheduleError{
+		Object: requirement.Owner().Name(),
+		Reason: "source-implementation requirement was not certified: " + detail,
+	}
 }
 
 func (s *programSession) acceptSourceImplementationReconstruction(

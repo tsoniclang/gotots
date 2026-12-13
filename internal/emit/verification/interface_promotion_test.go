@@ -148,7 +148,7 @@ func executeWaveSixGo(t *testing.T, workingDirectory string) string {
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/wave6interfaces v0.0.0
 
@@ -289,7 +289,7 @@ func measureWaveSixScale(
 	writeProgramFile(
 		t,
 		filepath.Join(projectDirectory, "go.mod"),
-		"module example.com/wave6scale\n\ngo 1.26.4\n",
+		"module example.com/wave6scale\n\ngo 1.28\n",
 	)
 	var source strings.Builder
 	source.WriteString("package wave6scale\n\n")
@@ -489,7 +489,7 @@ func executePromotedPointerGo(
 		fmt.Sprintf(
 			`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/promotedpointer v0.0.0
 

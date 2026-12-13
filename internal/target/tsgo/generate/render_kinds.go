@@ -16,10 +16,10 @@ func renderKinds(model *schemaModel) ([]byte, error) {
 		typeName string
 		fileName string
 	}{
-		{"NodeFlags", "nodeFlags.enum.ts"},
-		{"TokenFlags", "tokenFlags.enum.ts"},
-		{"LanguageVariant", "languageVariant.enum.ts"},
-		{"ScriptKind", "scriptKind.enum.ts"},
+		{"NodeFlags", "nodeFlags.d.ts"},
+		{"TokenFlags", "tokenFlags.d.ts"},
+		{"LanguageVariant", "languageVariant.d.ts"},
+		{"ScriptKind", "scriptKind.d.ts"},
 	}
 	for _, item := range enumFiles {
 		values, err := parseEnumFile(schemaPath(model, item.fileName), item.typeName)

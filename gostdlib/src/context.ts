@@ -11,4 +11,5 @@ export {
   WithCancelCause,
   WithTimeout,
   WithValue,
+  WithoutCancel,
 } from "./internal/portable/context/context.js";

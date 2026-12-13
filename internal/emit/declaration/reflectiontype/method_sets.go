@@ -87,6 +87,9 @@ func reflectedMethodTokens(
 				Reason:   "reflection method set contains a non-method object",
 			}
 		}
+		if method.Signature().TypeParams().Len() != 0 {
+			continue
+		}
 		identity, err := names.ReflectionMethodIdentity(method)
 		if err != nil {
 			return reflectedMethodSet{}, err

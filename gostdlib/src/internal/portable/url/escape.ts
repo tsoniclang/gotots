@@ -77,7 +77,7 @@ function shouldEscape(byte: number, mode: EscapeMode): boolean {
   }
 }
 
-function encode(source: GoString, mode: EscapeMode): GoString {
+export function encode(source: GoString, mode: EscapeMode): GoString {
   const text = source.text();
   let result = "";
   let changed = false;
@@ -159,10 +159,30 @@ export function escapeUserPassword(source: GoString): GoString {
   return encode(source, EscapeMode.UserPassword);
 }
 
-export function decodedPathMatches(rawPath: GoString, path: GoString): boolean {
+export function escapedComponent(raw: GoString, decoded: GoString, mode: EscapeMode.Path | EscapeMode.Fragment): GoString {
+  const text = raw.text();
+  if (text.length !== 0 && validEncoding(text, mode) && decodedMatches(raw, decoded, mode)) {
+    return raw;
+  }
+  return mode === EscapeMode.Path && decoded.text() === "*" ? decoded : encode(decoded, mode);
+}
+
+function validEncoding(text: string, mode: EscapeMode): boolean {
+  for (let index = 0; index < text.length; index++) {
+    if (!"!export function decodedPathMatches(rawPath: GoString, path: GoString): boolean {'()*+,;=:@[]%".includes(text.charAt(index)) && shouldEscape(text.charCodeAt(index), mode)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function decodedMatches(rawPath: GoString, path: GoString, mode: EscapeMode): boolean {
   try {
-    return decode(rawPath, EscapeMode.Path).text() === path.text();
-  } catch {
+    return decode(rawPath, mode).text() === path.text();
+  } catch (reason) {
+    if (!(reason instanceof URIError)) {
+      throw reason;
+    }
     return false;
   }
 }

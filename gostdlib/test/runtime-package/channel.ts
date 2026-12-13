@@ -12,3 +12,10 @@ export interface GoReceiveChannel<T> {
     $selectReceive(accept: (value: T, ok: boolean) => void): GoSelectCase;
     $observeClose(observer: () => void): () => void;
 }
+export interface GoSendChannel<T> {
+    $length(): number;
+    $capacity(): number;
+    send(value: T): void;
+    close(): void;
+    $selectSend(value: T): GoSelectCase;
+}

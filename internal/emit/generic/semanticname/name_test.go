@@ -48,6 +48,7 @@ func TestNamedTypeTokenCanUseAClosedReadablePackageOwner(t *testing.T) {
 	)
 	name, err := TypeWithIdentityTokens(
 		types.NewSlice(item),
+		nil,
 		func(object *types.TypeName) (string, error) {
 			if object != item.Obj() {
 				t.Fatalf("named token object = %v, want Item", object)
@@ -73,6 +74,7 @@ func TestNamedTypeTokenRejectsNonIdentifierSpelling(t *testing.T) {
 	)
 	if _, err := TypeWithIdentityTokens(
 		item,
+		nil,
 		func(*types.TypeName) (string, error) {
 			return "model/Item", nil
 		},
@@ -108,7 +110,7 @@ func TestOperationNameDescribesTheExactContract(t *testing.T) {
 		types.NewTuple(types.NewVar(token.NoPos, nil, "", parameter)),
 		false,
 	)
-	name, err := OperationName("binary_add", nil, signature)
+	name, err := operationName("binary_add", nil, signature, []*types.TypeParam{parameter}, typeIdentityResolver{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,11 +125,11 @@ func TestOperationNamesIgnoreTypeParameterSpelling(t *testing.T) {
 	if !types.Identical(first, second) {
 		t.Fatal("renamed type-parameter signatures are not identical")
 	}
-	firstName, err := OperationName("copy", nil, first)
+	firstName, err := operationName("copy", nil, first, []*types.TypeParam{first.TypeParams().At(0)}, typeIdentityResolver{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	secondName, err := OperationName("copy", nil, second)
+	secondName, err := operationName("copy", nil, second, []*types.TypeParam{second.TypeParams().At(0)}, typeIdentityResolver{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,11 +155,11 @@ func TestOperationNamesPreserveTypeParameterPosition(t *testing.T) {
 		types.NewTuple(),
 		false,
 	)
-	firstName, err := OperationName("copy", nil, unarySignature(first))
+	firstName, err := operationName("copy", nil, unarySignature(first), []*types.TypeParam{first, second}, typeIdentityResolver{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	secondName, err := OperationName("copy", nil, unarySignature(second))
+	secondName, err := operationName("copy", nil, unarySignature(second), []*types.TypeParam{first, second}, typeIdentityResolver{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,6 +167,14 @@ func TestOperationNamesPreserveTypeParameterPosition(t *testing.T) {
 		firstName != "$go$copy$T0_to_T0" ||
 		secondName != "$go$copy$T1_to_T1" {
 		t.Fatalf("positioned type-parameter names = %q / %q", firstName, secondName)
+	}
+}
+
+func TestOperationNameRejectsForeignBinder(t *testing.T) {
+	one := identitySignature("T").TypeParams().At(0)
+	other := identitySignature("T").TypeParams().At(0)
+	if _, err := operationName("copy", nil, unarySignature(one), []*types.TypeParam{other}, typeIdentityResolver{}); err == nil {
+		t.Fatal("accepted another declaration's type parameter with the same name and ordinal")
 	}
 }
 
@@ -206,11 +216,11 @@ func TestConstraintMethodNamesPreserveMethodIdentity(t *testing.T) {
 	)
 	read := types.NewFunc(token.NoPos, sourcePackage, "Read", signature)
 	write := types.NewFunc(token.NoPos, sourcePackage, "Write", signature)
-	readName, err := OperationName("constraint_method", read, signature)
+	readName, err := operationName("constraint_method", read, signature, nil, typeIdentityResolver{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeName, err := OperationName("constraint_method", write, signature)
+	writeName, err := operationName("constraint_method", write, signature, nil, typeIdentityResolver{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -373,11 +383,11 @@ func TestLocalSemanticTypeNamesRequireAndPreserveExactIdentity(t *testing.T) {
 			return "", errors.New("foreign local type")
 		}
 	}
-	firstName, err := TypeWithLocalIdentity(first, identity)
+	firstName, err := TypeWithLocalIdentity(first, nil, identity)
 	if err != nil {
 		t.Fatal(err)
 	}
-	secondName, err := TypeWithLocalIdentity(second, identity)
+	secondName, err := TypeWithLocalIdentity(second, nil, identity)
 	if err != nil {
 		t.Fatal(err)
 	}

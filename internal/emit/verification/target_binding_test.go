@@ -2,7 +2,6 @@ package emit_test
 
 import (
 	"context"
-	"encoding/binary"
 	"fmt"
 	"go/ast"
 	"path/filepath"
@@ -111,7 +110,7 @@ console.log(String(Audit(5n)));
 	writeProgramFile(t, filepath.Join(goRunner, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/targetbinding v0.0.0
 
@@ -200,23 +199,11 @@ func targetBindingDirectory() string {
 
 func waveFourEncodedNodes(t *testing.T, encoded []byte) int {
 	t.Helper()
-	const (
-		headerSize       = 44
-		nodesOffsetField = 40
-		nodeWidth        = 28
-	)
-	if len(encoded) < headerSize {
-		t.Fatalf("encoded target is %d bytes, want protocol header", len(encoded))
+	count, err := tsgo.EncodedNodeRecordCount(encoded)
+	if err != nil {
+		t.Fatal(err)
 	}
-	nodesOffset := int(binary.LittleEndian.Uint32(
-		encoded[nodesOffsetField:headerSize],
-	))
-	if nodesOffset < headerSize ||
-		nodesOffset > len(encoded) ||
-		(len(encoded)-nodesOffset)%nodeWidth != 0 {
-		t.Fatalf("encoded target has invalid node offset %d", nodesOffset)
-	}
-	return (len(encoded) - nodesOffset) / nodeWidth
+	return count
 }
 
 func assertWaveFourLinearDoubling(
@@ -284,7 +271,7 @@ func TestNonGenericAliasToGenericInstantiationCompilesInPointerField(
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/genericalias\n\ngo 1.26.4\n",
+		"module example.com/genericalias\n\ngo 1.28\n",
 	)
 	writeProgramFile(
 		t,
@@ -356,7 +343,7 @@ func TestNestedGenericPointerFieldAddressUsesCanonicalStorage(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/nestedaddress\n\ngo 1.26.4\n",
+		"module example.com/nestedaddress\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package nestedaddress
 
@@ -398,7 +385,7 @@ func TestOpenGenericFieldAddressProjectsCanonicalStorage(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/genericfieldaddress\n\ngo 1.26.4\n",
+		"module example.com/genericfieldaddress\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package genericfieldaddress
 

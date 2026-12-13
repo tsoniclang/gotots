@@ -18,7 +18,7 @@ func TestReflectionRawPointerDemandClosesEarlyAndLateDescriptors(t *testing.T) {
 			}
 		}
 		bind := func(key string) {
-			_, err := registry.internReflectionType(key, types.NewPointer(types.Typ[types.Uint32]), reflectionContractType(), key)
+			_, err := registry.internReflectionType(key, types.NewPointer(types.Typ[types.Uint32]), reflectionContractType(), key, generatedArtifactPlacement{kind: api.GeneratedArtifactPlacementCompilation})
 			if err != nil {
 				t.Fatal(err)
 			}

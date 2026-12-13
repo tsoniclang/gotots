@@ -17,6 +17,7 @@ import {
   WithCancelCause,
   WithTimeout,
   WithValue,
+  WithoutCancel,
 } from "../src/context.js";
 import type { Context } from "../src/context.js";
 import {
@@ -247,6 +248,22 @@ test("Sleep blocks directly and accepts non-positive durations", () => {
 
   Sleep(new Duration(0n));
   Sleep(new Duration(-1n));
+});
+
+test("WithoutCancel keeps parent values but not deadline, cancellation or cause", () => {
+  const key = ProviderError.fromText("key");
+  const value = ProviderError.fromText("value");
+  const [parent, cancel] = WithTimeout(WithValue(Background(), key, value), Second);
+  const detached = WithoutCancel(parent);
+  assert.equal(parent.Deadline()[1], true);
+  cancel();
+  assert.notEqual(Cause(parent), undefined);
+  assert.equal(detached.Deadline()[1], false);
+  assert.equal(detached.Done(), undefined);
+  assert.equal(detached.Err(), undefined);
+  assert.equal(Cause(detached), undefined);
+  assert.equal(detached.Value(key), value);
+  assert.throws(() => WithoutCancel(undefined));
 });
 
 test("Context cancellation, causes, values, and deadlines propagate", async () => {

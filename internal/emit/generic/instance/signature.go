@@ -26,7 +26,7 @@ func ConcreteCallableSignature(
 	), nil
 }
 
-func ConcreteMethodExpressionProviderSignature(
+func MethodExpressionSignature(
 	signature *types.Signature,
 ) (*types.Signature, error) {
 	concrete, err := ConcreteCallableSignature(signature)

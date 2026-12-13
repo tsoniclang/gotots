@@ -84,6 +84,11 @@ func Emit(
 		)
 		return target, true, err
 	}
+	if types.Identical(sourceType, types.Typ[types.UnsafePointer]) {
+		if view, handled, err := immediatePointerView(context, children, source, targetType, operand); handled || err != nil {
+			return view, handled, err
+		}
+	}
 	if api.ContainsGenericTypeParameter(sourceType) ||
 		api.ContainsGenericTypeParameter(targetType) {
 		operandValue, err := children.Expression(

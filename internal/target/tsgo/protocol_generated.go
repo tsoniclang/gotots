@@ -2,15 +2,15 @@
 
 package tsgo
 
-const pinnedToolModule = "github.com/microsoft/typescript-go"
-const pinnedToolPackage = "github.com/microsoft/typescript-go/cmd/tsgo"
-const pinnedToolVersion = "v0.0.0-20260613021236-c78d39e7075b"
-const pinnedToolSum = "h1:7QtBEUCBaG56zHPxKKsttutkHxH8A4AmZgXDUOfjOjc="
-const pinnedSchemaRevision = "c78d39e7075b4fc641b12b1f35d905c54cdc13ef"
-const pinnedSchemaContractDigest = "65559a35b97470614dc1f532fecc879b898d9e7add7d3675bb5407d92e5edef6"
+const pinnedToolModule = "github.com/microsoft/TypeScript/tsc"
+const pinnedToolPackage = "github.com/microsoft/TypeScript/tsc/cmd/tsc"
+const pinnedToolVersion = "v0.0.0-20261211212002-9cb19ed126c7"
+const pinnedToolSum = "h1:b/nd3GJRFBvavIWuzAW+ZP9HQdkENRNtl6lYvzlFxQM="
+const pinnedSchemaRevision = "9cb19ed126c7a88004cb64ef52b2ecbf26f56b42"
+const pinnedSchemaContractDigest = "c8852c094211d51110a29c2a640f2a91e2b747e3f4f54d03286f9ea0257d7fc4"
 
 const (
-	protocolVersion                = 5
+	protocolVersion                = 10
 	headerOffsetMetadata           = 0
 	headerOffsetHashLo0            = 4
 	headerOffsetHashLo1            = 8
@@ -22,7 +22,10 @@ const (
 	headerOffsetExtendedData       = 32
 	headerOffsetStructuredData     = 36
 	headerOffsetNodes              = 40
-	headerSize                     = 44
+	headerOffsetSourceFileId       = 44
+	headerOffsetSourceFileLease    = 52
+	headerOffsetBinderData         = 60
+	headerSize                     = 64
 	nodeLen                        = 28
 	nodeOffsetKind                 = 0
 	nodeOffsetPos                  = 4

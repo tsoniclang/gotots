@@ -5,6 +5,7 @@ import (
 
 	"github.com/tsoniclang/gotots/internal/contracts/gostdlib"
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	"github.com/tsoniclang/gotots/internal/emit/generic/semanticname"
 	"github.com/tsoniclang/gotots/internal/emit/type/typeidentity"
 )
 
@@ -40,7 +41,7 @@ func (n *File) InterfaceAdapter(
 	sourceType types.Type,
 	targetType types.Type,
 ) (api.NameReference, error) {
-	if !interfaceAdapterSource(sourceType) {
+	if !api.InterfaceAdapterSource(sourceType) {
 		return api.NameReference{}, &api.NameError{
 			Name:   types.TypeString(sourceType, nil),
 			Reason: "interface-adapter source type is invalid",
@@ -136,7 +137,7 @@ func (n *File) InterfaceContractDemand(
 func (n *File) InterfaceDynamicType(
 	sourceType types.Type,
 ) (api.NameReference, error) {
-	if !interfaceAdapterSource(sourceType) {
+	if !api.RuntimeTypeIdentity(sourceType) {
 		return api.NameReference{}, &api.NameError{
 			Name:   types.TypeString(sourceType, nil),
 			Reason: "interface-dynamic-type source type is invalid",
@@ -149,19 +150,14 @@ func (n *File) InterfaceDynamicType(
 	if err != nil {
 		return api.NameReference{}, err
 	}
-	name, err := n.semanticGeneratedTypeName("$goDynamicType$", sourceType)
-	if err != nil {
-		return api.NameReference{}, err
-	}
-	placement, err := n.generatedArtifactPlacement(sourceType)
+	token, err := semanticname.TypeWithIdentityTokens(
+		sourceType, nil, n.moduleTypeToken, n.generatedPackageToken,
+	)
 	if err != nil {
 		return api.NameReference{}, err
 	}
 	binding, err := n.owner.registry.internInterfaceDynamicTypeToken(
-		artifactKey,
-		sourceType,
-		name,
-		placement,
+		artifactKey, sourceType, "$goDynamicType$"+token,
 	)
 	if err != nil {
 		return api.NameReference{}, err

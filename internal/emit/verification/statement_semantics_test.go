@@ -298,7 +298,7 @@ func executeWaveFourGo(t *testing.T, workingDirectory string) string {
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/wave4statements v0.0.0
 
@@ -350,7 +350,7 @@ func TestBlankIdentifierDispositionsPrintTypecheckAndExecuteDifferentially(
 	writeProgramFile(
 		t,
 		filepath.Join(projectDirectory, "go.mod"),
-		"module example.com/blankidentifier\n\ngo 1.26.4\n",
+		"module example.com/blankidentifier\n\ngo 1.28\n",
 	)
 	writeProgramFile(
 		t,

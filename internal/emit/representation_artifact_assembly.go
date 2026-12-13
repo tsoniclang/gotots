@@ -14,8 +14,28 @@ import (
 	providerinterfacebridge "github.com/tsoniclang/gotots/internal/emit/declaration/providerinterfacebridge"
 	reflectiontypedeclaration "github.com/tsoniclang/gotots/internal/emit/declaration/reflectiontype"
 	emitnaming "github.com/tsoniclang/gotots/internal/emit/naming"
+	"github.com/tsoniclang/gotots/internal/emit/placement"
+	"github.com/tsoniclang/gotots/internal/output"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
+
+func (s *programSession) reflectionInitializationFile(modules []string) (TargetFile, error) {
+	imports := placement.New()
+	for _, module := range modules {
+		path, err := output.ModuleSpecifier(output.ReflectionInitializationPath, module)
+		if err != nil {
+			return TargetFile{}, err
+		}
+		request, err := api.NewSideEffectImportRequest(s.factory, path)
+		if err != nil {
+			return TargetFile{}, err
+		}
+		if err := imports.Apply([]api.RootRequest{request}); err != nil {
+			return TargetFile{}, err
+		}
+	}
+	return s.sourceFile(output.ReflectionInitializationPath, "", TargetFileSupport, imports.Statements(s.factory))
+}
 
 func (s *programSession) validateRepresentationArtifact(
 	artifact *api.GeneratedArtifact,
@@ -220,7 +240,7 @@ func (s *programSession) buildRepresentationArtifactRevision(
 			)
 		}
 	} else if artifact.Kind() == api.GeneratedArtifactReflectionType {
-		err = reflectionRepresentationRequirements(requirements, artifact)
+		err = reflectiontypedeclaration.ValidateRequirements(artifact, requirements)
 	} else {
 		err = exactRepresentationRequirement(requirements, artifact)
 	}
@@ -310,7 +330,7 @@ func buildRepresentationArtifact(
 			}
 		}
 		return []tsgo.Statement{
-			interfacedynamictype.BuildIsolated(
+			interfacedynamictype.Build(
 				builder.context.Factory(),
 				artifact.TargetName(),
 				[]tsgo.ModifierLike{
@@ -408,51 +428,6 @@ func buildRepresentationArtifact(
 			Reason: "representation artifact kind is invalid",
 		}
 	}
-}
-
-// reflectionRepresentationRequirements admits the closed facet set of one
-// canonical reflection descriptor: the definition requirement plus at most
-// one value-operation and one raw-pointer facet, all bound to the same artifact.
-func reflectionRepresentationRequirements(
-	requirements []api.DeclarationRequirement,
-	artifact *api.GeneratedArtifact,
-) error {
-	if len(requirements) == 0 || len(requirements) > 3 {
-		return &ScheduleError{
-			Object: artifact.TargetName(),
-			Reason: fmt.Sprintf(
-				"reflection artifact requires one definition and at most two operation facets, received %d",
-				len(requirements),
-			),
-		}
-	}
-	seen := make(map[api.DeclarationRequirementKind]struct{}, 3)
-	for _, requirement := range requirements {
-		kind := requirement.Kind()
-		if kind != api.DeclarationRequirementReflectionType &&
-			kind != api.DeclarationRequirementReflectionValueOperations &&
-			kind != api.DeclarationRequirementReflectionRawPointer {
-			return &ScheduleError{
-				Object: artifact.TargetName(),
-				Reason: "reflection artifact received a foreign requirement kind",
-			}
-		}
-		if _, duplicate := seen[kind]; duplicate {
-			return &ScheduleError{
-				Object: artifact.TargetName(),
-				Reason: "reflection artifact received a duplicate facet requirement",
-			}
-		}
-		seen[kind] = struct{}{}
-		selected, ok := requirement.GeneratedArtifact()
-		if !ok || selected != artifact {
-			return &ScheduleError{
-				Object: artifact.TargetName(),
-				Reason: "representation artifact received a foreign requirement",
-			}
-		}
-	}
-	return nil
 }
 
 func exactRepresentationRequirement(

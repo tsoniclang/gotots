@@ -318,7 +318,7 @@ func (o *GeneratedArtifact) InterfaceAdapterType() (types.Type, bool) {
 	if o == nil || o.kind != GeneratedArtifactInterfaceAdapter {
 		return nil, false
 	}
-	return o.sourceType, interfaceAdapterType(o.sourceType)
+	return o.sourceType, InterfaceAdapterSource(o.sourceType)
 }
 
 func (o *GeneratedArtifact) InterfaceType() (*types.Interface, bool) {
@@ -355,11 +355,25 @@ func (o *GeneratedArtifact) InterfaceMethodRuntime() (RuntimeSymbol, bool) {
 	return o.runtime, true
 }
 
+func RuntimeTypeIdentity(sourceType types.Type) bool {
+	if sourceType == nil {
+		return false
+	}
+	concrete := types.Unalias(sourceType)
+	if _, open := concrete.(*types.TypeParam); open {
+		return false
+	}
+	if contract, ok := concrete.Underlying().(*types.Interface); ok {
+		return contract.IsMethodSet()
+	}
+	return InterfaceAdapterSource(sourceType)
+}
+
 func (o *GeneratedArtifact) InterfaceDynamicType() (types.Type, bool) {
 	if o == nil || o.kind != GeneratedArtifactInterfaceDynamicTypeToken {
 		return nil, false
 	}
-	return o.sourceType, interfaceAdapterType(o.sourceType)
+	return o.sourceType, RuntimeTypeIdentity(o.sourceType)
 }
 
 func (o *GeneratedArtifact) ReflectionType() (

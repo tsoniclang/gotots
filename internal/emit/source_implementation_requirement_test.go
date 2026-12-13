@@ -66,13 +66,13 @@ func TestCertifiedSourceImplementationRequirementDoesNotCreateLiveness(
 	if _, _, removed, ok := scheduler.NextBatch(); !ok || removed {
 		t.Fatal("ordinary consumer requirement was not scheduled")
 	}
-	assertSelectedRequirements(
-		t,
-		scheduler,
-		copyRequirement.Owner(),
-		copyRequirement,
-		equalRequirement,
-	)
+	assertSelectedRequirements(t, scheduler, copyRequirement.Owner(), copyRequirement)
+	if !scheduler.WasApplied(equalRequirement) || scheduler.WasSelected(equalRequirement) {
+		t.Fatal("provisional consumer demand must stay live without extending certified selection")
+	}
+	if rejected, exists := scheduler.UncertifiedRequirement(); !exists || rejected != equalRequirement {
+		t.Fatal("missing exact uncertified live requirement")
+	}
 	replaceRequirements(t, scheduler, consumer)
 	if !scheduler.FinalizeRemovals() {
 		t.Fatal("ordinary consumer requirement removal was not scheduled")
@@ -81,6 +81,9 @@ func TestCertifiedSourceImplementationRequirementDoesNotCreateLiveness(
 		t.Fatal("ordinary consumer requirement removal was not applied")
 	}
 	assertSelectedRequirements(t, scheduler, copyRequirement.Owner(), copyRequirement)
+	if _, exists := scheduler.UncertifiedRequirement(); exists {
+		t.Fatal("replaced consumer left an uncertified requirement")
+	}
 	if !scheduler.WasSelected(copyRequirement) || scheduler.WasApplied(copyRequirement) {
 		t.Fatal("liveness replacement removed or applied the certified requirement")
 	}

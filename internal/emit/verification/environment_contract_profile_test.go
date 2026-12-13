@@ -21,7 +21,7 @@ func TestEnvironmentContractsPrintAndStrictTypecheckWithoutImplementations(
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/environmentcontract\n\ngo 1.26.4\n",
+		"module example.com/environmentcontract\n\ngo 1.28\n",
 	)
 	writeProgramFile(
 		t,

@@ -378,7 +378,7 @@ func compilePointerArchitecture(
 	writeFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/pointerarchitecture\n\ngo 1.26.4\n",
+		"module example.com/pointerarchitecture\n\ngo 1.28\n",
 	)
 	for name, source := range sources {
 		writeFile(t, filepath.Join(directory, name), source)

@@ -5,6 +5,120 @@ import (
 	"testing"
 )
 
+func TestReflectedGenericMethodSelection(t *testing.T) {
+	verifyReflectCanonical(t, `package reflectvalue
+
+import "reflect"
+
+type Box[Value any] struct { item Value }
+func (box *Box[Value]) Read() Value { return box.item }
+func (box *Box[Value]) Take[Other any](input Other) Other { return input }
+type Wrapper struct { Box[int] }
+type reader interface{ Read() int }
+type taker interface{ Take(int) int }
+
+func Example() bool {
+	var box Wrapper
+	source := reflect.TypeOf(&box)
+	return box.Take(9) == 9 && source.Implements(reflect.TypeOf((*reader)(nil)).Elem()) &&
+		!source.Implements(reflect.TypeOf((*taker)(nil)).Elem())
+}`, "Example", "reflectvalue", `console.log(Example());`, `package main
+import ("fmt"; fixture "example.com/reflectvalue")
+func main() {
+	if !fixture.Example() { panic("wrong runtime method set") }
+	fmt.Println(true)
+}`)
+}
+
+func TestLexicalReflectedRecord(t *testing.T) {
+	verifyReflectCanonical(t, `package reflectvalue
+import "reflect"
+func makeRecord(input int) any {
+	type record struct { Number int }
+	return &record{Number:input}
+}
+func read(input any) int {
+	type record struct { Number int }
+	if reflect.TypeOf(input) == reflect.TypeOf((*record)(nil)) { return -1 }
+	value := reflect.ValueOf(input).Elem().Field(0)
+	original := value.Int()
+	value.SetInt(original+1)
+	return int(original)
+}
+func localInterface() reflect.Type {
+	type contract interface { Method() }
+	return reflect.TypeFor[contract]()
+}
+func Example() bool {
+	first := makeRecord(8)
+	second := makeRecord(10)
+	return localInterface() == localInterface() && reflect.TypeOf(first) == reflect.TypeOf(second) &&
+		read(first) == 8 && read(second) == 10 && read(first) == 9
+}`, "Example", "reflectvalue", `console.log(Example());`, `package main
+import ("fmt"; fixture "example.com/reflectvalue")
+func main() {
+	if !fixture.Example() { panic("incorrect local reflection") }
+	fmt.Println(true)
+}`)
+}
+
+func TestReflectedFieldIteration(t *testing.T) {
+	verifyReflectCanonical(t, `package reflectvalue
+import "reflect"
+type record struct { A int; B int; C int }
+func Example() bool {
+	item := record{1,2,3}
+	view := reflect.ValueOf(&item).Elem()
+	fields := view.Fields()
+	seen := 0
+	for descriptor, field := range fields {
+		seen++
+		if seen == 1 {
+			if descriptor.Name != "A" || field.Int() != 1 { return false }
+			item.B = 9
+		} else {
+			if descriptor.Name != "B" || field.Int() != 9 { return false }
+			field.SetInt(7)
+			break
+		}
+	}
+	return seen == 2 && item.B == 7 && item.C == 3
+}`, "Example", "reflectvalue", `console.log(Example());`, `package main
+import ("fmt"; fixture "example.com/reflectvalue")
+func main() {
+	if !fixture.Example() { panic("incorrect reflected fields") }
+	fmt.Println(true)
+}`)
+}
+
+func TestOpenReflectedAssertions(t *testing.T) {
+	verifyReflectCanonical(t, `package reflectvalue
+
+import "reflect"
+
+type value int
+func (number *value) Read() int { return int(*number) }
+
+type reader interface { Read() int }
+type source struct { current reflect.Value; visits int }
+func (item *source) next() reflect.Value { item.visits++; return item.current }
+func (item *source) take[T any]() (T, bool) { return reflect.TypeAssert[T](item.next()) }
+
+func Example() bool {
+	number := value(9)
+	item := &source{current:reflect.ValueOf(&number)}
+	pointer, hit := item.take[*value]()
+	method, implements := item.take[reader]()
+	other, miss := item.take[*int]()
+	return item.visits == 3 && hit && pointer == &number && implements && method.Read() == 9 && !miss && other == nil
+}`, "Example", "reflectvalue", `console.log(Example());`, `package main
+import ("fmt"; fixture "example.com/reflectvalue")
+func main() {
+	if !fixture.Example() { panic("wrong reflected operation") }
+	fmt.Println(true)
+}`)
+}
+
 // TestReflectAddressInterfacesCanonicalizeWithNativeEvidence proves that
 // addresses produced from pointer elements, struct fields, and slice elements
 // recover the exact pointer interface and asserted method contracts. Native Go

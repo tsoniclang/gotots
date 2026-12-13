@@ -74,6 +74,7 @@ type StoreTargetEmission struct {
 	locationCaptured  bool
 	copiesValue       bool
 	storage           StoreTargetStorage
+	provider          ProviderStorageValues
 	stableIdentity    bool
 	sourceType        types.Type
 	requests          []RootRequest
@@ -85,6 +86,7 @@ const (
 	StoreTargetStorageLogical StoreTargetStorage = iota
 	StoreTargetStorageCanonical
 	StoreTargetStorageContainer
+	StoreTargetStorageProvider
 )
 
 func (e StoreTargetEmission) Valid() bool {

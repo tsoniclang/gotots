@@ -102,7 +102,7 @@ func TestNestedNamedStructStorageZeroIsDirectAndDifferential(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/storagezero\n\ngo 1.26.4\n",
+		"module example.com/storagezero\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package storagezero
 
@@ -202,7 +202,7 @@ func executeStorageZeroGo(
 	runner := filepath.Join(workingDirectory, "go-runner")
 	writeProgramFile(t, filepath.Join(runner, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/storagezero v0.0.0
 replace example.com/storagezero => %s

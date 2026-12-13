@@ -47,7 +47,7 @@ func TestInitializedLocalDeclarationBuildsInferredVariableList(t *testing.T) {
 	compute := localDeclarationFunctionByName(t, target, "Compute")
 	inner := compute.Body().(tsgo.Block).Statements()[1].(tsgo.Block)
 	pair := inner.Statements()[1].(tsgo.VariableStatement)
-	if pair.DeclarationList().Flags() != tsgo.NodeFlagsLet {
+	if pair.DeclarationList().Flags() != tsgo.NodeFlagsLet|tsgo.NodeFlagsSynthesized {
 		t.Fatalf("declaration flags = %d, want let", pair.DeclarationList().Flags())
 	}
 	declarations := pair.DeclarationList().Declarations()

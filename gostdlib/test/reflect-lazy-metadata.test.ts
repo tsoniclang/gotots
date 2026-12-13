@@ -84,6 +84,32 @@ test("reflection metadata and value operations materialize exactly on demand", (
   assert.deepEqual([metadataCalls, methodCalls, operationCalls], [1, 1, 1]);
 });
 
+test("repeated declarations retain only the first descriptor and its lazy operations", () => {
+  const element = createRuntimeType(() => metadata("local", 25n), () => []);
+  const dynamicType = Object.freeze({ comparable: true });
+  const original = createRuntimeType(
+    () => metadata("*local", 22n),
+    () => [],
+    { dynamicType, pointerElement: () => element },
+  );
+  const unexpected = (): never => assert.fail("duplicate declaration was retained");
+  registerRuntimeValueOperations(original, () => ({ isZero: () => true }));
+  const repeated = createRuntimeType(unexpected, unexpected, {
+    dynamicType,
+    pointerElement: unexpected,
+  });
+  registerRuntimeValueOperations(repeated, unexpected);
+  assert.equal(repeated, original);
+  assert.equal(pointerDescriptorFor(element), original);
+  assert.equal(runtimeTypeOf(new DynamicValue(dynamicType)), original);
+  assert.equal(repeated.String()?.text(), "*local");
+  assert.equal(runtimeValueOperations(repeated)?.isZero?.(new DynamicValue(dynamicType)), true);
+  const peer = createRuntimeType(() => metadata("*local", 22n), () => [], {
+    dynamicType: Object.freeze({ comparable: true }),
+  });
+  assert.notEqual(peer, original);
+});
+
 test("lazy adapter registration survives an ESM initialization cycle", () => {
   const directory = mkdtempSync(join(tmpdir(), "gotots-reflect-cycle-"));
   const runtimeValueModule = new URL(

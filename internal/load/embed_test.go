@@ -12,7 +12,7 @@ func TestLoadJoinsEmbedDirectivesToToolchainSelectedFiles(t *testing.T) {
 	project := t.TempDir()
 	writeEmbedFixture(t, project, "go.mod", `module example.com/embedfixture
 
-go 1.26.4
+go 1.28
 `)
 	writeEmbedFixture(t, project, "source.go", `package embedfixture
 

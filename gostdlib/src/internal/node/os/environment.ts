@@ -1,6 +1,6 @@
 import { GoString } from "@gotots/runtime/string-value.js";
 import { fromHostString, toHostString } from "../../portable/utf8/codec.js";
-import { homedir, tmpdir } from "node:os";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import type { GoError } from "@gotots/runtime/interface-value.js";
 import type { gostring } from "@gotots/gostdlib/internal/scalars.js";
@@ -10,8 +10,13 @@ export function executable(): [gostring, GoError | undefined] {
   return [fromHostString(process.execPath), undefined];
 }
 
-export function environment(name: gostring): gostring {
-  return fromHostString(process.env[toHostString(name)] ?? "");
+export function environment(name: gostring): [gostring, boolean] {
+  const key = toHostString(name);
+  if (key.length === 0 || key.includes("=") || key.includes("\0") || !Object.hasOwn(process.env, key)) {
+    return [GoString.empty, false];
+  }
+  const value = process.env[key];
+  return value === undefined ? [GoString.empty, false] : [fromHostString(value), true];
 }
 
 export function processArguments(): readonly gostring[] {
@@ -27,7 +32,7 @@ export function workingDirectory(): [gostring, GoError | undefined] {
 }
 
 export function temporaryDirectory(): gostring {
-  return fromHostString(tmpdir());
+  return fromHostString(process.env.TMPDIR || "/tmp");
 }
 
 export function userCacheDirectory(): [gostring, GoError | undefined] {

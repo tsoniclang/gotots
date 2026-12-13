@@ -91,7 +91,7 @@ func printGenerated(t *testing.T, source string) printedFiles {
 	directory := t.TempDir()
 	if err := os.WriteFile(
 		filepath.Join(directory, "go.mod"),
-		[]byte("module example.com/scale\n\ngo 1.26.4\n"),
+		[]byte("module example.com/scale\n\ngo 1.28\n"),
 		0o644,
 	); err != nil {
 		t.Fatal(err)

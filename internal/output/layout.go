@@ -23,7 +23,8 @@ const (
 	AnonymousInterfaceSupportPath             = "support/interface-contracts.ts"
 	InterfaceMethodSupportPath                = "support/interface-methods.ts"
 	InterfaceTypeSupportPath                  = "support/interface-types.ts"
-	ReflectionTypeSupportPath                 = "support/reflection-types.ts"
+	ReflectionInitializationPath              = "support/reflection-types.ts"
+	ReflectionTypeSupportRoot                 = "support/reflection-types"
 	ProviderInterfaceBridgeSupportPath        = "support/provider-interface-bridges.ts"
 	ProviderStatefulRepresentationSupportPath = "support/provider-stateful-representations.ts"
 	DeferredCallableRegistrySupportPath       = "support/deferred-callables.ts"
@@ -138,12 +139,6 @@ func SourcePath(sourcePackage *load.Package, sourceFile load.File) (string, erro
 	if sourcePackage == nil {
 		return "", &PathError{Reason: "source package is nil"}
 	}
-	if sourcePackage.ModulePath() == "" {
-		return "", &PathError{
-			Source: sourcePackage.Path(),
-			Reason: "package has no source module identity",
-		}
-	}
 	ownedFile, ok := sourcePackage.FileForSyntax(sourceFile.Syntax())
 	if !ok || ownedFile.Path() != sourceFile.Path() {
 		return "", &PathError{
@@ -159,17 +154,12 @@ func SourcePath(sourcePackage *load.Package, sourceFile load.File) (string, erro
 			Reason: "source file is not a named Go file",
 		}
 	}
-	packagePath, err := moduleRelativePackage(sourcePackage)
-	if err != nil {
-		return "", err
-	}
-	moduleOwner, err := semanticModuleKey(sourcePackage)
+	packagePath, err := sourcePackagePath(sourcePackage)
 	if err != nil {
 		return "", err
 	}
 	return path.Join(
 		"modules",
-		moduleOwner,
 		packagePath,
 		baseName+".ts",
 	), nil
@@ -189,6 +179,10 @@ func GenericCapabilityPath(module string) (string, error) {
 
 func InterfaceAdapterSupportPath(module string) (string, error) {
 	return semanticGeneratedArtifactPath("interface-adapters", module)
+}
+
+func ReflectionTypeSupportPath(module string) (string, error) {
+	return semanticGeneratedArtifactPath("reflection-types", module)
 }
 
 func GenericConcretizationPath(module string) (string, error) {
@@ -235,30 +229,33 @@ func packageArtifactPath(
 	if sourcePackage == nil {
 		return "", &PathError{Reason: "source package is nil"}
 	}
-	if sourcePackage.ModulePath() == "" {
-		return "", &PathError{
-			Source: sourcePackage.Path(),
-			Reason: "package has no source module identity",
-		}
-	}
-	packagePath, err := moduleRelativePackage(sourcePackage)
-	if err != nil {
-		return "", err
-	}
-	moduleOwner, err := semanticModuleKey(sourcePackage)
+	packagePath, err := sourcePackagePath(sourcePackage)
 	if err != nil {
 		return "", err
 	}
 	return path.Join(
 		"packages",
-		moduleOwner,
 		packagePath,
 		fileName,
 	), nil
 }
 
-func semanticModuleKey(sourcePackage *load.Package) (string, error) {
-	return moduleKey(sourcePackage.ModulePath(), sourcePackage.ModuleVersion())
+func sourcePackagePath(sourcePackage *load.Package) (string, error) {
+	if sourcePackage.Kind() != load.PackageSource {
+		return "", &PathError{Source: sourcePackage.Path(), Reason: "package does not own source"}
+	}
+	if key := sourcePackage.ToolchainKey(); key != "" {
+		return path.Join("toolchain", key, sourcePackage.Path()), nil
+	}
+	relative, err := moduleRelativePackage(sourcePackage)
+	if err != nil {
+		return "", err
+	}
+	owner, err := moduleKey(sourcePackage.ModulePath(), sourcePackage.ModuleVersion())
+	if err != nil {
+		return "", err
+	}
+	return path.Join(owner, relative), nil
 }
 
 func ModuleSpecifier(fromSourcePath string, toSourcePath string) (string, error) {

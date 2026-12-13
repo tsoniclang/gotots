@@ -1,16 +1,21 @@
-import { spawnSync } from "node:child_process";
-import type { SpawnSyncOptionsWithBufferEncoding } from "node:child_process";
+import type { SpawnOptions } from "node:child_process";
+import { Child } from "./child.js";
+import { Input, Output } from "./pipes.js";
+import { state as execState, ExitError } from "../../../../os/exec.js";
 import type { GoError } from "@gotots/runtime/interface-value.js";
 import { RuntimeSlice } from "@gotots/runtime/slice.js";
 import type { gostring, uint8 } from "@gotots/gostdlib/internal/scalars.js";
-import { fromHostString, toHostString } from "../../../portable/utf8/codec.js";
+import { toHostString } from "../../../portable/utf8/codec.js";
 import { hostInteger, integerFromHost } from "../../../host-integer.js";
 import {
   state as ioState,
 } from "../../../../io.js";
 import type { Reader, Writer } from "../../../../io.js";
 import type { SysProcAttr } from "../../../../syscall.js";
-import { Duration } from "../../../../time.js";
+import { Duration, Now } from "../../../../time.js";
+import { GoPanic } from "@gotots/runtime/panic.js";
+import { type Context, state as contextState } from "../../../../context.js";
+import { bindSignalHandler, markFinished } from "../process.js";
 import {
   File,
   Process,
@@ -24,7 +29,30 @@ import {
 import { ProviderInterfaceValue } from "../../../portable/io/value.js";
 
 const emptyOutput = RuntimeSlice.nil<uint8>();
-const startedCommands = new WeakSet<CommandValue>();
+interface CommandContextState {
+  readonly parent: Context;
+  readonly cancel: () => GoError | undefined;
+}
+
+const contexts = new WeakMap<CommandValue, CommandContextState>();
+
+export function bindCommandContext(command: CommandValue, parent: Context | undefined): void {
+  if (parent === undefined) {
+    return GoPanic.raiseRuntime("nil Context");
+  }
+  const cancel = (): GoError | undefined => Process.Kill(command.Process);
+  command.Cancel = cancel;
+  contexts.set(command, { parent, cancel });
+}
+
+export function assignCommandState(target: CommandValue, source: CommandValue): void {
+  const state = contexts.get(source);
+  if (state === undefined) {
+    contexts.delete(target);
+  } else {
+    contexts.set(target, state);
+  }
+}
 
 export interface CommandValue {
   Path: gostring;
@@ -49,84 +77,146 @@ export function commandOutput(
   if (receiver === undefined) {
     return [emptyOutput, ProviderError.fromText("exec: nil Cmd")];
   }
-  if (receiver.Err !== undefined) {
-    return [emptyOutput, receiver.Err];
-  }
   if (receiver.Stdout !== undefined) {
     return [emptyOutput, ProviderError.fromText("exec: Stdout already set")];
   }
   const stdout = new CaptureWriter();
   receiver.Stdout = stdout;
-  if (startedCommands.has(receiver)) {
-    return [emptyOutput, ProviderError.fromText("exec: already started")];
+  const stderr = receiver.Stderr === undefined ? new CaptureWriter() : undefined;
+  if (stderr !== undefined) {
+    receiver.Stderr = stderr;
   }
-  startedCommands.add(receiver);
-  if (receiver.Cancel !== undefined) {
-    return [
-      emptyOutput,
-      ProviderError.fromText(
-        "exec: command with a non-nil Cancel was not created with CommandContext",
-      ),
-    ];
+  const error = start(receiver) ?? wait(receiver);
+  if (error instanceof ExitError && stderr !== undefined) {
+    error.Stderr = stderr.Bytes();
+  }
+  return [stdout.Bytes(), error];
+}
+
+interface Execution {
+  readonly child: Child;
+  writeError: GoError | undefined;
+}
+
+const executions = new WeakMap<CommandValue, Execution>();
+
+export function start(receiver: CommandValue): GoError | undefined {
+  if (receiver.Process !== undefined) {
+    return ProviderError.fromText("exec: already started");
+  }
+  if (receiver.Err !== undefined) {
+    return receiver.Err;
+  }
+  const context = contexts.get(receiver);
+  if (context === undefined && receiver.Cancel !== undefined) {
+    return ProviderError.fromText("exec: command with a non-nil Cancel was not created with CommandContext");
+  }
+  const canceled = context?.parent.Err();
+  if (canceled !== undefined) {
+    return canceled;
   }
   const attributeError = validateAttributes(receiver.SysProcAttr);
   if (attributeError !== undefined) {
-    return [emptyOutput, attributeError];
+    return attributeError;
   }
 
   const options = spawnOptions(receiver);
-  const [input, inputError] = readStandardInput(receiver.Stdin);
+  const [input, inputError] = readStandardInput(receiver.Stdin instanceof Input ? undefined : receiver.Stdin);
   if (inputError !== undefined) {
-    return [emptyOutput, inputError];
+    return inputError;
   }
-  if (input !== undefined) {
-    options.input = input;
-  }
-  const arguments_ = sliceValues(receiver.Args).slice(1).map(toHostString);
-  const result = spawnSync(toHostString(receiver.Path), arguments_, options);
-  receiver.Process = result.pid === undefined
-    ? undefined
-    : new Process(integerFromHost(result.pid));
-  receiver.ProcessState = new ProcessState();
-
-  const stderr = receiver.Stderr ?? new CaptureWriter();
-  receiver.Stderr = stderr;
-  if (result.stderr !== undefined && result.stderr !== null) {
-    const writeError = writeStandardError(stderr, result.stderr);
-    if (writeError !== undefined) {
-      return [emptyOutput, writeError];
+  if (context !== undefined) {
+    const failure = context.parent.Err();
+    if (failure !== undefined) {
+      return failure;
+    }
+    const [deadline, limited] = context.parent.Deadline();
+    if (limited && receiver.Cancel !== undefined) {
+      if (receiver.Cancel !== context.cancel) {
+        return ProviderError.fromText("exec: synchronous host cannot invoke a custom Cancel during child execution");
+      }
+      const remaining = deadline.Sub(Now()).Nanoseconds();
+      if (remaining <= 0n) {
+        return contextState.DeadlineExceeded;
+      }
+      options.timeout = Number((remaining + 999_999n) / 1_000_000n);
+      options.killSignal = "SIGKILL";
     }
   }
-  if (result.error !== undefined) {
-    return [emptyOutput, new ProviderError(fromHostString(result.error.message))];
-  }
-
-  if (result.stdout !== undefined && result.stdout !== null) {
-    const [, writeError] = stdout.Write(byteSlice(result.stdout));
-    if (writeError !== undefined) {
-      return [emptyOutput, writeError];
+  const child = new Child((stream, content) => {
+    const writer = stream === "stdout" ? receiver.Stdout : receiver.Stderr;
+    if (writer && execution.writeError === undefined) {
+      const [written, failure] = writer.Write(byteSlice(content));
+      execution.writeError = failure ?? (written === BigInt(content.length) ? undefined : ioState.ErrShortWrite);
     }
-  }
-  const output = stdout.Bytes();
-  if (result.status !== 0) {
-    if (result.signal !== null) {
-      return [
-        output,
-        ProviderError.fromText(`signal: ${result.signal}`),
-      ];
+  });
+  const execution: Execution = { child, writeError: undefined };
+  const delay = receiver.WaitDelay.Nanoseconds();
+  const result = child.request({
+    kind: "start",
+    launch: {
+      path: toHostString(receiver.Path),
+      args: sliceValues(receiver.Args).slice(1).map(toHostString),
+      options,
+      input: receiver.Stdin instanceof Input ? "pipe" : input,
+      output: receiver.Stdout instanceof Output ? "pipe" : receiver.Stdout ? "capture" : "ignore",
+      waitDelay: delay > 0n ? Number((delay + 999_999n) / 1_000_000n) : 0,
+    },
+  });
+  if (typeof result !== "number") {
+    child.close();
+    if (result instanceof Error) {
+      return ProviderError.fromText(result.message);
     }
-    return [
-      output,
-      ProviderError.fromText(`exit status ${result.status ?? 0}`),
-    ];
+    throw new Error("invalid child process identifier");
   }
-  return [output, undefined];
+  receiver.Process = new Process(integerFromHost(result));
+  bindSignalHandler(receiver.Process, (number) => {
+    const reply = child.request({ kind: "signal", number });
+    return reply instanceof Error ? ProviderError.fromText(reply.message) : undefined;
+  });
+  if (receiver.Stdin instanceof Input) {
+    receiver.Stdin.child = child;
+  }
+  if (receiver.Stdout instanceof Output) {
+    receiver.Stdout.child = child;
+  }
+  executions.set(receiver, execution);
+  return undefined;
 }
 
-function spawnOptions(command: CommandValue): SpawnSyncOptionsWithBufferEncoding {
-  const options: SpawnSyncOptionsWithBufferEncoding = {
-    encoding: "buffer",
-    maxBuffer: 64 * 1024 * 1024,
+export function wait(receiver: CommandValue): GoError | undefined {
+  const execution = executions.get(receiver);
+  if (receiver.Process === undefined) {
+    return ProviderError.fromText("exec: not started");
+  }
+  if (execution === undefined) {
+    return ProviderError.fromText("exec: Wait was already called");
+  }
+  executions.delete(receiver);
+  const { child } = execution;
+  try {
+    const result = child.request({ kind: "wait" });
+    if (result instanceof Error) {
+      return ProviderError.fromText(result.message);
+    }
+    if (typeof result !== "number") {
+      throw new Error("invalid process exit status");
+    }
+    receiver.ProcessState = new ProcessState(integerFromHost(result));
+    if (result !== 0) {
+      return new ExitError(receiver.ProcessState, emptyOutput);
+    }
+    return execution.writeError ?? (child.delayed ? execState.ErrWaitDelay : undefined);
+  } finally {
+    markFinished(receiver.Process);
+    child.close();
+  }
+}
+
+function spawnOptions(command: CommandValue): SpawnOptions {
+  const options: SpawnOptions = {
+    argv0: toHostString(command.Args.length === 0 ? command.Path : command.Args.get(0)),
   };
   if (command.Dir.text().length > 0) {
     options.cwd = toHostString(command.Dir);
@@ -138,17 +228,15 @@ function spawnOptions(command: CommandValue): SpawnSyncOptionsWithBufferEncoding
     options.uid = command.SysProcAttr.Credential.Uid;
     options.gid = command.SysProcAttr.Credential.Gid;
   }
-  if (!command.ExtraFiles.isNil()) {
-    const stdio: Array<"ignore" | "pipe" | number> = [
-      "pipe",
-      "pipe",
-      "pipe",
-    ];
-    for (const file of sliceValues(command.ExtraFiles)) {
-      stdio.push(file === undefined ? "ignore" : hostInteger(File.Fd(file)));
-    }
-    options.stdio = stdio;
+  const stdio: Array<"ignore" | "pipe" | number> = [
+    command.Stdin ? "pipe" : "ignore",
+    command.Stdout ? "pipe" : "ignore",
+    command.Stderr ? "pipe" : "ignore",
+  ];
+  for (const file of sliceValues(command.ExtraFiles)) {
+    stdio.push(file === undefined ? "ignore" : hostInteger(File.Fd(file)));
   }
+  options.stdio = stdio;
   return options;
 }
 
@@ -186,6 +274,8 @@ function validateAttributes(
     || !attributes.GidMappings.isNil()
     || attributes.GidMappingsEnableSetgroups
     || !attributes.AmbientCaps.isNil()
+    || attributes.NoNewPrivs
+    || attributes.UseLandlock
     || attributes.UseCgroupFD
     || attributes.CgroupFD !== 0n
     || attributes.PidFD !== undefined
@@ -209,24 +299,15 @@ class CaptureWriter extends ProviderInterfaceValue implements Writer {
   }
 
   Write(buffer: RuntimeSlice<uint8>): [bigint, GoError | undefined] {
-    this.#content.push(...sliceValues(buffer));
+    for (let index = 0; index < buffer.length; index++) {
+      this.#content.push(buffer.get(index));
+    }
     return [integerFromHost(buffer.length), undefined];
   }
 
   Bytes(): RuntimeSlice<uint8> {
     return byteSlice(this.#content);
   }
-}
-
-function writeStandardError(
-  writer: Writer | undefined,
-  content: Uint8Array,
-): GoError | undefined {
-  if (writer !== undefined && content.length > 0) {
-    const [, error] = writer.Write(byteSlice(content));
-    return error;
-  }
-  return undefined;
 }
 
 function readStandardInput(

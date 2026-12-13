@@ -442,7 +442,7 @@ func loadDeclarationAssemblyScalingFixture(
 	directory := t.TempDir()
 	if err := os.WriteFile(
 		filepath.Join(directory, "go.mod"),
-		[]byte("module example.com/assemblyscale\n\ngo 1.26.4\n"),
+		[]byte("module example.com/assemblyscale\n\ngo 1.28\n"),
 		0o600,
 	); err != nil {
 		t.Fatal(err)
@@ -483,7 +483,7 @@ func loadDeclarationAssemblyFixture(t *testing.T) *load.Program {
 	directory := t.TempDir()
 	if err := os.WriteFile(
 		filepath.Join(directory, "go.mod"),
-		[]byte("module example.com/assembly\n\ngo 1.26.4\n"),
+		[]byte("module example.com/assembly\n\ngo 1.28\n"),
 		0o600,
 	); err != nil {
 		t.Fatal(err)

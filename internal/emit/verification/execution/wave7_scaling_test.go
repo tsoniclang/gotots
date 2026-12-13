@@ -111,7 +111,7 @@ func measureWaveSevenGenericScale(
 	writeProgramFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/wave7scaling\n\ngo 1.26.4\n",
+		"module example.com/wave7scaling\n\ngo 1.28\n",
 	)
 	source := waveSevenGenericScalingSource(count)
 	writeProgramFile(

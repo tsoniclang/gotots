@@ -163,7 +163,7 @@ func executeClassMemberMethodGo(
 		t,
 		filepath.Join(runnerDirectory, "go.mod"),
 		fmt.Sprintf(
-			"module example.com/runner\n\ngo 1.26.4\n\n"+
+			"module example.com/runner\n\ngo 1.28\n\n"+
 				"require example.com/classmembers v0.0.0\n\n"+
 				"replace example.com/classmembers => %s\n",
 			filepath.ToSlash(modulePath),
@@ -303,7 +303,7 @@ func executeLocalStructStorageGo(
 		fmt.Sprintf(
 			`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/localstructstorage v0.0.0
 
@@ -448,7 +448,7 @@ func executeGenericInterfaceCallableGo(
 		fmt.Sprintf(
 			`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/wave9concurrency v0.0.0
 

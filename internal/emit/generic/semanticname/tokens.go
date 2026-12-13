@@ -41,7 +41,7 @@ func concretizationSuffix(
 	}
 	parts := make([]string, 0, len(arguments))
 	for _, argument := range arguments {
-		part, err := typeWithIdentity(argument, identity)
+		part, err := typeWithIdentity(argument, nil, identity)
 		if err != nil {
 			return "", err
 		}
@@ -54,6 +54,7 @@ func OperationNameWithIdentityTokens(
 	operation string,
 	method *types.Func,
 	signature *types.Signature,
+	binders []*types.TypeParam,
 	namedToken NamedTypeToken,
 	packageToken PackageToken,
 ) (string, error) {
@@ -64,6 +65,7 @@ func OperationNameWithIdentityTokens(
 		operation,
 		method,
 		signature,
+		binders,
 		typeIdentityResolver{
 			namedToken:   namedToken,
 			packageToken: packageToken,
@@ -75,17 +77,13 @@ func operationName(
 	operation string,
 	method *types.Func,
 	signature *types.Signature,
+	binders []*types.TypeParam,
 	identity typeIdentityResolver,
 ) (string, error) {
 	if operation == "" || signature == nil || signature.Recv() != nil {
 		return "", invalid("generic operation contract is invalid")
 	}
-	contract, err := signatureTokenWithPending(
-		signature,
-		make(map[types.Type]struct{}),
-		make(map[*types.TypeParam]int),
-		identity,
-	)
+	contract, err := typeWithIdentity(signature, binders, identity)
 	if err != nil {
 		return "", err
 	}

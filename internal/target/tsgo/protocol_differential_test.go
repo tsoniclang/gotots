@@ -32,7 +32,7 @@ process.stdout.write(Buffer.from(encodeNode(node)).toString("base64"));
 `)
 }
 
-func TestEncoderMatchesDynamicJSDocChildOrder(t *testing.T) {
+func TestEncoderMatchesJSDocOrderForBothNamePositions(t *testing.T) {
 	for _, nameFirst := range []bool{false, true} {
 		t.Run(map[bool]string{false: "type-first", true: "name-first"}[nameFirst], func(t *testing.T) {
 			factory := NewFactory()
@@ -62,6 +62,43 @@ process.stdout.write(Buffer.from(encodeNode(node)).toString("base64"));
 `)
 		})
 	}
+}
+
+func TestEncoderMatchesNarrowedJsxProperty(t *testing.T) {
+	factory := NewFactory()
+	inner := factory.JsxTagNamePropertyAccess(factory.ThisExpression(), nil, factory.Identifier("tags"), NodeFlagsNone)
+	outer := factory.JsxTagNamePropertyAccess(inner, nil, factory.Identifier("𐐀"), NodeFlagsNone)
+	var property PropertyAccessExpression = outer
+	if property.Expression() != inner {
+		t.Fatal("narrowed receiver was not preserved")
+	}
+	actual, err := EncodeNode(factory.JsxClosingElement(outer))
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertPinnedEncoding(t, actual, `
+const inner = factory.createPropertyAccessExpression(factory.createKeywordExpression(SyntaxKind.ThisKeyword), undefined, factory.createIdentifier("tags"), 0);
+const outer = factory.createPropertyAccessExpression(inner, undefined, factory.createIdentifier("𐐀"), 0);
+process.stdout.write(Buffer.from(encodeNode(factory.createJsxClosingElement(outer))).toString("base64"));
+`)
+}
+
+func TestEncoderMatchesSignatureParameterUnion(t *testing.T) {
+	factory := NewFactory()
+	value := factory.KeywordTypeNode(KeywordTypeSyntaxKindStringKeyword)
+	receiver := factory.JSDocThisTag(factory.Identifier("this"), value, nil)
+	parameter := factory.JSDocParameterTag(factory.Identifier("param"), factory.Identifier("value"), false, value, false, nil)
+	actual, err := EncodeNode(factory.JSDocSignature(nil, []JSDocSignatureParameters{receiver, parameter}, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertPinnedEncoding(t, actual, `
+const value = factory.createKeywordTypeNode(SyntaxKind.StringKeyword);
+const receiver = factory.createJSDocThisTag(factory.createIdentifier("this"), value);
+const parameter = factory.createJSDocParameterTag(factory.createIdentifier("param"), factory.createIdentifier("value"), false, value, false);
+const node = factory.createJSDocSignature(undefined, [receiver, parameter]);
+process.stdout.write(Buffer.from(encodeNode(node)).toString("base64"));
+`)
 }
 
 func TestRawChildArraysDoNotCreateNodeLists(t *testing.T) {

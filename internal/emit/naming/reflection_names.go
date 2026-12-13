@@ -137,6 +137,7 @@ func (r *Registry) interfaceAdapterReflectionRequest(
 		sourceType,
 		reflectionType,
 		binding.reflectionName,
+		generatedArtifactPlacement{kind: binding.owner.Placement(), lexicalOwner: binding.owner.LexicalOwner(), anchor: binding.owner.LexicalAnchor()},
 	)
 	if err != nil {
 		return nil, err
@@ -224,11 +225,16 @@ func (n *File) ReflectionType(
 	if err != nil {
 		return api.NameReference{}, err
 	}
+	placement, err := n.generatedArtifactPlacement(sourceType)
+	if err != nil {
+		return api.NameReference{}, err
+	}
 	binding, err := n.owner.registry.internReflectionType(
 		artifactKey,
 		sourceType,
 		reflectionType,
 		name,
+		placement,
 	)
 	if err != nil {
 		return api.NameReference{}, err
@@ -321,14 +327,7 @@ func (n *File) ReflectionTypeOf(
 		}
 		readiness = api.CombineRequests(readiness, dynamicReadiness)
 	}
-	modulePath, err := output.ModuleSpecifier(
-		n.targetPath,
-		output.ReflectionTypeSupportPath,
-	)
-	if err != nil {
-		return api.NameReference{}, err
-	}
-	initialize, err := api.NewSideEffectImportRequest(n.factory, modulePath)
+	initialize, err := n.reflectionInitialization()
 	if err != nil {
 		return api.NameReference{}, err
 	}
@@ -398,19 +397,25 @@ func (n *File) ReflectionValueOf(
 			[]api.RootRequest{facet},
 		)
 	}
-	modulePath, err := output.ModuleSpecifier(
-		n.targetPath,
-		output.ReflectionTypeSupportPath,
-	)
-	if err != nil {
-		return api.NameReference{}, err
-	}
-	initialize, err := api.NewSideEffectImportRequest(n.factory, modulePath)
+	initialize, err := n.reflectionInitialization()
 	if err != nil {
 		return api.NameReference{}, err
 	}
 	requests = api.CombineRequests(requests, []api.RootRequest{initialize})
 	return operations.WithRequests(requests...)
+}
+
+func (n *File) reflectionInitialization() (api.RootRequest, error) {
+	modulePath, err := output.ModuleSpecifier(n.targetPath, output.ReflectionInitializationPath)
+	if err != nil {
+		return api.RootRequest{}, err
+	}
+	n.owner.registry.reflectionInitializationRequested = true
+	return api.NewSideEffectImportRequest(n.factory, modulePath)
+}
+
+func (r *Registry) ReflectionInitializationRequested() bool {
+	return r.reflectionInitializationRequested
 }
 
 // ReflectionValueOperationsDemanded reports whether the value-operation

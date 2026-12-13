@@ -235,7 +235,7 @@ func executeBasicExpressionsGo(t *testing.T, workingDirectory string) string {
 	}
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/basicexpressions v0.0.0
 

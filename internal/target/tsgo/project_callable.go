@@ -217,8 +217,8 @@ func (p *ProjectInspection) CallableOptionalViewTypes(
 			),
 		}
 	}
-	parameter, err := p.projectSymbolType(
-		signature.Parameters[0],
+	parameter, err := p.signatureParameterType(
+		signature, 0,
 		"callable optional view types",
 	)
 	if err != nil {
@@ -281,10 +281,10 @@ func (p *ProjectInspection) CallableOptionalViewTypes(
 }
 
 func (p *ProjectInspection) projectSymbolType(
-	symbol uint64,
+	symbol symbolReference,
 	operation string,
 ) (typeResponse, error) {
-	if symbol == 0 {
+	if !p.ownsSymbol(symbol) {
 		return typeResponse{}, &ProjectInspectionError{
 			Operation: operation,
 			Reason:    "parameter symbol is absent",
@@ -441,7 +441,7 @@ func (p *ProjectInspection) nonNullableType(source uint32) (uint32, error) {
 	if err := requestProjectJSON(
 		p.client,
 		"getNonNullableType",
-		getNonNullableTypeParams{
+		getTypePropertyParams{
 			Snapshot: p.snapshot,
 			Project:  p.project,
 			Type:     source,
@@ -485,42 +485,36 @@ func (p *ProjectInspection) signatureReturn(
 	return *selected, nil
 }
 
-type getNonNullableTypeParams struct {
-	Snapshot uint64 `json:"snapshot"`
-	Project  string `json:"project"`
-	Type     uint32 `json:"type"`
-}
-
 type getSignaturesOfTypeParams struct {
 	Snapshot uint64 `json:"snapshot"`
-	Project  string `json:"project"`
+	Project  uint64 `json:"project"`
 	Type     uint32 `json:"type"`
 	Kind     int32  `json:"kind"`
 }
 
 type checkerSignatureParams struct {
 	Snapshot  uint64 `json:"snapshot"`
-	Project   string `json:"project"`
-	Signature uint64 `json:"signature"`
+	Project   uint64 `json:"project"`
+	Signature uint64 `json:"objectId"`
 }
 
 type getTypePropertyParams struct {
 	Snapshot uint64 `json:"snapshot"`
-	Project  string `json:"project"`
-	Type     uint32 `json:"type"`
+	Project  uint64 `json:"project"`
+	Type     uint32 `json:"objectId"`
 }
 
 type isTypeAssignableToParams struct {
 	Snapshot uint64 `json:"snapshot"`
-	Project  string `json:"project"`
+	Project  uint64 `json:"project"`
 	Source   uint32 `json:"source"`
 	Target   uint32 `json:"target"`
 }
 
 type signatureResponse struct {
-	ID             uint64   `json:"id"`
-	TypeParameters []uint32 `json:"typeParameters,omitempty"`
-	Parameters     []uint64 `json:"parameters,omitempty"`
+	ID             uint64                   `json:"id"`
+	TypeParameters []uint32                 `json:"typeParameters,omitempty"`
+	Parameters     []compactSymbolReference `json:"parameters,omitempty"`
 }
 
 func (p *ProjectInspection) CallableResultTypeIdentity(target projectCallable, index, count int) (ProjectTypeIdentity, error) {

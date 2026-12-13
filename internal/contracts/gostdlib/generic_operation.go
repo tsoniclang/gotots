@@ -13,6 +13,8 @@ const (
 	GenericOperationCopy                 GenericOperationKind = "copy"
 	GenericOperationZero                 GenericOperationKind = "zero"
 	GenericOperationEqual                GenericOperationKind = "equal"
+	GenericOperationBinaryMin            GenericOperationKind = "binary-min"
+	GenericOperationBinaryMax            GenericOperationKind = "binary-max"
 	GenericOperationBinaryLess           GenericOperationKind = "binary-less"
 	GenericOperationConvert              GenericOperationKind = "convert"
 	GenericOperationMapConstruct         GenericOperationKind = "map-construct"
@@ -28,7 +30,7 @@ func (k GenericOperationKind) Valid() bool {
 	case GenericOperationCopy,
 		GenericOperationZero,
 		GenericOperationEqual,
-		GenericOperationBinaryLess,
+		GenericOperationBinaryLess, GenericOperationBinaryMin, GenericOperationBinaryMax,
 		GenericOperationConvert,
 		GenericOperationMapConstruct,
 		GenericOperationToStorage,
@@ -304,6 +306,10 @@ func validGenericOperationShape(operation GenericOperationDocument) bool {
 	case GenericOperationZero:
 		return len(operation.Parameters) == 0 &&
 			len(operation.Results) == 1
+	case GenericOperationBinaryMin, GenericOperationBinaryMax:
+		return len(operation.Parameters) == 2 && len(operation.Results) == 1 &&
+			typeParameter(operation.Results[0]) && same(operation.Parameters[0], operation.Results[0]) &&
+			same(operation.Parameters[1], operation.Results[0])
 	case GenericOperationEqual, GenericOperationBinaryLess:
 		return len(operation.Parameters) == 2 &&
 			same(operation.Parameters[0], operation.Parameters[1]) &&

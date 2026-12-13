@@ -15,7 +15,7 @@ func TestErrorsIsUsesTypedOptionalErrorProtocols(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/errorprotocols\n\ngo 1.26.4\n",
+		"module example.com/errorprotocols\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package errorprotocols
 
@@ -135,7 +135,7 @@ func TestErrorsIsSelectsSynchronousOptionalProtocol(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/errorprotocolmethod\n\ngo 1.26.4\n",
+		"module example.com/errorprotocolmethod\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package errorprotocolmethod
 
@@ -233,7 +233,7 @@ func TestErrorsIsUsesSynchronousProtocolWithoutInvokingError(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/errorstringmethod\n\ngo 1.26.4\n",
+		"module example.com/errorstringmethod\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package errorstringmethod
 
@@ -317,7 +317,7 @@ func TestProviderErrorResultUsesOneCanonicalBridge(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/providererror\n\ngo 1.26.4\n",
+		"module example.com/providererror\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package providererror
 

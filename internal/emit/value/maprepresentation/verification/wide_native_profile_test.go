@@ -202,7 +202,7 @@ func executeWideNativeMapGo(t *testing.T, workingDirectory string) string {
 	runnerDirectory := filepath.Join(workingDirectory, "wide-go-runner")
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/widerunner
 
-go 1.26.4
+go 1.28
 
 require example.com/aggregatemap v0.0.0
 

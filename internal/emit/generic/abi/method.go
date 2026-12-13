@@ -188,7 +188,7 @@ func method(
 	signature, ok := owner.Type().(*types.Signature)
 	if !ok ||
 		signature.Recv() == nil ||
-		signature.RecvTypeParams().Len() == 0 {
+		(signature.RecvTypeParams().Len() == 0 && signature.TypeParams().Len() == 0) {
 		return nil, nil, invariant("generic method ABI owner is not generic")
 	}
 	return owner, signature, nil

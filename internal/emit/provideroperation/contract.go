@@ -32,6 +32,10 @@ func Selection(
 		operation = api.GenericOperationZero
 	case gostdlib.GenericOperationEqual:
 		operation = api.GenericOperationEqual
+	case gostdlib.GenericOperationBinaryMin:
+		operation = api.GenericOperationMin
+	case gostdlib.GenericOperationBinaryMax:
+		operation = api.GenericOperationMax
 	case gostdlib.GenericOperationBinaryLess:
 		operation = api.GenericOperationBinaryLess
 	case gostdlib.GenericOperationConvert:

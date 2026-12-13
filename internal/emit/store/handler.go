@@ -15,6 +15,7 @@ import (
 	arrayvalue "github.com/tsoniclang/gotots/internal/emit/value/array"
 	integeroperand "github.com/tsoniclang/gotots/internal/emit/value/integer/operand"
 	"github.com/tsoniclang/gotots/internal/emit/value/maprepresentation"
+	"github.com/tsoniclang/gotots/internal/emit/value/providerboundary"
 	slicevalue "github.com/tsoniclang/gotots/internal/emit/value/slice"
 )
 
@@ -39,7 +40,7 @@ func Emit(
 func emitTarget(context api.Context, children api.ChildEmitter, source ast.Expr) (api.StoreTargetEmission, error) {
 	switch source := source.(type) {
 	case *ast.Ident:
-		return identifier(context, source)
+		return identifier(context, children, source)
 	case *ast.IndexExpr:
 		if _, ok := maprepresentation.Source(
 			context,
@@ -333,6 +334,7 @@ func mapIndex(
 
 func identifier(
 	context api.Context,
+	children api.ChildEmitter,
 	source *ast.Ident,
 ) (api.StoreTargetEmission, error) {
 	object, ok := context.TypesInfo().UseOf(source).(*types.Var)
@@ -348,7 +350,7 @@ func identifier(
 	if !object.IsField() &&
 		object.Pkg() != nil &&
 		object.Parent() == object.Pkg().Scope() {
-		return packageVariable(context, object)
+		return providerboundary.PackageVariable(context, children, object)
 	}
 	exposure, err := context.CapturedStoreRequests(source)
 	if err != nil {
@@ -383,7 +385,7 @@ func field(
 ) (api.StoreTargetEmission, error) {
 	selection := context.TypesInfo().SelectionOf(source)
 	if selection == nil {
-		return packageVariableSelector(context, source)
+		return packageVariableSelector(context, children, source)
 	}
 	if selection.Kind() != types.FieldVal {
 		return api.StoreTargetEmission{},
@@ -399,6 +401,7 @@ func field(
 
 func packageVariableSelector(
 	context api.Context,
+	children api.ChildEmitter,
 	source *ast.SelectorExpr,
 ) (api.StoreTargetEmission, error) {
 	qualifier, ok := source.X.(*ast.Ident)
@@ -419,20 +422,5 @@ func packageVariableSelector(
 		return api.StoreTargetEmission{},
 			api.Unsupported(context, api.CategoryExpression, source)
 	}
-	return packageVariable(context, variable)
-}
-
-func packageVariable(
-	context api.Context,
-	variable *types.Var,
-) (api.StoreTargetEmission, error) {
-	reference, err := context.Names().PackageVariable(variable)
-	if err != nil {
-		return api.StoreTargetEmission{}, err
-	}
-	return api.NewCanonicalStorageTargetEmission(
-		reference.Expression(context.Factory()),
-		variable.Type(),
-		reference.Requests(),
-	)
+	return providerboundary.PackageVariable(context, children, variable)
 }

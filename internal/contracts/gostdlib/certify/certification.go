@@ -28,8 +28,6 @@ type Config struct {
 	TSGoTool            tsgo.Tool
 	BuildProfile        environmentcontract.BuildProfile
 	Backend             string
-	MinimumGoVersion    string
-	MaximumGoVersion    string
 }
 
 type resolvedConfig struct {
@@ -45,8 +43,6 @@ type resolvedConfig struct {
 	tsgoTool            tsgo.Tool
 	buildProfile        environmentcontract.BuildProfile
 	backend             string
-	minimumGoVersion    string
-	maximumGoVersion    string
 }
 
 type Error struct {
@@ -76,12 +72,10 @@ type toolchain struct {
 
 func resolveConfig(source Config) (resolvedConfig, error) {
 	result := resolvedConfig{
-		buildProfile:     source.BuildProfile,
-		backend:          source.Backend,
-		minimumGoVersion: source.MinimumGoVersion,
-		maximumGoVersion: source.MaximumGoVersion,
-		goTool:           source.GoTool,
-		tsgoTool:         source.TSGoTool,
+		buildProfile: source.BuildProfile,
+		backend:      source.Backend,
+		goTool:       source.GoTool,
+		tsgoTool:     source.TSGoTool,
 	}
 	var err error
 	for name, value := range map[string]*string{
@@ -124,13 +118,11 @@ func resolveConfig(source Config) (resolvedConfig, error) {
 	if result.backend == "" ||
 		!result.buildProfile.Valid() ||
 		!result.goTool.Valid() || !result.tsgoTool.Valid() ||
-		result.goTool.Version() != result.buildProfile.ToolchainVersion() ||
-		!strings.HasPrefix(result.minimumGoVersion, "go") ||
-		!strings.HasPrefix(result.maximumGoVersion, "go") {
+		result.goTool.Version() != result.buildProfile.ToolchainVersion() {
 		return resolvedConfig{}, certifyError(
 			"configure",
 			"provider policy",
-			"build profile, backend, or Go version bounds are invalid",
+			"build profile, backend, or Go toolchain is invalid",
 		)
 	}
 	for _, directory := range []string{

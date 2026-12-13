@@ -2,6 +2,7 @@ import {
   GoErrorMethodToken,
   type GoError,
 } from "@gotots/runtime/interface-value.js";
+import { GoPanic } from "@gotots/runtime/panic.js";
 import { RuntimeSlice } from "@gotots/runtime/slice.js";
 import { GoString } from "@gotots/runtime/string-value.js";
 
@@ -51,35 +52,63 @@ export class MessageWrappedError extends WrappedProviderError {
   }
 }
 
-const messageWrappedErrorsType = Object.freeze({ comparable: true });
+export abstract class MultipleCauses extends ProviderInterfaceValue implements GoError {
+  override readonly $go$methods: ReadonlySet<object> = new Set<object>([GoErrorMethodToken]);
 
-export class MessageWrappedErrors extends ProviderInterfaceValue implements GoError {
-  readonly #message: GoString;
-  override readonly $go$methods: ReadonlySet<object> = new Set<object>([
-    GoErrorMethodToken,
-  ]);
-
-  constructor(
-    message: string,
-    private readonly causes: readonly GoError[],
+  protected constructor(
+    identity: { readonly comparable: boolean },
+    private readonly causes: RuntimeSlice<GoError | undefined>,
   ) {
-    super(messageWrappedErrorsType);
+    super(identity);
+  }
+
+  abstract Error(): GoString;
+
+  Unwrap(): RuntimeSlice<GoError | undefined> {
+    return this.causes;
+  }
+
+  override $go$format(verb: string, _flags: string, _precision: number | undefined): string {
+    if (verb === "T") {
+      return this instanceof JoinedError ? "*errors.joinError" : "*fmt.wrapErrors";
+    }
+    const text = this.Error().text();
+    return verb === "q" ? JSON.stringify(text) : text;
+  }
+}
+
+export class MessageWrappedErrors extends MultipleCauses {
+  static readonly comparable = true;
+  readonly #message: GoString;
+
+  constructor(message: string, causes: readonly GoError[]) {
+    super(MessageWrappedErrors, RuntimeSlice.literal(causes.slice()));
     this.#message = GoString.fromText(message);
   }
 
   Error(): GoString {
     return this.#message;
   }
+}
 
-  Unwrap(): RuntimeSlice<GoError | undefined> {
-    return RuntimeSlice.literal(this.causes.slice());
+export class JoinedError extends MultipleCauses {
+  static readonly comparable = true;
+
+  constructor(causes: GoError[]) {
+    super(JoinedError, RuntimeSlice.literal(causes));
   }
 
-  override $go$format(verb: string, _flags: string, _precision: number | undefined): string {
-    if (verb === "T") {
-      return "*fmt.wrapErrors";
+  Error(): GoString {
+    const causes = this.Unwrap();
+    const messages: string[] = [];
+    for (let index = 0; index < causes.length; index++) {
+      const cause = causes.get(index) ?? GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+      const message = cause.Error();
+      if (causes.length === 1) {
+        return message;
+      }
+      messages.push(message.text());
     }
-    const message = this.#message.text();
-    return verb === "q" ? JSON.stringify(message) : message;
+    return GoString.fromText(messages.join("\n"));
   }
 }

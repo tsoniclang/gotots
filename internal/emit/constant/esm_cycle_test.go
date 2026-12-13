@@ -13,7 +13,7 @@ import (
 
 func TestDefinedPackageConstantSurvivesSourceModuleCycle(t *testing.T) {
 	directory := t.TempDir()
-	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/constantcycle\n\ngo 1.26.4\n")
+	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/constantcycle\n\ngo 1.28\n")
 	writeFile(t, filepath.Join(directory, "compact.go"), `package constantcycle
 
 type ID uint16
@@ -113,7 +113,7 @@ func main() {
 
 func TestCrossPackageDefinedConstantUsesCertifiedPackageThunk(t *testing.T) {
 	directory := t.TempDir()
-	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/constantthunk\n\ngo 1.26.4\n")
+	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/constantthunk\n\ngo 1.28\n")
 	writeFile(t, filepath.Join(directory, "defs", "defs.go"), `package defs
 
 type ID uint16

@@ -9,7 +9,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"testing"
 )
 
@@ -36,7 +35,6 @@ func TestEncoderMatchesPinnedUpstreamEncoder(t *testing.T) {
 func TestEncoderMatchesPinnedDefaultClauseAbsentExpression(t *testing.T) {
 	factory := NewFactory()
 	clause := factory.DefaultClause(
-		nil,
 		[]Statement{factory.BreakStatement(nil)},
 	)
 	actual, err := EncodeNode(clause)
@@ -45,7 +43,6 @@ func TestEncoderMatchesPinnedDefaultClauseAbsentExpression(t *testing.T) {
 	}
 	expected := encodeWithPinnedScript(t, `
 const clause = factory.createDefaultClause(
-    undefined,
     [factory.createBreakStatement(undefined)],
 );
 process.stdout.write(Buffer.from(encodeNode(clause)).toString("base64"));
@@ -83,6 +80,25 @@ func TestEncoderRejectsMissingSourcePath(t *testing.T) {
 	}
 	if encodeError.Field != "FileName" {
 		t.Fatalf("field = %q, want FileName", encodeError.Field)
+	}
+}
+
+func TestEncodedNodeRecordCountRequiresCurrentDetachedTable(t *testing.T) {
+	encoded, err := EncodeNode(NewFactory().Identifier("item"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count, err := EncodedNodeRecordCount(encoded); err != nil || count != 2 {
+		t.Fatalf("record count = %d, error = %v, want sentinel and identifier", count, err)
+	}
+	previous := bytes.Clone(encoded)
+	previous[headerOffsetMetadata+3] = protocolVersion - 1
+	bound := bytes.Clone(encoded)
+	bound[headerOffsetBinderData] = 1
+	for _, invalid := range [][]byte{previous, bound, encoded[:headerSize-1], encoded[:len(encoded)-1]} {
+		if _, err := EncodedNodeRecordCount(invalid); err == nil {
+			t.Fatal("accepted invalid node table")
+		}
 	}
 }
 
@@ -182,23 +198,11 @@ func encodeWithPinnedScript(t *testing.T, body string) []byte {
 	if err != nil {
 		t.Fatal(err)
 	}
-	command := exec.Command(
-		"go",
-		"list",
-		"-m",
-		"-f",
-		"{{.Dir}}",
-		contract.Module()+"@"+contract.ToolVersion(),
-	)
-	output, err := command.Output()
-	if err != nil {
-		t.Fatal(err)
-	}
-	moduleDirectory := strings.TrimSpace(string(output))
-	moduleURL := (&url.URL{Scheme: "file", Path: filepath.ToSlash(moduleDirectory)}).String()
-	factoryURL := strconv.Quote(moduleURL + "/_packages/native-preview/src/ast/factory.generated.ts")
-	astURL := strconv.Quote(moduleURL + "/_packages/native-preview/src/ast/index.ts")
-	encoderURL := strconv.Quote(moduleURL + "/_packages/native-preview/src/api/node/encoder.ts")
+	directory := filepath.Join(pinnedRepository(t, contract), "packages", "typescript", "src")
+	moduleURL := (&url.URL{Scheme: "file", Path: filepath.ToSlash(directory)}).String()
+	factoryURL := strconv.Quote(moduleURL + "/ast/factory.generated.ts")
+	astURL := strconv.Quote(moduleURL + "/ast/index.ts")
+	encoderURL := strconv.Quote(moduleURL + "/api/node/encoder.ts")
 	script := fmt.Sprintf(`
 import * as factory from %s;
 import { SyntaxKind } from %s;
@@ -209,15 +213,13 @@ import { encodeNode, encodeSourceFile } from %s;
 		"node",
 		"--experimental-strip-types",
 		"--no-warnings",
-		"--conditions",
-		"@typescript/source",
 		"--input-type=module",
 		"-e",
 		script,
 	)
-	encoded, err := node.Output()
+	encoded, err := node.CombinedOutput()
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("upstream encoder: %v\n%s", err, encoded)
 	}
 	result, err := base64.StdEncoding.DecodeString(string(encoded))
 	if err != nil {

@@ -133,7 +133,6 @@ func emitStateGoto(
 	clauses = append(
 		clauses,
 		context.Factory().DefaultClause(
-			nil,
 			[]tsgo.Statement{defaultBranch},
 		),
 	)

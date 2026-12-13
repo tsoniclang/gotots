@@ -328,7 +328,7 @@ func executeRecoveryCallableFormsGo(
 		t,
 		filepath.Join(runnerDirectory, "go.mod"),
 		fmt.Sprintf(
-			"module example.com/recoveryrunner\n\ngo 1.26.4\n\n"+
+			"module example.com/recoveryrunner\n\ngo 1.28\n\n"+
 				"require example.com/wave8control v0.0.0\n\n"+
 				"replace example.com/wave8control => %s\n",
 			filepath.ToSlash(modulePath),

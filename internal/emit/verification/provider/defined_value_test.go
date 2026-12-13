@@ -2,6 +2,7 @@ package provider_test
 
 import (
 	"context"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -15,7 +16,7 @@ func TestLinkedProviderDefinedValuesUseCertifiedRepresentation(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/providerdefined\n\ngo 1.26.4\n",
+		"module example.com/providerdefined\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package providerdefined
 
@@ -244,7 +245,7 @@ func TestProviderSequenceUsesExactSynchronousCallable(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/providersequence\n\ngo 1.26.4\n",
+		"module example.com/providersequence\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package providersequence
 
@@ -292,12 +293,61 @@ func Collect() []int {
 	waveThreeTypecheck(t, workingDirectory, artifacts.paths)
 }
 
+func TestReverseSequenceAndExtrema(t *testing.T) {
+	project := t.TempDir()
+	writeProgramFile(t, filepath.Join(project, "go.mod"), "module example.com/ordering\n\ngo 1.28\n")
+	writeProgramFile(t, filepath.Join(project, "source.go"), `package ordering
+
+import "slices"
+
+func bounds[T ~int](left, right T) T { return max(left, right) - min(right, left) }
+
+func Result() int {
+	source := []int{3, 5, 1}
+	result := 0
+	for index, value := range slices.Backward(source) {
+		result = result * 10 + index * 3 + value
+		if index == 1 { break }
+	}
+	return result * 100 + slices.Max(source) * 10 + slices.Min(source) + bounds(3, 5)
+}
+`)
+	program, err := load.Load(context.Background(), load.Request{
+		Directory: project, Pattern: ".", BuildProfile: linkedProviderBuildProfile(t),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := providerNumberOptions()
+	options.StandardLibrary = linkedProviderCertificate(t)
+	root := mustProviderRoot(t, program.Roots()[0].Types().Scope().Lookup("Result"))
+	emission, err := emit.CompileWithOptions(program, []emit.Root{root}, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	artifacts := materializeArtifacts(t, emission, directory)
+	for _, file := range emission.Files() {
+		if file.Kind() != emit.TargetFilePackageAssembly || file.PackageName() != "ordering" {
+			continue
+		}
+		typecheckProviderRunner(t, directory, artifacts.paths, file.OutputPath(), []string{"Result"}, "console.log(Result());")
+		command := exec.Command("node", filepath.Join(directory, "out", "runner.js"))
+		output, err := command.CombinedOutput()
+		if err != nil || string(output) != "7853\n" {
+			t.Fatalf("reverse iteration and ordered reduction: %s (%v)", output, err)
+		}
+		return
+	}
+	t.Fatal("ordering package not emitted")
+}
+
 func TestAtomicComparableFacetsMatchGo(t *testing.T) {
 	project := t.TempDir()
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/atomiccomparable\n\ngo 1.26.4\n",
+		"module example.com/atomiccomparable\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package atomiccomparable
 
@@ -385,7 +435,7 @@ func TestSyncComparableFacetsMatchGo(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/synccomparable\n\ngo 1.26.4\n",
+		"module example.com/synccomparable\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package synccomparable
 

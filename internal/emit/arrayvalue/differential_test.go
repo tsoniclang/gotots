@@ -238,7 +238,7 @@ func executeGoArrayRunner(t *testing.T, directory string) string {
 	runnerDirectory := filepath.Join(directory, "go-runner")
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/arrayvalues v0.0.0
 

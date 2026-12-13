@@ -6,8 +6,10 @@ import (
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	"github.com/tsoniclang/gotots/internal/emit/callable"
+	constantvalue "github.com/tsoniclang/gotots/internal/emit/constant"
 	builtinoperation "github.com/tsoniclang/gotots/internal/emit/expression/builtin"
 	clearoperation "github.com/tsoniclang/gotots/internal/emit/expression/builtin/clear"
+	"github.com/tsoniclang/gotots/internal/emit/expression/builtin/ordered"
 	conversionoperation "github.com/tsoniclang/gotots/internal/emit/expression/conversion"
 	indexoperation "github.com/tsoniclang/gotots/internal/emit/expression/index"
 	slicingoperation "github.com/tsoniclang/gotots/internal/emit/expression/slicing"
@@ -50,7 +52,7 @@ func Build(
 	if err != nil {
 		return nil, nil, err
 	}
-	value, err := emitValue(
+	value, err := emitConstraintMethod(
 		context.WithRole(api.RoleFunctionBody),
 		children,
 		selection,
@@ -99,6 +101,25 @@ func emitValue(
 		return api.ExpressionEmission{}, shapeError(context, operation)
 	}
 	switch operation {
+	case api.GenericOperationSizeof, api.GenericOperationAlignof, api.GenericOperationOffsetof:
+		return emitLayout(context, selection, signature, arguments)
+	case api.GenericOperationMin, api.GenericOperationMax:
+		if len(arguments) != 2 || signature.Params().Len() != 2 || signature.Results().Len() != 1 {
+			return api.ExpressionEmission{}, shapeError(context, operation)
+		}
+		result := signature.Results().At(0).Type()
+		if !types.Identical(result, signature.Params().At(0).Type()) || !types.Identical(result, signature.Params().At(1).Type()) {
+			return api.ExpressionEmission{}, shapeError(context, operation)
+		}
+		return ordered.Apply(context, nil, operation, result, []api.ExpressionEmission{
+			api.DirectExpression(arguments[0]), api.DirectExpression(arguments[1]),
+		})
+	case api.GenericOperationConstant:
+		value, ok := selection.Constant()
+		if !ok || len(arguments) != 0 || signature.Params().Len() != 0 || signature.Results().Len() != 1 {
+			return api.ExpressionEmission{}, shapeError(context, operation)
+		}
+		return constantvalue.EmitValue(context, nil, signature.Results().At(0).Type(), value)
 	case api.GenericOperationInterfaceAssert:
 		return emitInterfaceAssertion(
 			context,
@@ -206,6 +227,11 @@ func emitValue(
 		api.GenericOperationUnaryNot,
 		api.GenericOperationUnaryXor:
 		return emitUnary(context, operation, signature, arguments)
+	case api.GenericOperationPointerView:
+		if len(arguments) != 1 || signature.Params().Len() != 1 || signature.Results().Len() != 1 {
+			return api.ExpressionEmission{}, shapeError(context, operation)
+		}
+		return conversionoperation.PointerView(context, children, nil, signature.Params().At(0).Type(), signature.Results().At(0).Type(), api.DirectExpression(arguments[0]))
 	case api.GenericOperationConvert:
 		if len(arguments) != 1 || signature.Params().Len() != 1 {
 			return api.ExpressionEmission{}, shapeError(context, operation)
@@ -236,6 +262,7 @@ func emitValue(
 		}
 		target, handled, err := indexoperation.Apply(
 			context,
+			children,
 			nil,
 			signature.Params().At(0).Type(),
 			signature.Params().At(1).Type(),
@@ -377,15 +404,6 @@ func emitValue(
 		return emitReflectionType(context, operation, signature, arguments)
 	case api.GenericOperationReflectionValue:
 		return emitReflectionValue(context, operation, signature, arguments)
-	case api.GenericOperationConstraintMethod:
-		return emitConstraintMethod(
-			context,
-			children,
-			operation,
-			selection,
-			signature,
-			arguments,
-		)
 	case api.GenericOperationBinaryEqual:
 		return emitEquality(context, operation, signature, arguments, false)
 	case api.GenericOperationBinaryNotEqual:

@@ -7,7 +7,6 @@ import (
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	assertionoperation "github.com/tsoniclang/gotots/internal/emit/expression/typeassertion/operation"
 	interfacetype "github.com/tsoniclang/gotots/internal/emit/type/interfacevalue"
-	interfacevalue "github.com/tsoniclang/gotots/internal/emit/value/interfacevalue"
 )
 
 func Emit(
@@ -28,16 +27,6 @@ func Emit(
 	)
 	if err != nil {
 		return api.ExpressionEmission{}, err
-	}
-	if api.ContainsGenericTypeParameter(targetType) {
-		return interfacevalue.AssertGeneric(
-			context,
-			source,
-			sourceType,
-			targetType,
-			results != nil,
-			receiver,
-		)
 	}
 	return assertionoperation.Apply(
 		context,

@@ -10,7 +10,7 @@ import (
 func (m *schemaModel) assignInlineAliases() error {
 	for schemaName, members := range m.normalizedNodeMember {
 		for _, value := range members {
-			if value.List != "" || len(value.Type) < 2 || !m.memberIsChild(value) {
+			if len(value.Type) < 2 || !m.memberIsChild(value) {
 				continue
 			}
 			alias := inlineAliasName(value.Owner, value.Name)
@@ -89,6 +89,9 @@ func (m *schemaModel) memberIsChild(value member) bool {
 
 func (m *schemaModel) typeNameIsNode(name string) bool {
 	if name == "Node" {
+		return true
+	}
+	if _, exists := m.concreteByName[name]; exists {
 		return true
 	}
 	if _, exists := m.raw.Nodes.Definitions[name]; exists {

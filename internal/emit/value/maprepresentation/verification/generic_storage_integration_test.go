@@ -17,7 +17,7 @@ func TestNamedMapGenericStorageFacetsTypecheckAndExecuteDifferentially(
 	project := t.TempDir()
 	writeFile(t, filepath.Join(project, "go.mod"), `module example.com/genericnamedmap
 
-go 1.26.4
+go 1.28
 `)
 	writeFile(t, filepath.Join(project, "source.go"), `package genericnamedmap
 
@@ -216,7 +216,7 @@ func runGenericNamedMapGo(
 	runnerDirectory := filepath.Join(workingDirectory, "go-generic-runner")
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/genericnamedmap v0.0.0
 

@@ -28,14 +28,14 @@ func LexicalNamedObjectKey(
 	if err != nil {
 		return "", err
 	}
-	rootPath, err := lexicalScopePath(root, object.Pkg().Scope())
+	rootPath, err := LexicalScopePath(root, object.Pkg().Scope())
 	if err != nil {
 		return "", &api.NameError{
 			Name:   object.Name(),
 			Reason: "generated-artifact lexical root is foreign to its package",
 		}
 	}
-	objectPath, err := lexicalScopePath(object.Parent(), root)
+	objectPath, err := LexicalScopePath(object.Parent(), root)
 	if err != nil {
 		return "", &api.NameError{
 			Name:   object.Name(),
@@ -231,7 +231,7 @@ func validInitializerIdentityTarget(
 	return packageObjectIsExact(variable)
 }
 
-func lexicalScopePath(
+func LexicalScopePath(
 	scope *types.Scope,
 	root *types.Scope,
 ) ([]int, error) {

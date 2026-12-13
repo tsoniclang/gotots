@@ -16,6 +16,7 @@ func Emit(
 	context api.Context,
 	children api.ChildEmitter,
 	source *ast.SelectorExpr,
+	operand ast.Expr,
 ) (api.ExpressionEmission, error) {
 	if selection := context.TypesInfo().SelectionOf(source); selection != nil {
 		switch selection.Kind() {
@@ -29,7 +30,7 @@ func Emit(
 		case types.MethodVal:
 			return methodvalue.Emit(context, children, source, selection)
 		case types.MethodExpr:
-			return methodexpression.Emit(context, children, source, selection)
+			return methodexpression.Emit(context, children, source, operand, selection)
 		default:
 			return api.ExpressionEmission{},
 				api.Unsupported(context, api.CategoryExpression, source)
@@ -53,31 +54,7 @@ func Emit(
 	if variable, ok := object.(*types.Var); ok &&
 		!variable.IsField() &&
 		variable.Parent() == variable.Pkg().Scope() {
-		reference, err := context.Names().PackageVariable(variable)
-		if err != nil {
-			return api.ExpressionEmission{}, err
-		}
-		target, err := context.Values().FromStorage(
-			context,
-			source,
-			variable.Type(),
-			api.DirectExpression(
-				reference.Expression(context.Factory()),
-				reference.Requests()...,
-			),
-		)
-		if err != nil || !reference.ProviderBoundary() {
-			return target, err
-		}
-		target, _, err = providerboundary.FromProviderValue(
-			context,
-			children,
-			nil,
-			"",
-			variable.Type(),
-			target,
-		)
-		return target, err
+		return providerboundary.ReadPackageVariable(context, children, source, variable)
 	}
 	if constObject, ok := object.(*types.Const); ok &&
 		(constantbinding.IsUntyped(constObject.Type()) ||

@@ -233,7 +233,7 @@ func loadCallableImplementationFixture(t *testing.T) callableImplementationFixtu
 	writeSourceImplementationFixture(
 		t,
 		filepath.Join(root, "go.mod"),
-		"module example.test/app\n\ngo 1.26.4\n",
+		"module example.test/app\n\ngo 1.28\n",
 	)
 	writeSourceImplementationFixture(t, filepath.Join(root, "other", "other.go"), `package other
 func Add(value int) int { return value + 7003 }

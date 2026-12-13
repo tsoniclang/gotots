@@ -536,7 +536,7 @@ func loadAnonymousStructAssemblyFixture(t *testing.T) *load.Program {
 	writeAnonymousAssemblyFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/anonymousassembly\n\ngo 1.26.4\n",
+		"module example.com/anonymousassembly\n\ngo 1.28\n",
 	)
 	writeAnonymousAssemblyFile(t, filepath.Join(directory, "source.go"), `package anonymousassembly
 

@@ -1,4 +1,5 @@
 import type { GoString } from "@gotots/runtime/string-value.js";
+import { state } from "../../../runtime.js";
 import { cpuSeconds, memorySnapshot, stackBytes } from "./process.js";
 import {
   cpuProfile,
@@ -66,7 +67,7 @@ export function profileSnapshot(name: string): Uint8Array {
   switch (name) {
     case "allocs":
     case "heap":
-      return memoryProfile(name, memorySnapshot());
+      return memoryProfile(name, state.MemProfileRate, memorySnapshot);
     case "goroutine":
       return stackProfile(stackBytes());
     case "block":

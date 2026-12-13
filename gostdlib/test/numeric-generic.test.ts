@@ -24,11 +24,13 @@ import {
   NaN,
   Round,
   Signbit,
+  Sqrt,
 } from "../src/math.js";
 import {
   Add64,
   Div64,
   Len,
+  Len64,
   Mul64,
   OnesCount,
   OnesCount32,
@@ -37,6 +39,7 @@ import {
   ReverseBytes64,
   RotateLeft32,
   RotateLeft64,
+  TrailingZeros,
 } from "../src/math/bits.js";
 import { Uint64 } from "../src/math/rand/v2.js";
 
@@ -105,6 +108,8 @@ test("math/bits preserves the reached TS-Go operation surface", (): void => {
   assert.deepEqual(Add64(0xffff_ffff_ffff_f000n, 0x0fffn, 1n), [0n, 1n]);
   assert.deepEqual(Div64(1n, 0n, 2n), [0x8000_0000_0000_0000n, 0n]);
   assert.equal(Len(0x1_0000_0000n), 33n);
+  assert.equal(Len64(0n), 0n);
+  assert.equal(Len64(1n << 63n), 64n);
   assert.equal(OnesCount64(0xf000_0000_000fn), 8n);
   assert.equal(ReverseBytes32(0x0102_0304), 0x0403_0201);
   assert.equal(ReverseBytes64(0x0102_0304_0506_0000n), 0x0000_0605_0403_0201n);
@@ -126,5 +131,16 @@ test("math/rand/v2 returns a represented uint64", (): void => {
     assert.equal(typeof value, "bigint");
     assert.equal(value >= 0n, true);
     assert.equal(value <= 18_446_744_073_709_551_615n, true);
+  }
+});
+test("Sqrt preserves signed zero and TrailingZeros sees all 64 bits", () => {
+  assert.equal(Sqrt(-0), -0);
+  assert.equal(Number.isNaN(Sqrt(-1)), true);
+  assert.equal(Sqrt(9), 3);
+  assert.equal(Sqrt(Infinity), Infinity);
+  assert.equal(TrailingZeros(0n), 64n);
+  for (let bit = 0n; bit < 64n; bit++) {
+    assert.equal(TrailingZeros(1n << bit), bit);
+    assert.equal(TrailingZeros((1n << bit) | (1n << 63n)), bit);
   }
 });

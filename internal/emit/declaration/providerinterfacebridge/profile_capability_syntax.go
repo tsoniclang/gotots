@@ -168,7 +168,7 @@ func profileGeneratedCapabilityValue(
 						factory.PropertyAccessExpression(
 							value,
 							nil,
-							factory.Identifier(profileGeneratedValueMember),
+							factory.Identifier(interfacecontract.GeneratedMember),
 							tsgo.NodeFlagsNone,
 						),
 						nil,

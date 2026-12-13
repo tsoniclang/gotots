@@ -50,8 +50,8 @@ func (p *ProjectInspection) CallableParameterPrimitive(
 			Reason:    "parameter is outside the callable signature",
 		}
 	}
-	parameterType, err := p.projectSymbolType(
-		signature.Parameters[parameter],
+	parameterType, err := p.signatureParameterType(
+		signature, parameter,
 		"callable parameter primitive",
 	)
 	if err != nil {
@@ -169,8 +169,8 @@ func (p *ProjectInspection) CallableParameterEffect(
 			),
 		}
 	}
-	parameterType, err := p.projectSymbolType(
-		signature.Parameters[parameter],
+	parameterType, err := p.signatureParameterType(
+		signature, parameter,
 		"callable parameter effect",
 	)
 	if err != nil {
@@ -211,8 +211,8 @@ func (p *ProjectInspection) CallableParameterTypeIdentity(
 			),
 		}
 	}
-	parameterType, err := p.projectSymbolType(
-		signature.Parameters[parameter],
+	parameterType, err := p.signatureParameterType(
+		signature, parameter,
 		"callable parameter type identity",
 	)
 	if err != nil {
@@ -246,8 +246,8 @@ func (p *ProjectInspection) CallableParameterTypeString(
 			),
 		}
 	}
-	parameterType, err := p.projectSymbolType(
-		signature.Parameters[parameter],
+	parameterType, err := p.signatureParameterType(
+		signature, parameter,
 		"callable parameter type",
 	)
 	if err != nil {
@@ -377,8 +377,8 @@ func (p *ProjectInspection) CallableParameterTypeArguments(
 			),
 		}
 	}
-	parameterType, err := p.projectSymbolType(
-		signature.Parameters[parameter],
+	parameterType, err := p.signatureParameterType(
+		signature, parameter,
 		"callable parameter type arguments",
 	)
 	if err != nil {
@@ -480,20 +480,11 @@ func (p *ProjectInspection) callableDeclarationParameterNames(
 func (p *ProjectInspection) callableDeclarationParameters(
 	handle string,
 ) (string, projectSourceEvidence, []uint32, error) {
-	index, kind, sourcePath, err := parseProjectNodeHandle(handle)
+	site, source, err := p.declarationSource(handle)
 	if err != nil {
 		return "", projectSourceEvidence{}, nil, err
 	}
-	source, err := p.projectSourceEvidence(sourcePath)
-	if err != nil {
-		return "", projectSourceEvidence{}, nil, err
-	}
-	if _, ok := source.node(index, kind); !ok {
-		return "", projectSourceEvidence{}, nil, projectNodeEvidenceError(
-			"callable parameters",
-			"declaration handle is invalid",
-		)
-	}
+	index, sourcePath := site.Index, site.Path
 	var parameters []uint32
 	for _, child := range source.directChildren(index) {
 		if source.nodes[child].kind != kindNodeList {

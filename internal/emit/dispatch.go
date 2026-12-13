@@ -243,15 +243,12 @@ func (e *emitter) Expression(
 		return functionliteral.Emit(operandContext, e, source)
 	case *ast.Ident:
 		return identifierexpression.Emit(operandContext, e, source)
-	case *ast.IndexExpr:
+	case *ast.IndexExpr, *ast.IndexListExpr:
 		return indexexpression.Emit(operandContext, e, source)
-	case *ast.IndexListExpr:
-		return api.ExpressionEmission{},
-			api.Unsupported(operandContext, api.CategoryExpression, source)
 	case *ast.ParenExpr:
 		return parenthesizedexpression.Emit(operandContext, e, source)
 	case *ast.SelectorExpr:
-		return selectorexpression.Emit(operandContext, e, source)
+		return selectorexpression.Emit(operandContext, e, source, source)
 	case *ast.SliceExpr:
 		return sliceexpression.Emit(operandContext, e, source)
 	case *ast.StarExpr:

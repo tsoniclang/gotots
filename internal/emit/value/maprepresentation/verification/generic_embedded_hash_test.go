@@ -14,7 +14,7 @@ func TestEmbeddedGenericHashProjectsConcreteCapability(t *testing.T) {
 	project := t.TempDir()
 	writeFile(t, filepath.Join(project, "go.mod"), `module example.com/embeddedhash
 
-go 1.26.4
+go 1.28
 `)
 	writeFile(t, filepath.Join(project, "source.go"), `package embeddedhash
 

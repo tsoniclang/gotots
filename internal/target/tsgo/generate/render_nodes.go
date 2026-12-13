@@ -119,14 +119,9 @@ func writeSourceFileData(buffer *bytes.Buffer) {
 	buffer.WriteString("\tPath Path\n")
 	buffer.WriteString("\tLanguageVariant LanguageVariant\n")
 	buffer.WriteString("\tScriptKind ScriptKind\n")
-	buffer.WriteString("\tIsDeclarationFile bool\n")
 	buffer.WriteString("\tReferencedFiles []FileReference\n")
 	buffer.WriteString("\tTypeReferenceDirectives []FileReference\n")
 	buffer.WriteString("\tLibReferenceDirectives []FileReference\n")
-	buffer.WriteString("\tImports []Node\n")
-	buffer.WriteString("\tModuleAugmentations []Node\n")
-	buffer.WriteString("\tAmbientModuleNames []string\n")
-	buffer.WriteString("\tExternalModuleIndicator Node\n")
 	buffer.WriteString("}\n\n")
 }
 
@@ -250,6 +245,16 @@ func writeConcreteNode(buffer *bytes.Buffer, model *schemaModel, node concreteNo
 	for _, alias := range uniqueStrings(node.UnionAliases, node.InlineAliases, node.GenericAliases) {
 		fmt.Fprintf(buffer, "\tis%s()\n", alias)
 	}
+	if node.NarrowedField != "" {
+		buffer.WriteString("}\n\n")
+		private := privateName(node.Name) + "Node"
+		fmt.Fprintf(buffer, "type %s struct { %sNode }\n\n", private, privateName(node.SchemaName))
+		fmt.Fprintf(buffer, "func (*%s) is%s() {}\n", private, node.Name)
+		for _, alias := range uniqueStrings(node.UnionAliases, node.InlineAliases, node.GenericAliases) {
+			fmt.Fprintf(buffer, "func (*%s) is%s() {}\n", private, alias)
+		}
+		return nil
+	}
 	for _, value := range node.Members {
 		if !model.memberIsVisible(value) || slices.Contains(value.Type, "any") || value.Name == "Flags" {
 			continue
@@ -324,7 +329,7 @@ func inlineAliases(model *schemaModel) (map[string][]string, error) {
 	result := make(map[string][]string)
 	for _, members := range model.normalizedNodeMember {
 		for _, value := range members {
-			if value.List != "" || len(value.Type) < 2 || !model.memberIsChild(value) {
+			if len(value.Type) < 2 || !model.memberIsChild(value) {
 				continue
 			}
 			name := inlineAliasName(value.Owner, value.Name)

@@ -16,6 +16,7 @@ export {
   ContainsRune,
   Count,
   Cut,
+  CutLast,
   CutPrefix,
   CutSuffix,
   EqualFold,
@@ -27,10 +28,11 @@ export {
   IndexFunc,
   IndexRune,
   LastIndex,
+  LastIndexAny,
   LastIndexByte,
   LastIndexFunc,
 } from "./internal/portable/strings/search.js";
-export { Join, Split, SplitN } from "./internal/portable/strings/split.js";
+export { Join, Split, SplitN, SplitSeq } from "./internal/portable/strings/split.js";
 export {
   Map,
   Repeat,

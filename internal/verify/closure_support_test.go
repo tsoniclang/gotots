@@ -2,7 +2,6 @@ package verify
 
 import (
 	"context"
-	"encoding/binary"
 	"fmt"
 	"os"
 	"os/exec"
@@ -334,21 +333,9 @@ if (observed !== %q) {
 
 func encodedClosureNodes(t *testing.T, encoded []byte) int {
 	t.Helper()
-	const (
-		headerSize       = 44
-		nodesOffsetField = 40
-		nodeWidth        = 28
-	)
-	if len(encoded) < headerSize {
-		t.Fatalf("encoded target is %d bytes, want protocol header", len(encoded))
+	count, err := tsgo.EncodedNodeRecordCount(encoded)
+	if err != nil {
+		t.Fatal(err)
 	}
-	nodesOffset := int(binary.LittleEndian.Uint32(
-		encoded[nodesOffsetField:headerSize],
-	))
-	if nodesOffset < headerSize ||
-		nodesOffset > len(encoded) ||
-		(len(encoded)-nodesOffset)%nodeWidth != 0 {
-		t.Fatalf("encoded target has invalid node offset %d", nodesOffset)
-	}
-	return (len(encoded) - nodesOffset) / nodeWidth
+	return count
 }

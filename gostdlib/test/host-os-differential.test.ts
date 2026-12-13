@@ -12,11 +12,6 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { RuntimeSlice } from "@gotots/runtime/slice.js";
 import {
-  ContinueOnError,
-  FlagSet,
-  NewFlagSet,
-} from "../src/flag.js";
-import {
   Create,
   File,
   IsNotExist,
@@ -58,20 +53,6 @@ test("host OS slice agrees with Go on selected deterministic behavior", () => {
 });
 
 function providerResult(root: string): string {
-  const flags = NewFlagSet(GoString.fromText("provider"), ContinueOnError);
-  assert.ok(flags !== undefined);
-  const verbose = FlagSet.Bool(flags, GoString.fromText("verbose"), false, GoString.fromText(""));
-  const name = FlagSet.String(flags, GoString.fromText("name"), GoString.fromText(""), GoString.fromText(""));
-  assert.ok(verbose !== undefined);
-  assert.ok(name !== undefined);
-  assert.equal(
-    FlagSet.Parse(
-      flags,
-      RuntimeSlice.literal([GoString.fromText("-verbose"), GoString.fromText("-name=value")]),
-    ),
-    undefined,
-  );
-
   assert.equal(MkdirAll(fromHostString(root), new FileMode(0o755)), undefined);
   const path = join(root, "sample.txt");
   const [file, createError] = Create(fromHostString(path));
@@ -105,8 +86,6 @@ function providerResult(root: string): string {
 
   const missing = IsNotExist(Remove(fromHostString(join(root, "missing"))));
   return [
-    verbose.value,
-    name.value.text(),
     information?.Size(),
     Buffer.from(sliceValues(contents)).toString("hex"),
     child,
@@ -119,7 +98,6 @@ const goProgram = `
 package main
 
 import (
-  "flag"
   "fmt"
   "os"
   "os/exec"
@@ -128,13 +106,6 @@ import (
 )
 
 func main() {
-  flags := flag.NewFlagSet("provider", flag.ContinueOnError)
-  verbose := flags.Bool("verbose", false, "")
-  name := flags.String("name", "", "")
-  if err := flags.Parse([]string{"-verbose", "-name=value"}); err != nil {
-    panic(err)
-  }
-
   root := os.Args[1]
   if err := os.MkdirAll(root, 0755); err != nil {
     panic(err)
@@ -171,6 +142,6 @@ func main() {
     panic(err)
   }
   missing := os.IsNotExist(os.Remove(filepath.Join(root, "missing")))
-  fmt.Printf("%t|%s|%d|%x|%s|%t|%s\\n", *verbose, *name, information.Size(), contents, string(output), missing, syscall.SIGINT.String())
+  fmt.Printf("%d|%x|%s|%t|%s\\n", information.Size(), contents, string(output), missing, syscall.SIGINT.String())
 }
 `;

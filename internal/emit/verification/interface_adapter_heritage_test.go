@@ -57,7 +57,7 @@ func BoxAnonymous() interface{ Error() string } { return Failure{} }
 			writeProgramFile(
 				t,
 				filepath.Join(directory, "go.mod"),
-				"module example.com/"+testCase.module+"\n\ngo 1.26.4\n",
+				"module example.com/"+testCase.module+"\n\ngo 1.28\n",
 			)
 			writeProgramFile(
 				t,

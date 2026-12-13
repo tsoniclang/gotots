@@ -56,8 +56,6 @@ func linkedProviderCertificate(t *testing.T) *certify.Certificate {
 		TSGoTool:         selectedTSGo,
 		BuildProfile:     linkedProviderBuildProfile(t),
 		Backend:          "node",
-		MinimumGoVersion: "go1.26.4",
-		MaximumGoVersion: "go1.26.4",
 	})
 	if err != nil {
 		t.Fatal(err)

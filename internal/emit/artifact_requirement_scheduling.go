@@ -171,7 +171,7 @@ func (s *programSession) internGenericOperation(
 	}
 	if existing := s.genericOperations[identity]; existing != nil {
 		if existing.Consumer() != consumer ||
-			existing.Selection() != selection ||
+			!existing.Selection().Same(selection) ||
 			!types.Identical(existing.Signature(), signature) {
 			return nil, &ScheduleError{
 				Object: owner.Name(),
@@ -181,9 +181,10 @@ func (s *programSession) internGenericOperation(
 		return existing, nil
 	}
 	targetName, err := semanticname.OperationNameWithIdentityTokens(
-		selection.Operation().Identifier(),
+		selection.Identifier(),
 		genericOperationMethod(selection),
 		signature,
+		api.GenericDeclarationParameters(owner),
 		s.semanticNamedTypeToken,
 		s.semanticPackageToken,
 	)

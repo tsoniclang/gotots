@@ -142,34 +142,34 @@ const (
 	SyntaxKindConstructorKeyword                           SyntaxKind = 136
 	SyntaxKindDeclareKeyword                               SyntaxKind = 137
 	SyntaxKindGetKeyword                                   SyntaxKind = 138
-	SyntaxKindImmediateKeyword                             SyntaxKind = 139
-	SyntaxKindInferKeyword                                 SyntaxKind = 140
-	SyntaxKindIntrinsicKeyword                             SyntaxKind = 141
-	SyntaxKindIsKeyword                                    SyntaxKind = 142
-	SyntaxKindKeyOfKeyword                                 SyntaxKind = 143
-	SyntaxKindModuleKeyword                                SyntaxKind = 144
-	SyntaxKindNamespaceKeyword                             SyntaxKind = 145
-	SyntaxKindNeverKeyword                                 SyntaxKind = 146
-	SyntaxKindOutKeyword                                   SyntaxKind = 147
-	SyntaxKindReadonlyKeyword                              SyntaxKind = 148
-	SyntaxKindRequireKeyword                               SyntaxKind = 149
-	SyntaxKindNumberKeyword                                SyntaxKind = 150
-	SyntaxKindObjectKeyword                                SyntaxKind = 151
-	SyntaxKindSatisfiesKeyword                             SyntaxKind = 152
-	SyntaxKindSetKeyword                                   SyntaxKind = 153
-	SyntaxKindStringKeyword                                SyntaxKind = 154
-	SyntaxKindSymbolKeyword                                SyntaxKind = 155
-	SyntaxKindTypeKeyword                                  SyntaxKind = 156
-	SyntaxKindUndefinedKeyword                             SyntaxKind = 157
-	SyntaxKindUniqueKeyword                                SyntaxKind = 158
-	SyntaxKindUnknownKeyword                               SyntaxKind = 159
-	SyntaxKindUsingKeyword                                 SyntaxKind = 160
-	SyntaxKindFromKeyword                                  SyntaxKind = 161
-	SyntaxKindGlobalKeyword                                SyntaxKind = 162
-	SyntaxKindBigIntKeyword                                SyntaxKind = 163
-	SyntaxKindOverrideKeyword                              SyntaxKind = 164
-	SyntaxKindOfKeyword                                    SyntaxKind = 165
-	SyntaxKindDeferKeyword                                 SyntaxKind = 166
+	SyntaxKindInferKeyword                                 SyntaxKind = 139
+	SyntaxKindIntrinsicKeyword                             SyntaxKind = 140
+	SyntaxKindIsKeyword                                    SyntaxKind = 141
+	SyntaxKindKeyOfKeyword                                 SyntaxKind = 142
+	SyntaxKindModuleKeyword                                SyntaxKind = 143
+	SyntaxKindNamespaceKeyword                             SyntaxKind = 144
+	SyntaxKindNeverKeyword                                 SyntaxKind = 145
+	SyntaxKindOutKeyword                                   SyntaxKind = 146
+	SyntaxKindReadonlyKeyword                              SyntaxKind = 147
+	SyntaxKindRequireKeyword                               SyntaxKind = 148
+	SyntaxKindNumberKeyword                                SyntaxKind = 149
+	SyntaxKindObjectKeyword                                SyntaxKind = 150
+	SyntaxKindSatisfiesKeyword                             SyntaxKind = 151
+	SyntaxKindSetKeyword                                   SyntaxKind = 152
+	SyntaxKindStringKeyword                                SyntaxKind = 153
+	SyntaxKindSymbolKeyword                                SyntaxKind = 154
+	SyntaxKindTypeKeyword                                  SyntaxKind = 155
+	SyntaxKindUndefinedKeyword                             SyntaxKind = 156
+	SyntaxKindUniqueKeyword                                SyntaxKind = 157
+	SyntaxKindUnknownKeyword                               SyntaxKind = 158
+	SyntaxKindUsingKeyword                                 SyntaxKind = 159
+	SyntaxKindFromKeyword                                  SyntaxKind = 160
+	SyntaxKindGlobalKeyword                                SyntaxKind = 161
+	SyntaxKindBigIntKeyword                                SyntaxKind = 162
+	SyntaxKindOverrideKeyword                              SyntaxKind = 163
+	SyntaxKindOfKeyword                                    SyntaxKind = 164
+	SyntaxKindDeferKeyword                                 SyntaxKind = 165
+	SyntaxKindSourceKeyword                                SyntaxKind = 166
 	SyntaxKindQualifiedName                                SyntaxKind = 167
 	SyntaxKindComputedPropertyName                         SyntaxKind = 168
 	SyntaxKindTypeParameter                                SyntaxKind = 169
@@ -471,14 +471,12 @@ const (
 )
 
 const (
-	ScriptKindUnknown  ScriptKind = 0
-	ScriptKindJS       ScriptKind = 1
-	ScriptKindJSX      ScriptKind = 2
-	ScriptKindTS       ScriptKind = 3
-	ScriptKindTSX      ScriptKind = 4
-	ScriptKindExternal ScriptKind = 5
-	ScriptKindJSON     ScriptKind = 6
-	ScriptKindDeferred ScriptKind = 7
+	ScriptKindUnknown ScriptKind = 0
+	ScriptKindJS      ScriptKind = 1
+	ScriptKindJSX     ScriptKind = 2
+	ScriptKindTS      ScriptKind = 3
+	ScriptKindTSX     ScriptKind = 4
+	ScriptKindJSON    ScriptKind = 6
 )
 
 type AdditiveOperator SyntaxKind
@@ -710,8 +708,9 @@ const (
 type ImportPhaseModifierSyntaxKind SyntaxKind
 
 const (
-	ImportPhaseModifierSyntaxKindTypeKeyword  ImportPhaseModifierSyntaxKind = 156
-	ImportPhaseModifierSyntaxKindDeferKeyword ImportPhaseModifierSyntaxKind = 166
+	ImportPhaseModifierSyntaxKindTypeKeyword   ImportPhaseModifierSyntaxKind = 155
+	ImportPhaseModifierSyntaxKindDeferKeyword  ImportPhaseModifierSyntaxKind = 165
+	ImportPhaseModifierSyntaxKindSourceKeyword ImportPhaseModifierSyntaxKind = 166
 )
 
 type JSDocNodeSyntaxKind SyntaxKind
@@ -838,50 +837,50 @@ const (
 	KeywordSyntaxKindConstructorKeyword KeywordSyntaxKind = 136
 	KeywordSyntaxKindDeclareKeyword     KeywordSyntaxKind = 137
 	KeywordSyntaxKindGetKeyword         KeywordSyntaxKind = 138
-	KeywordSyntaxKindImmediateKeyword   KeywordSyntaxKind = 139
-	KeywordSyntaxKindInferKeyword       KeywordSyntaxKind = 140
-	KeywordSyntaxKindIntrinsicKeyword   KeywordSyntaxKind = 141
-	KeywordSyntaxKindIsKeyword          KeywordSyntaxKind = 142
-	KeywordSyntaxKindKeyOfKeyword       KeywordSyntaxKind = 143
-	KeywordSyntaxKindModuleKeyword      KeywordSyntaxKind = 144
-	KeywordSyntaxKindNamespaceKeyword   KeywordSyntaxKind = 145
-	KeywordSyntaxKindNeverKeyword       KeywordSyntaxKind = 146
-	KeywordSyntaxKindOutKeyword         KeywordSyntaxKind = 147
-	KeywordSyntaxKindReadonlyKeyword    KeywordSyntaxKind = 148
-	KeywordSyntaxKindRequireKeyword     KeywordSyntaxKind = 149
-	KeywordSyntaxKindNumberKeyword      KeywordSyntaxKind = 150
-	KeywordSyntaxKindObjectKeyword      KeywordSyntaxKind = 151
-	KeywordSyntaxKindSatisfiesKeyword   KeywordSyntaxKind = 152
-	KeywordSyntaxKindSetKeyword         KeywordSyntaxKind = 153
-	KeywordSyntaxKindStringKeyword      KeywordSyntaxKind = 154
-	KeywordSyntaxKindSymbolKeyword      KeywordSyntaxKind = 155
-	KeywordSyntaxKindTypeKeyword        KeywordSyntaxKind = 156
-	KeywordSyntaxKindUndefinedKeyword   KeywordSyntaxKind = 157
-	KeywordSyntaxKindUniqueKeyword      KeywordSyntaxKind = 158
-	KeywordSyntaxKindUnknownKeyword     KeywordSyntaxKind = 159
-	KeywordSyntaxKindUsingKeyword       KeywordSyntaxKind = 160
-	KeywordSyntaxKindFromKeyword        KeywordSyntaxKind = 161
-	KeywordSyntaxKindGlobalKeyword      KeywordSyntaxKind = 162
-	KeywordSyntaxKindBigIntKeyword      KeywordSyntaxKind = 163
-	KeywordSyntaxKindOverrideKeyword    KeywordSyntaxKind = 164
-	KeywordSyntaxKindOfKeyword          KeywordSyntaxKind = 165
-	KeywordSyntaxKindDeferKeyword       KeywordSyntaxKind = 166
+	KeywordSyntaxKindInferKeyword       KeywordSyntaxKind = 139
+	KeywordSyntaxKindIntrinsicKeyword   KeywordSyntaxKind = 140
+	KeywordSyntaxKindIsKeyword          KeywordSyntaxKind = 141
+	KeywordSyntaxKindKeyOfKeyword       KeywordSyntaxKind = 142
+	KeywordSyntaxKindModuleKeyword      KeywordSyntaxKind = 143
+	KeywordSyntaxKindNamespaceKeyword   KeywordSyntaxKind = 144
+	KeywordSyntaxKindNeverKeyword       KeywordSyntaxKind = 145
+	KeywordSyntaxKindOutKeyword         KeywordSyntaxKind = 146
+	KeywordSyntaxKindReadonlyKeyword    KeywordSyntaxKind = 147
+	KeywordSyntaxKindRequireKeyword     KeywordSyntaxKind = 148
+	KeywordSyntaxKindNumberKeyword      KeywordSyntaxKind = 149
+	KeywordSyntaxKindObjectKeyword      KeywordSyntaxKind = 150
+	KeywordSyntaxKindSatisfiesKeyword   KeywordSyntaxKind = 151
+	KeywordSyntaxKindSetKeyword         KeywordSyntaxKind = 152
+	KeywordSyntaxKindStringKeyword      KeywordSyntaxKind = 153
+	KeywordSyntaxKindSymbolKeyword      KeywordSyntaxKind = 154
+	KeywordSyntaxKindTypeKeyword        KeywordSyntaxKind = 155
+	KeywordSyntaxKindUndefinedKeyword   KeywordSyntaxKind = 156
+	KeywordSyntaxKindUniqueKeyword      KeywordSyntaxKind = 157
+	KeywordSyntaxKindUnknownKeyword     KeywordSyntaxKind = 158
+	KeywordSyntaxKindUsingKeyword       KeywordSyntaxKind = 159
+	KeywordSyntaxKindFromKeyword        KeywordSyntaxKind = 160
+	KeywordSyntaxKindGlobalKeyword      KeywordSyntaxKind = 161
+	KeywordSyntaxKindBigIntKeyword      KeywordSyntaxKind = 162
+	KeywordSyntaxKindOverrideKeyword    KeywordSyntaxKind = 163
+	KeywordSyntaxKindOfKeyword          KeywordSyntaxKind = 164
+	KeywordSyntaxKindDeferKeyword       KeywordSyntaxKind = 165
+	KeywordSyntaxKindSourceKeyword      KeywordSyntaxKind = 166
 )
 
 type KeywordTypeSyntaxKind SyntaxKind
 
 const (
 	KeywordTypeSyntaxKindAnyKeyword       KeywordTypeSyntaxKind = 132
-	KeywordTypeSyntaxKindBigIntKeyword    KeywordTypeSyntaxKind = 163
+	KeywordTypeSyntaxKindBigIntKeyword    KeywordTypeSyntaxKind = 162
 	KeywordTypeSyntaxKindBooleanKeyword   KeywordTypeSyntaxKind = 135
-	KeywordTypeSyntaxKindIntrinsicKeyword KeywordTypeSyntaxKind = 141
-	KeywordTypeSyntaxKindNeverKeyword     KeywordTypeSyntaxKind = 146
-	KeywordTypeSyntaxKindNumberKeyword    KeywordTypeSyntaxKind = 150
-	KeywordTypeSyntaxKindObjectKeyword    KeywordTypeSyntaxKind = 151
-	KeywordTypeSyntaxKindStringKeyword    KeywordTypeSyntaxKind = 154
-	KeywordTypeSyntaxKindSymbolKeyword    KeywordTypeSyntaxKind = 155
-	KeywordTypeSyntaxKindUndefinedKeyword KeywordTypeSyntaxKind = 157
-	KeywordTypeSyntaxKindUnknownKeyword   KeywordTypeSyntaxKind = 159
+	KeywordTypeSyntaxKindIntrinsicKeyword KeywordTypeSyntaxKind = 140
+	KeywordTypeSyntaxKindNeverKeyword     KeywordTypeSyntaxKind = 145
+	KeywordTypeSyntaxKindNumberKeyword    KeywordTypeSyntaxKind = 149
+	KeywordTypeSyntaxKindObjectKeyword    KeywordTypeSyntaxKind = 150
+	KeywordTypeSyntaxKindStringKeyword    KeywordTypeSyntaxKind = 153
+	KeywordTypeSyntaxKindSymbolKeyword    KeywordTypeSyntaxKind = 154
+	KeywordTypeSyntaxKindUndefinedKeyword KeywordTypeSyntaxKind = 156
+	KeywordTypeSyntaxKindUnknownKeyword   KeywordTypeSyntaxKind = 158
 	KeywordTypeSyntaxKindVoidKeyword      KeywordTypeSyntaxKind = 115
 )
 
@@ -955,9 +954,9 @@ const (
 	ModifierSyntaxKindPrivateKeyword   ModifierSyntaxKind = 122
 	ModifierSyntaxKindProtectedKeyword ModifierSyntaxKind = 123
 	ModifierSyntaxKindPublicKeyword    ModifierSyntaxKind = 124
-	ModifierSyntaxKindReadonlyKeyword  ModifierSyntaxKind = 148
-	ModifierSyntaxKindOutKeyword       ModifierSyntaxKind = 147
-	ModifierSyntaxKindOverrideKeyword  ModifierSyntaxKind = 164
+	ModifierSyntaxKindReadonlyKeyword  ModifierSyntaxKind = 147
+	ModifierSyntaxKindOutKeyword       ModifierSyntaxKind = 146
+	ModifierSyntaxKindOverrideKeyword  ModifierSyntaxKind = 163
 	ModifierSyntaxKindStaticKeyword    ModifierSyntaxKind = 125
 )
 
@@ -1265,34 +1264,34 @@ const (
 	TokenSyntaxKindConstructorKeyword                           TokenSyntaxKind = 136
 	TokenSyntaxKindDeclareKeyword                               TokenSyntaxKind = 137
 	TokenSyntaxKindGetKeyword                                   TokenSyntaxKind = 138
-	TokenSyntaxKindImmediateKeyword                             TokenSyntaxKind = 139
-	TokenSyntaxKindInferKeyword                                 TokenSyntaxKind = 140
-	TokenSyntaxKindIntrinsicKeyword                             TokenSyntaxKind = 141
-	TokenSyntaxKindIsKeyword                                    TokenSyntaxKind = 142
-	TokenSyntaxKindKeyOfKeyword                                 TokenSyntaxKind = 143
-	TokenSyntaxKindModuleKeyword                                TokenSyntaxKind = 144
-	TokenSyntaxKindNamespaceKeyword                             TokenSyntaxKind = 145
-	TokenSyntaxKindNeverKeyword                                 TokenSyntaxKind = 146
-	TokenSyntaxKindOutKeyword                                   TokenSyntaxKind = 147
-	TokenSyntaxKindReadonlyKeyword                              TokenSyntaxKind = 148
-	TokenSyntaxKindRequireKeyword                               TokenSyntaxKind = 149
-	TokenSyntaxKindNumberKeyword                                TokenSyntaxKind = 150
-	TokenSyntaxKindObjectKeyword                                TokenSyntaxKind = 151
-	TokenSyntaxKindSatisfiesKeyword                             TokenSyntaxKind = 152
-	TokenSyntaxKindSetKeyword                                   TokenSyntaxKind = 153
-	TokenSyntaxKindStringKeyword                                TokenSyntaxKind = 154
-	TokenSyntaxKindSymbolKeyword                                TokenSyntaxKind = 155
-	TokenSyntaxKindTypeKeyword                                  TokenSyntaxKind = 156
-	TokenSyntaxKindUndefinedKeyword                             TokenSyntaxKind = 157
-	TokenSyntaxKindUniqueKeyword                                TokenSyntaxKind = 158
-	TokenSyntaxKindUnknownKeyword                               TokenSyntaxKind = 159
-	TokenSyntaxKindUsingKeyword                                 TokenSyntaxKind = 160
-	TokenSyntaxKindFromKeyword                                  TokenSyntaxKind = 161
-	TokenSyntaxKindGlobalKeyword                                TokenSyntaxKind = 162
-	TokenSyntaxKindBigIntKeyword                                TokenSyntaxKind = 163
-	TokenSyntaxKindOverrideKeyword                              TokenSyntaxKind = 164
-	TokenSyntaxKindOfKeyword                                    TokenSyntaxKind = 165
-	TokenSyntaxKindDeferKeyword                                 TokenSyntaxKind = 166
+	TokenSyntaxKindInferKeyword                                 TokenSyntaxKind = 139
+	TokenSyntaxKindIntrinsicKeyword                             TokenSyntaxKind = 140
+	TokenSyntaxKindIsKeyword                                    TokenSyntaxKind = 141
+	TokenSyntaxKindKeyOfKeyword                                 TokenSyntaxKind = 142
+	TokenSyntaxKindModuleKeyword                                TokenSyntaxKind = 143
+	TokenSyntaxKindNamespaceKeyword                             TokenSyntaxKind = 144
+	TokenSyntaxKindNeverKeyword                                 TokenSyntaxKind = 145
+	TokenSyntaxKindOutKeyword                                   TokenSyntaxKind = 146
+	TokenSyntaxKindReadonlyKeyword                              TokenSyntaxKind = 147
+	TokenSyntaxKindRequireKeyword                               TokenSyntaxKind = 148
+	TokenSyntaxKindNumberKeyword                                TokenSyntaxKind = 149
+	TokenSyntaxKindObjectKeyword                                TokenSyntaxKind = 150
+	TokenSyntaxKindSatisfiesKeyword                             TokenSyntaxKind = 151
+	TokenSyntaxKindSetKeyword                                   TokenSyntaxKind = 152
+	TokenSyntaxKindStringKeyword                                TokenSyntaxKind = 153
+	TokenSyntaxKindSymbolKeyword                                TokenSyntaxKind = 154
+	TokenSyntaxKindTypeKeyword                                  TokenSyntaxKind = 155
+	TokenSyntaxKindUndefinedKeyword                             TokenSyntaxKind = 156
+	TokenSyntaxKindUniqueKeyword                                TokenSyntaxKind = 157
+	TokenSyntaxKindUnknownKeyword                               TokenSyntaxKind = 158
+	TokenSyntaxKindUsingKeyword                                 TokenSyntaxKind = 159
+	TokenSyntaxKindFromKeyword                                  TokenSyntaxKind = 160
+	TokenSyntaxKindGlobalKeyword                                TokenSyntaxKind = 161
+	TokenSyntaxKindBigIntKeyword                                TokenSyntaxKind = 162
+	TokenSyntaxKindOverrideKeyword                              TokenSyntaxKind = 163
+	TokenSyntaxKindOfKeyword                                    TokenSyntaxKind = 164
+	TokenSyntaxKindDeferKeyword                                 TokenSyntaxKind = 165
+	TokenSyntaxKindSourceKeyword                                TokenSyntaxKind = 166
 )
 
 type TriviaSyntaxKind SyntaxKind
@@ -1365,7 +1364,6 @@ func RequiresBindingIdentifierEscape(text string) bool {
 		"constructor",
 		"declare",
 		"get",
-		"immediate",
 		"infer",
 		"intrinsic",
 		"is",
@@ -1393,6 +1391,7 @@ func RequiresBindingIdentifierEscape(text string) bool {
 		"override",
 		"of",
 		"defer",
+		"source",
 		"arguments",
 		"eval":
 		return true

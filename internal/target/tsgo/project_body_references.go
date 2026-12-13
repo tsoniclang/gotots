@@ -8,9 +8,10 @@ import (
 // BodyReferenceDeclaration is one checked declaration site of a resolved
 // implementation-body reference.
 type BodyReferenceDeclaration struct {
-	Path  string
-	Index uint32
-	Kind  SyntaxKind
+	Path   string
+	FileID uint64
+	Index  uint32
+	Kind   SyntaxKind
 }
 
 // BodyValueReference is one checked identifier reference inside an
@@ -26,18 +27,9 @@ type BodyValueReference struct {
 	Declarations []BodyReferenceDeclaration
 }
 
-// ParseNodeHandle decomposes one canonical declaration node handle into its
-// node index, syntax kind, and source path.
-func ParseNodeHandle(
-	handle string,
-) (uint32, SyntaxKind, string, error) {
-	index, kind, path, err := parseProjectNodeHandle(handle)
-	return index, SyntaxKind(kind), path, err
-}
-
 type getSymbolsAtLocationsParams struct {
 	Snapshot  uint64   `json:"snapshot"`
-	Project   string   `json:"project"`
+	Project   uint64   `json:"project"`
 	Locations []string `json:"locations"`
 }
 
@@ -65,20 +57,11 @@ func (p *ProjectInspection) declarationBodyReferences(
 	declarationHandle string,
 	constructionOnly bool,
 ) ([]BodyValueReference, error) {
-	rootIndex, _, sourcePath, err := parseProjectNodeHandle(declarationHandle)
+	root, source, err := p.declarationSource(declarationHandle)
 	if err != nil {
 		return nil, err
 	}
-	source, err := p.projectSourceEvidence(sourcePath)
-	if err != nil {
-		return nil, err
-	}
-	if rootIndex == 0 || rootIndex >= uint32(len(source.nodes)) {
-		return nil, projectNodeEvidenceError(
-			declarationHandle,
-			"declaration is outside the source",
-		)
-	}
+	rootIndex, sourcePath := root.Index, root.Path
 	identifiers := make([]uint32, 0, 64)
 	for index := uint32(1); index < uint32(len(source.nodes)); index++ {
 		if source.nodes[index].kind != uint32(SyntaxKindIdentifier) {
@@ -142,27 +125,26 @@ func (p *ProjectInspection) resolveReferenceDeclarations(
 	local := len(symbol.Declarations) != 0
 	aliasIndex := uint32(0)
 	for _, handle := range symbol.Declarations {
-		index, kind, path, err := parseProjectNodeHandle(handle)
+		declaration, err := ParseNodeHandle(handle)
 		if err != nil {
 			return nil, false, err
 		}
-		if !sameProjectPath(path, sourcePath) ||
-			!source.underAncestor(index, rootIndex) {
+		sameFile := sameProjectPath(declaration.Path, sourcePath)
+		if sameFile && !source.contains(declaration) {
+			return nil, false, projectNodeEvidenceError(handle, "declaration does not belong to source")
+		}
+		if !sameFile || !source.underAncestor(declaration.Index, rootIndex) {
 			local = false
 		}
-		switch SyntaxKind(kind) {
+		switch declaration.Kind {
 		case SyntaxKindImportSpecifier,
 			SyntaxKindImportClause,
 			SyntaxKindNamespaceImport:
-			if sameProjectPath(path, sourcePath) {
-				aliasIndex = index
+			if sameFile {
+				aliasIndex = declaration.Index
 			}
 		}
-		declarations = append(declarations, BodyReferenceDeclaration{
-			Path:  path,
-			Index: index,
-			Kind:  SyntaxKind(kind),
-		})
+		declarations = append(declarations, declaration)
 	}
 	if aliasIndex == 0 {
 		return declarations, local, nil
@@ -223,16 +205,8 @@ func (p *ProjectInspection) resolveImportAlias(
 	if err != nil {
 		return nil, err
 	}
-	var exports []symbolResponse
-	if err := requestProjectJSON(
-		p.client,
-		"getExportsOfSymbol",
-		getExportsOfSymbolParams{
-			Snapshot: p.snapshot,
-			Symbol:   module.ID,
-		},
-		&exports,
-	); err != nil {
+	exports, err := p.symbolExports(module.Reference)
+	if err != nil {
 		return nil, err
 	}
 	for _, exported := range exports {
@@ -245,15 +219,11 @@ func (p *ProjectInspection) resolveImportAlias(
 			len(exported.Declarations),
 		)
 		for _, handle := range exported.Declarations {
-			index, kind, path, parseErr := parseProjectNodeHandle(handle)
+			declaration, parseErr := ParseNodeHandle(handle)
 			if parseErr != nil {
 				return nil, parseErr
 			}
-			declarations = append(declarations, BodyReferenceDeclaration{
-				Path:  path,
-				Index: index,
-				Kind:  SyntaxKind(kind),
-			})
+			declarations = append(declarations, declaration)
 		}
 		sort.Slice(declarations, func(left, right int) bool {
 			if declarations[left].Path != declarations[right].Path {
@@ -288,11 +258,11 @@ func (p *ProjectInspection) ResolveDeclarationHandles(
 			continue
 		}
 		seen[handle] = struct{}{}
-		index, kind, sourcePath, err := parseProjectNodeHandle(handle)
+		declaration, err := ParseNodeHandle(handle)
 		if err != nil {
 			return nil, err
 		}
-		switch SyntaxKind(kind) {
+		switch declaration.Kind {
 		case SyntaxKindExportSpecifier,
 			SyntaxKindImportSpecifier,
 			SyntaxKindImportClause,
@@ -301,7 +271,8 @@ func (p *ProjectInspection) ResolveDeclarationHandles(
 			resolved = append(resolved, handle)
 			continue
 		}
-		source, err := p.projectSourceEvidence(sourcePath)
+		index, sourcePath := declaration.Index, declaration.Path
+		source, err := p.checkedSource(declaration)
 		if err != nil {
 			return nil, err
 		}
@@ -359,7 +330,7 @@ func (p *ProjectInspection) ResolveDeclarationHandles(
 					sourcePath,
 					source,
 					symbol.Name,
-					symbol.ID,
+					symbol.Reference.compact(),
 				)
 				if moduleErr != nil {
 					return nil, moduleErr
@@ -397,11 +368,7 @@ func (p *ProjectInspection) moduleExportDeclarations(
 	}
 	handles := make([]string, 0, len(references))
 	for _, reference := range references {
-		handles = append(handles, projectNodeHandle(
-			reference.Path,
-			reference.Index,
-			uint32(reference.Kind),
-		))
+		handles = append(handles, reference.Handle())
 	}
 	return handles, nil
 }
@@ -413,7 +380,7 @@ func (p *ProjectInspection) resolveLocalAlias(
 	sourcePath string,
 	source projectSourceEvidence,
 	name string,
-	aliasSymbol uint64,
+	aliasSymbol compactSymbolReference,
 ) ([]string, error) {
 	candidates := make([]uint32, 0, 32)
 	for index := uint32(1); index < uint32(len(source.nodes)); index++ {
@@ -446,7 +413,7 @@ func (p *ProjectInspection) resolveLocalAlias(
 	for _, symbol := range symbols {
 		if symbol == nil ||
 			symbol.Name != name ||
-			symbol.ID == aliasSymbol {
+			symbol.Reference.compact() == aliasSymbol {
 			continue
 		}
 		return cloneStrings(symbol.Declarations), nil
@@ -500,11 +467,7 @@ func (p *ProjectInspection) symbolsAtProjectNodes(
 ) ([]*symbolResponse, error) {
 	locations := make([]string, len(indices))
 	for position, index := range indices {
-		locations[position] = projectNodeHandle(
-			sourcePath,
-			index,
-			source.nodes[index].kind,
-		)
+		locations[position] = source.location(index)
 	}
 	var symbols []*symbolResponse
 	if err := requestProjectJSON(

@@ -13,7 +13,6 @@ import (
 func emitConstraintMethod(
 	context api.Context,
 	children api.ChildEmitter,
-	operation api.GenericOperation,
 	selection api.GenericOperationSelection,
 	signature *types.Signature,
 	arguments []tsgo.Expression,
@@ -23,7 +22,7 @@ func emitConstraintMethod(
 		signature == nil ||
 		len(arguments) == 0 ||
 		signature.Params().Len() != len(arguments) {
-		return api.ExpressionEmission{}, shapeError(context, operation)
+		return api.ExpressionEmission{}, shapeError(context, selection.Operation())
 	}
 	interfaceType, concreteMethod, _, err :=
 		concreteConstraintMethod(method, signature)

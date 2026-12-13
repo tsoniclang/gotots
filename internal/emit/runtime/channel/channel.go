@@ -69,12 +69,12 @@ func (b builder) channelClass() tsgo.ClassDeclaration {
 		[]tsgo.HeritageClause{
 			b.factory.HeritageClause(
 				tsgo.HeritageClauseTokenKindImplementsKeyword,
-				[]tsgo.ExpressionWithTypeArguments{
-					b.factory.ExpressionWithTypeArguments(
+				[]tsgo.HeritageClauseElement{
+					b.factory.TypeReferenceNode(
 						b.id(b.receiveName),
 						[]tsgo.TypeNode{b.typeT()},
 					),
-					b.factory.ExpressionWithTypeArguments(
+					b.factory.TypeReferenceNode(
 						b.id(b.sendName),
 						[]tsgo.TypeNode{b.typeT()},
 					),

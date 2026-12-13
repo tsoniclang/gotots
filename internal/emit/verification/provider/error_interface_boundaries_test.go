@@ -16,7 +16,7 @@ func TestProviderErrorPreservesDynamicUnwrapInterface(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/providerunwrap\n\ngo 1.26.4\n",
+		"module example.com/providerunwrap\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package providerunwrap
 
@@ -115,7 +115,7 @@ func TestErrorsUnwrapPreservesCanonicalOptionalProtocol(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/errorsunwrap\n\ngo 1.26.4\n",
+		"module example.com/errorsunwrap\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package errorsunwrap
 

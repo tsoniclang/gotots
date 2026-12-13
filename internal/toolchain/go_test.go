@@ -94,7 +94,7 @@ func TestResolveGoRejectsExecutableMutationDuringIdentityDiscovery(t *testing.T)
 	source := `#!/bin/sh
 if [ "$1" = env ]; then
   printf '\n# mutated during identity discovery\n' >> "$0"
-  printf '{"GOROOT":"/not-used","GOVERSION":"go1.26.4","GOOS":"linux","GOARCH":"amd64","GOTOOLDIR":"/not-used/pkg/tool/linux_amd64"}\n'
+  printf '{"GOROOT":"/not-used","GOVERSION":"%s","GOOS":"linux","GOARCH":"amd64","GOTOOLDIR":"/not-used/pkg/tool/linux_amd64"}\n' ` + shellQuote(runtime.Version()) + `
   exit 0
 fi
 exit 99
@@ -414,7 +414,7 @@ func writeIdentityGo(t *testing.T, directory string) string {
 	path := filepath.Join(directory, "selected-go")
 	source := `#!/bin/sh
 if [ "$1" = env ]; then
-  printf '{"GOROOT":"%s","GOVERSION":"go1.26.4","GOOS":"linux","GOARCH":"amd64","GOTOOLDIR":"%s/pkg/tool/linux_amd64"}\n' "$GOTOTS_TEST_GOROOT" "$GOTOTS_TEST_GOROOT"
+  printf '{"GOROOT":"%s","GOVERSION":"%s","GOOS":"linux","GOARCH":"amd64","GOTOOLDIR":"%s/pkg/tool/linux_amd64"}\n' "$GOTOTS_TEST_GOROOT" ` + shellQuote(runtime.Version()) + ` "$GOTOTS_TEST_GOROOT"
   exit 0
 fi
 exit 99
@@ -437,11 +437,11 @@ func writeGoRoot(t *testing.T, root string, sourceValue string) string {
 		}
 	}
 	for path, content := range map[string]string{
-		filepath.Join(root, "src", "go.mod"):                         "module std\n\ngo 1.26.4\n",
+		filepath.Join(root, "src", "go.mod"):                         "module std\n\ngo 1.28\n",
 		filepath.Join(root, "src", "runtime", "runtime.go"):          "package runtime\n",
 		filepath.Join(root, "lib", "time", "zoneinfo.zip"):           sourceValue,
 		filepath.Join(root, "go.env"):                                "GOTOOLCHAIN=local\n",
-		filepath.Join(root, "VERSION"):                               "go1.26.4\n",
+		filepath.Join(root, "VERSION"):                               runtime.Version() + "\n",
 		filepath.Join(root, "pkg", "tool", "linux_amd64", "compile"): "#!/bin/sh\nexit 0\n",
 		filepath.Join(root, "pkg", "tool", "linux_amd64", "link"):    "#!/bin/sh\nexit 0\n",
 	} {

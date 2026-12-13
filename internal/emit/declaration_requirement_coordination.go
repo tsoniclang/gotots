@@ -2,7 +2,6 @@ package emit
 
 import (
 	"go/types"
-	"slices"
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	declarationindex "github.com/tsoniclang/gotots/internal/emit/declaration/index"
@@ -554,8 +553,10 @@ func (s *programSession) installSourceImplementationRequirements() error {
 			Reason: "source-implementation accepted requirements were installed more than once",
 		}
 	}
+	owners := make([]api.ArtifactOwner, 0, len(s.sourceImplementationContracts))
 	var selected []api.DeclarationRequirement
 	for owner, contract := range s.sourceImplementationContracts {
+		owners = append(owners, owner)
 		for _, requirement := range contract.acceptedRequirements {
 			if !requirement.Valid() || requirement.Owner() != owner {
 				return &ScheduleError{
@@ -566,20 +567,9 @@ func (s *programSession) installSourceImplementationRequirements() error {
 			selected = append(selected, requirement)
 		}
 	}
-	slices.SortFunc(selected, compareDeclarationRequirements)
-	seen := make(map[api.DeclarationRequirement]struct{}, len(selected))
-	for _, requirement := range selected {
-		if _, duplicate := seen[requirement]; duplicate {
-			return &ScheduleError{
-				Object: requirement.Owner().Name(),
-				Reason: "source-implementation accepted requirement is duplicated",
-			}
-		}
-		seen[requirement] = struct{}{}
-	}
-	if !s.requirements.InstallCertified(selected) {
+	if !s.requirements.InstallCertified(owners, selected) {
 		return &ScheduleError{
-			Reason: "source-implementation accepted requirements were installed more than once",
+			Reason: "source-implementation accepted requirement is duplicated",
 		}
 	}
 	return nil

@@ -285,6 +285,22 @@ func valueContract(
 		nil,
 		nil,
 		[]tsgo.ClassElement{
+			factory.MethodDeclaration(nil, nil, factory.Identifier(interfacecontract.GeneratedMember), factory.QuestionToken(),
+				nil, nil, factory.TypeReferenceNode(factory.Identifier(name), nil), nil),
+			factory.MethodDeclaration(nil, nil, factory.Identifier(interfacecontract.AssignErrorMember), factory.QuestionToken(), nil,
+				[]tsgo.ParameterDeclaration{
+					parameter(factory, "failure", factory.TypeReferenceNode(factory.Identifier(name), nil)),
+				}, factory.UnionTypeNode([]tsgo.TypeNode{
+					factory.KeywordTypeNode(tsgo.KeywordTypeSyntaxKindBooleanKeyword),
+					factory.KeywordTypeNode(tsgo.KeywordTypeSyntaxKindUndefinedKeyword),
+				}), nil),
+			factory.MethodDeclaration(nil, nil, factory.Identifier(interfacecontract.SliceLengthMember), factory.QuestionToken(), nil, nil,
+				factory.KeywordTypeNode(tsgo.KeywordTypeSyntaxKindNumberKeyword), nil),
+			factory.MethodDeclaration(nil, nil, factory.Identifier(interfacecontract.SliceSwapMember), factory.QuestionToken(), nil,
+				[]tsgo.ParameterDeclaration{
+					parameter(factory, "left", factory.KeywordTypeNode(tsgo.KeywordTypeSyntaxKindNumberKeyword)),
+					parameter(factory, "right", factory.KeywordTypeNode(tsgo.KeywordTypeSyntaxKindNumberKeyword)),
+				}, factory.KeywordTypeNode(tsgo.KeywordTypeSyntaxKindVoidKeyword), nil),
 			factory.PropertyDeclaration(
 				[]tsgo.ModifierLike{
 					factory.AbstractKeyword(),

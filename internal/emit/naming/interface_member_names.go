@@ -251,18 +251,6 @@ func (n *File) canonicalInterfaceContract(
 	)
 }
 
-func interfaceAdapterSource(sourceType types.Type) bool {
-	if sourceType == nil {
-		return false
-	}
-	switch types.Unalias(sourceType).Underlying().(type) {
-	case *types.Interface, *types.Tuple, *types.TypeParam, *types.Union:
-		return false
-	default:
-		return true
-	}
-}
-
 func (n *File) InterfaceMethodName(method *types.Func) (string, error) {
 	if method == nil {
 		return "", &api.NameError{Reason: "interface method is nil"}

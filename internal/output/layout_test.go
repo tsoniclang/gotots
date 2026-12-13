@@ -270,7 +270,7 @@ func TestEnvironmentContractPathUsesPackageIdentityWithoutFabricatedModule(
 	project := t.TempDir()
 	if err := os.WriteFile(
 		filepath.Join(project, "go.mod"),
-		[]byte("module example.com/environmentpath\n\ngo 1.26.4\n"),
+		[]byte("module example.com/environmentpath\n\ngo 1.28\n"),
 		0o644,
 	); err != nil {
 		t.Fatal(err)
@@ -314,5 +314,68 @@ func TestEnvironmentContractPathUsesPackageIdentityWithoutFabricatedModule(
 	}
 	if _, err := PackageAssemblyPath(contract); err == nil {
 		t.Fatal("environment contract accepted fabricated source-module assembly")
+	}
+}
+func TestPortableStandardLibrarySourceUsesSelectedToolchain(t *testing.T) {
+	project := t.TempDir()
+	for file, text := range map[string]string{
+		"go.mod": "module example.com/encoding/json/jsontext\n\ngo 1.28\n",
+		"source.go": `package jsontext
+import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+)
+func Token(value jsontext.Token) ([]byte, error) { return json.Marshal(value) }
+`,
+	} {
+		if err := os.WriteFile(filepath.Join(project, file), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	program, err := load.Load(context.Background(), load.Request{
+		Directory:            project,
+		Pattern:              ".",
+		ContractDependencies: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := program.Roots()[0]
+	if root.ToolchainKey() != "" || root.ModulePath() != "example.com/encoding/json/jsontext" {
+		t.Fatal("module with the same suffix acquired a toolchain identity")
+	}
+	provider := program.PackageByPath("io")
+	if provider == nil || provider.Kind() != load.PackageStandardLibraryContract || provider.ToolchainKey() == "" {
+		t.Fatal("io is not a provider contract")
+	}
+	for _, name := range []string{
+		"encoding/json/jsontext", "encoding/json/v2", "encoding/json/internal",
+		"encoding/json/internal/jsonflags", "encoding/json/internal/jsonopts", "encoding/json/internal/jsonwire",
+	} {
+		pkg := program.PackageByPath(name)
+		if pkg == nil || pkg.Kind() != load.PackageSource ||
+			pkg.ModulePath() != "" || pkg.ToolchainKey() != provider.ToolchainKey() ||
+			program.PackageForTypes(pkg.Types()) != pkg || program.EnvironmentForTypes(pkg.Types()) != nil ||
+			len(pkg.Files()) == 0 || pkg.TypesInfo() == nil {
+			t.Fatalf("%s has no exclusive checked toolchain source", name)
+		}
+		if _, err := EnvironmentContractPath(pkg); err == nil {
+			t.Fatalf("source %s accepted as a provider", name)
+		}
+		owner := "toolchain/" + provider.ToolchainKey() + "/" + name + "/"
+		for _, file := range pkg.Files() {
+			path, err := SourcePath(pkg, file)
+			if err != nil || !strings.HasPrefix(path, "modules/"+owner) {
+				t.Fatalf("source path %q: %v", path, err)
+			}
+		}
+		assembly, err := PackageAssemblyPath(pkg)
+		if err != nil || assembly != "packages/"+owner+"package.ts" {
+			t.Fatalf("assembly %q: %v", assembly, err)
+		}
+		state, err := PackageStatePath(pkg)
+		if err != nil || state != "packages/"+owner+"state.ts" {
+			t.Fatalf("state %q: %v", state, err)
+		}
 	}
 }

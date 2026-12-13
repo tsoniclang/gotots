@@ -228,9 +228,7 @@ func deriveBehavior(
 						behavior.dependencies,
 						identity,
 					)
-					behavior.discovered[identity] = tsgoNodeHandle(
-						declaration,
-					)
+					behavior.discovered[identity] = declaration.Handle()
 				}
 				if gostdlib.CanonicalPlaceholderDependency(identity) {
 					behavior.disposition = gostdlib.DispositionPlaceholder
@@ -258,17 +256,6 @@ func providerSourceRelativePath(
 		return ""
 	}
 	return slashed
-}
-
-// tsgoNodeHandle rebuilds the canonical node handle of one declaration
-// site for closure continuation.
-func tsgoNodeHandle(declaration tsgo.BodyReferenceDeclaration) string {
-	return fmt.Sprintf(
-		"%d.%d.%s",
-		declaration.Index,
-		uint32(declaration.Kind),
-		declaration.Path,
-	)
 }
 
 // certifyPrivateImplementations expands the certified private dependency
@@ -415,11 +402,11 @@ func certifyBehavior(
 	}
 	sites := make([]string, 0, len(resolved))
 	for _, handle := range resolved {
-		index, _, sourcePath, parseErr := tsgo.ParseNodeHandle(handle)
+		declaration, parseErr := tsgo.ParseNodeHandle(handle)
 		if parseErr != nil {
 			return nil, implementationBehavior{}, parseErr
 		}
-		relative := providerSourceRelativePath(config, sourcePath)
+		relative := providerSourceRelativePath(config, declaration.Path)
 		if relative == "" {
 			return nil, implementationBehavior{}, certifyError(
 				"certify implementation",
@@ -430,7 +417,7 @@ func certifyBehavior(
 		sites = append(sites, gostdlib.ImplementationSiteIdentity(
 			relative,
 			name,
-			index,
+			declaration.Index,
 		))
 	}
 	sort.Strings(sites)
@@ -532,11 +519,11 @@ func facetImplementationSites(
 	}
 	sites := make([]string, 0, len(resolved))
 	for _, handle := range resolved {
-		index, _, sourcePath, parseErr := tsgo.ParseNodeHandle(handle)
+		declaration, parseErr := tsgo.ParseNodeHandle(handle)
 		if parseErr != nil {
 			return nil, parseErr
 		}
-		relative := providerSourceRelativePath(config, sourcePath)
+		relative := providerSourceRelativePath(config, declaration.Path)
 		if relative == "" {
 			return nil, certifyError(
 				"certify implementation",
@@ -544,7 +531,7 @@ func facetImplementationSites(
 				"implementation site is outside the provider sources",
 			)
 		}
-		site := gostdlib.ImplementationSiteIdentity(relative, name, index)
+		site := gostdlib.ImplementationSiteIdentity(relative, name, declaration.Index)
 		sites = append(sites, site)
 		if _, isPublic := evidence.public[site]; isPublic {
 			continue

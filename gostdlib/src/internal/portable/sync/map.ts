@@ -33,11 +33,19 @@ export class Map {
   }
 
   static Delete(receiver: Map | undefined, key: GoInterfaceValue | undefined): void {
+    Map.LoadAndDelete(receiver, key);
+  }
+
+  static LoadAndDelete(
+    receiver: Map | undefined,
+    key: GoInterfaceValue | undefined,
+  ): [GoInterfaceValue | undefined, bool] {
     const entries = Map.#require(receiver).#entries;
     const index = entries.findIndex((entry) => goInterfaceEqual(entry.key, key));
-    if (index >= 0) {
-      entries.splice(index, 1);
-    }
+    if (index < 0) return [undefined, false];
+    const [removed] = entries.splice(index, 1);
+    if (removed === undefined) throw new Error("sync.Map lost a matched entry");
+    return [removed.value, true];
   }
 
   static Load(

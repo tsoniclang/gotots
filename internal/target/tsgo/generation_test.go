@@ -124,15 +124,42 @@ func TestSourceFileDataMatchesPinnedHandWrittenContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	sourceFileFields := interfaceFields(t, string(data), "SourceFile")
-	actual := []string{"kind", "statements", "endOfFileToken"}
+	encoder, err := os.ReadFile(filepath.Join(schemaDirectory(), "upstream", "encoder.ts"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var authored []string
 	valueType := reflect.TypeFor[SourceFileData]()
 	for index := range valueType.NumField() {
-		actual = append(actual, lowerInitialism(valueType.Field(index).Name))
+		authored = append(authored, lowerInitialism(valueType.Field(index).Name))
 	}
+	var encoded []string
+	for _, field := range regexp.MustCompile(`\bsf\.([a-zA-Z]+)`).FindAllSubmatch(encoder, -1) {
+		encoded = append(encoded, string(field[1]))
+	}
+	sort.Strings(authored)
+	sort.Strings(encoded)
+	if !slices.Equal(authored, slices.Compact(encoded)) {
+		t.Fatalf("SourceFileData = %q; external encoder reads %q", authored, encoded)
+	}
+	program := []string{
+		"isDeclarationFile", "imports", "moduleAugmentations", "ambientModuleNames",
+		"externalModuleIndicator", "commonJsModuleIndicator", "originalText", "spanMap",
+		"contentMapper", "virtualFileName", "diagnosticDirectives",
+		"supplementalSourceFileNames", "canonicalSourceFileName",
+	}
+	actual := slices.Concat([]string{"kind", "statements", "endOfFileToken"}, authored, program)
 	sort.Strings(actual)
 	sort.Strings(sourceFileFields)
 	if !slices.Equal(actual, sourceFileFields) {
 		t.Fatalf("SourceFile fields differ:\nactual: %q\npinned: %q", actual, sourceFileFields)
+	}
+}
+
+func TestGeneralPropertyAccessIsNotAJsxTag(t *testing.T) {
+	output, err := exec.Command("go", "test", "./testdata/invalid-tag").CombinedOutput()
+	if err == nil || !bytes.Contains(output, []byte("does not implement tsgo.JsxTagNameExpression")) {
+		t.Fatalf("expected rejection of an unrestricted property access: %v\n%s", err, output)
 	}
 }
 

@@ -2,7 +2,6 @@ package emit_test
 
 import (
 	"context"
-	"encoding/binary"
 	"errors"
 	"fmt"
 	"go/ast"
@@ -66,7 +65,7 @@ func compileWaveFourScaling(
 	writeProgramFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/wave4scaling\n\ngo 1.26.4\n",
+		"module example.com/wave4scaling\n\ngo 1.28\n",
 	)
 	var source strings.Builder
 	fmt.Fprintf(
@@ -136,23 +135,11 @@ func compileWaveFourScaling(
 
 func waveFourEncodedNodes(t *testing.T, encoded []byte) int {
 	t.Helper()
-	const (
-		headerSize       = 44
-		nodesOffsetField = 40
-		nodeWidth        = 28
-	)
-	if len(encoded) < headerSize {
-		t.Fatalf("encoded target is %d bytes, want protocol header", len(encoded))
+	count, err := tsgo.EncodedNodeRecordCount(encoded)
+	if err != nil {
+		t.Fatal(err)
 	}
-	nodesOffset := int(binary.LittleEndian.Uint32(
-		encoded[nodesOffsetField:headerSize],
-	))
-	if nodesOffset < headerSize ||
-		nodesOffset > len(encoded) ||
-		(len(encoded)-nodesOffset)%nodeWidth != 0 {
-		t.Fatalf("encoded target has invalid node offset %d", nodesOffset)
-	}
-	return (len(encoded) - nodesOffset) / nodeWidth
+	return count
 }
 
 func assertWaveFourLinearDoubling(
@@ -458,7 +445,7 @@ func compileWaveEightScale(
 	writeProgramFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/wave8scale\n\ngo 1.26.4\n",
+		"module example.com/wave8scale\n\ngo 1.28\n",
 	)
 	var source strings.Builder
 	source.WriteString("package wave8scale\n\n")

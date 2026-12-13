@@ -251,7 +251,7 @@ func compilePointerScaling(t *testing.T, count int) (string, string) {
 	writeFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/pointerscaling\n\ngo 1.26.4\n",
+		"module example.com/pointerscaling\n\ngo 1.28\n",
 	)
 	var source strings.Builder
 	source.WriteString("package pointerscaling\n\n")

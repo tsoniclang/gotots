@@ -351,22 +351,10 @@ func TestInterfaceDynamicTypeTokenIsCanonicalForLocalGoType(t *testing.T) {
 	}
 	key := strings.Repeat("a", 64)
 	registry := NewRegistry()
-	function := types.NewFunc(
-		token.Pos(1),
-		sourcePackage,
-		"Use",
-		types.NewSignatureType(nil, nil, nil, nil, nil, false),
-	)
-	placement := generatedArtifactPlacement{
-		kind:         api.GeneratedArtifactPlacementLexical,
-		lexicalOwner: api.MustSourceArtifactOwner(function),
-		anchor:       typeName,
-	}
 	first, err := registry.internInterfaceDynamicTypeToken(
 		key,
 		localType,
 		"$goDynamicType$Named_Local",
-		placement,
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -375,7 +363,6 @@ func TestInterfaceDynamicTypeTokenIsCanonicalForLocalGoType(t *testing.T) {
 		key,
 		localType,
 		"$goDynamicType$Named_Local",
-		placement,
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -385,10 +372,25 @@ func TestInterfaceDynamicTypeTokenIsCanonicalForLocalGoType(t *testing.T) {
 		first.name != second.name ||
 		!ok ||
 		selectedType != localType ||
-		first.owner.Placement() != api.GeneratedArtifactPlacementLexical ||
-		first.owner.OutputPath() != "" ||
-		first.owner.LexicalAnchor() != typeName {
+		first.owner.Placement() != api.GeneratedArtifactPlacementCompilation ||
+		first.owner.OutputPath() == "" ||
+		first.owner.LexicalAnchor() != nil {
 		t.Fatalf("canonical dynamic type = %#v / %#v", first, second)
+	}
+}
+
+func TestInterfaceDynamicTypeTokenRejectsAnUninstantiatedParameter(t *testing.T) {
+	parameter := types.NewTypeParam(
+		types.NewTypeName(token.NoPos, nil, "Element", nil),
+		types.NewInterfaceType(nil, nil).Complete(),
+	)
+	registry := NewRegistry()
+	if _, err := registry.internInterfaceDynamicTypeToken(
+		strings.Repeat("b", 64),
+		parameter,
+		"$goDynamicType$Element",
+	); err == nil {
+		t.Fatal("a parameter is not the runtime type selected by its constraint")
 	}
 }
 
@@ -408,9 +410,6 @@ func TestInterfaceDynamicTypeTokenRejectsSemanticNameCollision(t *testing.T) {
 		strings.Repeat("1", 64),
 		first,
 		"$goDynamicType$Shared",
-		generatedArtifactPlacement{
-			kind: api.GeneratedArtifactPlacementCompilation,
-		},
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -418,9 +417,6 @@ func TestInterfaceDynamicTypeTokenRejectsSemanticNameCollision(t *testing.T) {
 		strings.Repeat("2", 64),
 		second,
 		"$goDynamicType$Shared",
-		generatedArtifactPlacement{
-			kind: api.GeneratedArtifactPlacementCompilation,
-		},
 	)
 	var nameError *api.NameError
 	if !errors.As(err, &nameError) ||

@@ -107,6 +107,15 @@
       "state": { "kind": "access", "carrierParameter": 0 }
     },
     {
+      "sourceIdentity": "sync|kind=4|receiver=*sync.Map|name=LoadAndDelete",
+      "specifier": "@gotots/gostdlib/sync.js",
+      "sourcePath": "src/sync.ts",
+      "export": "Map",
+      "member": "LoadAndDelete",
+      "inputParameters": [0, 1],
+      "state": { "kind": "access", "carrierParameter": 0, "read": true }
+    },
+    {
       "sourceIdentity": "sync|kind=4|receiver=*sync.Map|name=Load",
       "specifier": "@gotots/gostdlib/sync.js",
       "sourcePath": "src/sync.ts",
@@ -212,6 +221,22 @@
   ],
   "providerProtocols": [
     {
+      "name": "error-as",
+      "protocol": {
+        "methods": [
+          {
+            "name": "As",
+            "parameters": [
+              { "kind": "callable-parameter", "callableParameter": 1 }
+            ],
+            "results": [
+              { "kind": "bool" }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "name": "error-is",
       "protocol": {
         "methods": [
@@ -277,6 +302,31 @@
     }
   ],
   "providerCallableProfiles": [
+    {
+      "sourceIdentity": "errors|kind=4|receiver=|name=As",
+      "specifier": "@gotots/gostdlib/internal/facets/provider-error.js",
+      "sourcePath": "src/internal/facets/provider-error.ts",
+      "export": "ErrorsAsDirect",
+      "required": true,
+      "canonicalParameters": [0, 1],
+      "protocols": [
+        {
+          "protocol": "error-as",
+          "export": "ProviderErrorAsDirect",
+          "valueParameter": 0
+        },
+        {
+          "protocol": "error-unwrap",
+          "export": "ProviderErrorUnwrapDirect",
+          "valueParameter": 0
+        },
+        {
+          "protocol": "error-unwrap-many",
+          "export": "ProviderErrorUnwrapManyDirect",
+          "valueParameter": 0
+        }
+      ]
+    },
     {
       "sourceIdentity": "errors|kind=4|receiver=|name=Is",
       "specifier": "@gotots/gostdlib/internal/facets/provider-error.js",
@@ -422,6 +472,28 @@
       "sourcePath": "src/internal/facets/provider-context.ts",
       "export": "ContextCauseDirect",
       "canonicalParameters": [
+        0
+      ],
+      "interfaces": [
+        {
+          "sourceIdentity": "context|kind=2|receiver=|name=Context",
+          "export": "ProviderContext"
+        },
+        {
+          "sourceIdentity": "go:universe|error",
+          "export": "ProviderErrorInterface"
+        }
+      ]
+    },
+    {
+      "sourceIdentity": "context|kind=4|receiver=|name=WithoutCancel",
+      "specifier": "@gotots/gostdlib/internal/facets/provider-context.js",
+      "sourcePath": "src/internal/facets/provider-context.ts",
+      "export": "ContextWithoutCancelDirect",
+      "canonicalParameters": [
+        0
+      ],
+      "canonicalResults": [
         0
       ],
       "interfaces": [
@@ -1053,10 +1125,165 @@
       ]
     },
     {
+      "sourceIdentity": "os/signal|kind=4|receiver=|name=Ignored",
+      "specifier": "@gotots/gostdlib/internal/facets/provider-os-signal.js",
+      "sourcePath": "src/internal/facets/provider-os-signal.ts",
+      "export": "OsSignalIgnored",
+      "required": true,
+      "canonicalValues": [
+        {
+          "sourceIdentity": "syscall|kind=2|receiver=|name=Signal",
+          "adapterInterface": "os|kind=2|receiver=|name=Signal",
+          "targetParameter": "adapter"
+        }
+      ],
+      "canonicalParameters": [
+        0
+      ],
+      "interfaces": [
+        {
+          "sourceIdentity": "os|kind=2|receiver=|name=Signal",
+          "export": "CanonicalSignal"
+        }
+      ]
+    },
+    {
+      "sourceIdentity": "os/signal|kind=4|receiver=|name=Notify",
+      "specifier": "@gotots/gostdlib/internal/facets/provider-os-signal.js",
+      "sourcePath": "src/internal/facets/provider-os-signal.ts",
+      "export": "OsSignalNotify",
+      "required": true,
+      "canonicalValues": [
+        {
+          "sourceIdentity": "syscall|kind=2|receiver=|name=Signal",
+          "adapterInterface": "os|kind=2|receiver=|name=Signal",
+          "targetParameter": "adapter"
+        }
+      ],
+      "canonicalParameters": [
+        0,
+        1
+      ],
+      "interfaces": [
+        {
+          "sourceIdentity": "os|kind=2|receiver=|name=Signal",
+          "export": "CanonicalSignal"
+        }
+      ]
+    },
+    {
+      "sourceIdentity": "os/signal|kind=4|receiver=|name=Reset",
+      "specifier": "@gotots/gostdlib/internal/facets/provider-os-signal.js",
+      "sourcePath": "src/internal/facets/provider-os-signal.ts",
+      "export": "OsSignalReset",
+      "required": true,
+      "canonicalValues": [
+        {
+          "sourceIdentity": "syscall|kind=2|receiver=|name=Signal",
+          "adapterInterface": "os|kind=2|receiver=|name=Signal",
+          "targetParameter": "adapter"
+        }
+      ],
+      "canonicalParameters": [
+        0
+      ],
+      "interfaces": [
+        {
+          "sourceIdentity": "os|kind=2|receiver=|name=Signal",
+          "export": "CanonicalSignal"
+        }
+      ]
+    },
+    {
       "sourceIdentity": "os/signal|kind=4|receiver=|name=NotifyContext",
       "specifier": "@gotots/gostdlib/internal/facets/provider-os-signal.js",
       "sourcePath": "src/internal/facets/provider-os-signal.ts",
       "export": "OsSignalNotifyContextDirect",
+      "canonicalParameters": [
+        0,
+        1
+      ],
+      "canonicalResults": [
+        0
+      ],
+      "interfaces": [
+        {
+          "sourceIdentity": "context|kind=2|receiver=|name=Context",
+          "export": "ProviderContext"
+        },
+        {
+          "sourceIdentity": "go:universe|error",
+          "export": "ProviderErrorInterface"
+        },
+        {
+          "sourceIdentity": "os|kind=2|receiver=|name=Signal",
+          "export": "CanonicalSignal"
+        }
+      ],
+      "required": true,
+      "canonicalValues": [
+        {
+          "sourceIdentity": "syscall|kind=2|receiver=|name=Signal",
+          "adapterInterface": "os|kind=2|receiver=|name=Signal",
+          "targetParameter": "adapter"
+        }
+      ]
+    },
+    {
+      "sourceIdentity": "os/exec|kind=4|receiver=*os/exec.Cmd|name=Output",
+      "specifier": "@gotots/gostdlib/internal/facets/named-os-exec.js",
+      "sourcePath": "src/internal/facets/named-os-exec.ts",
+      "export": "CmdOutput",
+      "receiver": true,
+      "canonicalResults": [
+        1
+      ],
+      "interfaces": [
+        {
+          "sourceIdentity": "go:universe|error",
+          "export": "ProviderErrorInterface"
+        }
+      ],
+      "required": true,
+      "canonicalValues": [
+        {
+          "sourceIdentity": "os/exec|kind=2|receiver=|name=ExitError",
+          "adapterInterface": "go:universe|error",
+          "pointerFactory": true,
+          "targetParameter": "box"
+        }
+      ]
+    },
+    {
+      "sourceIdentity": "os/exec|kind=4|receiver=*os/exec.Cmd|name=Wait",
+      "specifier": "@gotots/gostdlib/internal/facets/named-os-exec.js",
+      "sourcePath": "src/internal/facets/named-os-exec.ts",
+      "export": "CmdWait",
+      "receiver": true,
+      "canonicalResults": [
+        0
+      ],
+      "interfaces": [
+        {
+          "sourceIdentity": "go:universe|error",
+          "export": "ProviderErrorInterface"
+        }
+      ],
+      "required": true,
+      "canonicalValues": [
+        {
+          "sourceIdentity": "os/exec|kind=2|receiver=|name=ExitError",
+          "adapterInterface": "go:universe|error",
+          "pointerFactory": true,
+          "targetParameter": "box"
+        }
+      ]
+    },
+    {
+      "sourceIdentity": "os/exec|kind=4|receiver=|name=CommandContext",
+      "specifier": "@gotots/gostdlib/internal/facets/named-os-exec.js",
+      "sourcePath": "src/internal/facets/named-os-exec.ts",
+      "export": "CommandContext",
       "canonicalParameters": [
         0
       ],
@@ -1071,6 +1298,14 @@
         {
           "sourceIdentity": "go:universe|error",
           "export": "ProviderErrorInterface"
+        },
+        {
+          "sourceIdentity": "io|kind=2|receiver=|name=Reader",
+          "export": "ProviderReader"
+        },
+        {
+          "sourceIdentity": "io|kind=2|receiver=|name=Writer",
+          "export": "ProviderWriter"
         }
       ]
     },
@@ -1094,6 +1329,14 @@
         {
           "sourceIdentity": "os|kind=2|receiver=|name=Signal",
           "export": "CanonicalSignal"
+        }
+      ],
+      "required": true,
+      "canonicalValues": [
+        {
+          "sourceIdentity": "syscall|kind=2|receiver=|name=Signal",
+          "adapterInterface": "os|kind=2|receiver=|name=Signal",
+          "targetParameter": "adapter"
         }
       ]
     },
@@ -1172,46 +1415,6 @@
         1
       ],
       "interfaces": []
-    },
-    {
-      "sourceIdentity": "sort|kind=4|receiver=|name=Search",
-      "specifier": "@gotots/gostdlib/internal/facets/provider-sort.js",
-      "sourcePath": "src/internal/facets/provider-sort.ts",
-      "export": "SortSearchCanonical",
-      "canonicalParameters": [
-        1
-      ],
-      "interfaces": []
-    },
-    {
-      "sourceIdentity": "sort|kind=4|receiver=|name=Sort",
-      "specifier": "@gotots/gostdlib/internal/facets/provider-sort.js",
-      "sourcePath": "src/internal/facets/provider-sort.ts",
-      "export": "SortDirect",
-      "canonicalParameters": [
-        0
-      ],
-      "interfaces": [
-        {
-          "sourceIdentity": "sort|kind=2|receiver=|name=Interface",
-          "export": "SortInterfaceDirect"
-        }
-      ]
-    },
-    {
-      "sourceIdentity": "sort|kind=4|receiver=|name=Stable",
-      "specifier": "@gotots/gostdlib/internal/facets/provider-sort.js",
-      "sourcePath": "src/internal/facets/provider-sort.ts",
-      "export": "SortStableDirect",
-      "canonicalParameters": [
-        0
-      ],
-      "interfaces": [
-        {
-          "sourceIdentity": "sort|kind=2|receiver=|name=Interface",
-          "export": "SortInterfaceDirect"
-        }
-      ]
     },
     {
       "sourceIdentity": "strings|kind=4|receiver=|name=ContainsFunc",
@@ -1429,28 +1632,6 @@
   "facets": [
     {
       "kind": "defined-value-operations",
-      "sourceIdentity": "flag|kind=2|receiver=|name=ErrorHandling",
-      "specifier": "@gotots/gostdlib/internal/facets/named-flag.js",
-      "sourcePath": "src/internal/facets/named-flag.ts",
-      "export": "FlagErrorHandlingValueOperations",
-      "capabilities": [
-        "project",
-        "wrap"
-      ]
-    },
-    {
-      "kind": "named-struct-operations",
-      "sourceIdentity": "flag|kind=2|receiver=|name=FlagSet",
-      "specifier": "@gotots/gostdlib/internal/facets/named-flag.js",
-      "sourcePath": "src/internal/facets/named-flag.ts",
-      "export": "FlagSetValueOperations",
-      "capabilities": [
-        "assign",
-        "copy"
-      ]
-    },
-    {
-      "kind": "defined-value-operations",
       "sourceIdentity": "internal/abi|kind=2|receiver=|name=Kind",
       "specifier": "@gotots/gostdlib/internal/facets/named-internal-abi.js",
       "sourcePath": "src/internal/facets/named-internal-abi.ts",
@@ -1488,6 +1669,17 @@
       "specifier": "@gotots/gostdlib/internal/facets/named-internal-abi.js",
       "sourcePath": "src/internal/facets/named-internal-abi.ts",
       "export": "InternalABITypeOffValueOperations",
+      "capabilities": [
+        "project",
+        "wrap"
+      ]
+    },
+    {
+      "kind": "defined-value-operations",
+      "sourceIdentity": "internal/abi|kind=2|receiver=|name=UFlag",
+      "specifier": "@gotots/gostdlib/internal/facets/named-internal-abi.js",
+      "sourcePath": "src/internal/facets/named-internal-abi.ts",
+      "export": "InternalABIUFlagValueOperations",
       "capabilities": [
         "project",
         "wrap"
@@ -1755,6 +1947,22 @@
     },
     {
       "kind": "named-struct-operations",
+      "sourceIdentity": "hash/maphash|kind=2|receiver=|name=Seed",
+      "specifier": "@gotots/gostdlib/internal/facets/named-hash-maphash.js",
+      "sourcePath": "src/internal/facets/named-hash-maphash.ts",
+      "export": "SeedOperations",
+      "capabilities": [
+        "assign",
+        "copy",
+        "equal",
+        "hash",
+        "storage",
+        "zero"
+      ],
+      "storageExport": "SeedStorage"
+    },
+    {
+      "kind": "named-struct-operations",
       "sourceIdentity": "io/fs|kind=2|receiver=|name=PathError",
       "specifier": "@gotots/gostdlib/internal/facets/named-io-fs.js",
       "sourcePath": "src/internal/facets/named-io-fs.ts",
@@ -1836,10 +2044,32 @@
     },
     {
       "kind": "named-struct-operations",
+      "sourceIdentity": "os|kind=2|receiver=|name=ProcessState",
+      "specifier": "@gotots/gostdlib/internal/facets/named-os.js",
+      "sourcePath": "src/internal/facets/named-os.ts",
+      "export": "OsProcessStateOperations",
+      "capabilities": [
+        "assign",
+        "copy"
+      ]
+    },
+    {
+      "kind": "named-struct-operations",
       "sourceIdentity": "os/exec|kind=2|receiver=|name=Cmd",
       "specifier": "@gotots/gostdlib/internal/facets/named-os-exec.js",
       "sourcePath": "src/internal/facets/named-os-exec.ts",
       "export": "OsExecCmdOperations",
+      "capabilities": [
+        "assign",
+        "copy"
+      ]
+    },
+    {
+      "kind": "named-struct-operations",
+      "sourceIdentity": "os/exec|kind=2|receiver=|name=ExitError",
+      "specifier": "@gotots/gostdlib/internal/facets/named-os-exec.js",
+      "sourcePath": "src/internal/facets/named-os-exec.ts",
+      "export": "OsExecExitErrorOperations",
       "capabilities": [
         "assign",
         "copy"
@@ -2806,6 +3036,9 @@
     {"kind":"generic-callable-kernel","sourceIdentity":"slices|kind=4|receiver=|name=SortStableFunc","capabilities":["kernel"],"genericTypeArguments":[{"typeParameter":0,"facet":"logical"},{"typeParameter":1,"facet":"logical"},{"typeParameter":1,"facet":"container-storage"}],"specifier":"@gotots/gostdlib/internal/facets/generic-slices-kernel.js","sourcePath":"src/internal/facets/generic-slices-kernel.ts","export":"SlicesSortStableFuncKernel"},
     {"kind":"generic-callable-kernel","sourceIdentity":"slices|kind=4|receiver=|name=Sorted","capabilities":["kernel"],"genericTypeArguments":[{"typeParameter":0,"facet":"logical"},{"typeParameter":0,"facet":"container-storage"}],"specifier":"@gotots/gostdlib/internal/facets/generic-slices-kernel.js","sourcePath":"src/internal/facets/generic-slices-kernel.ts","export":"SlicesSortedKernel"},
     {"kind":"generic-callable-kernel","sourceIdentity":"slices|kind=4|receiver=|name=SortedFunc","capabilities":["kernel"],"genericTypeArguments":[{"typeParameter":0,"facet":"logical"},{"typeParameter":0,"facet":"container-storage"}],"specifier":"@gotots/gostdlib/internal/facets/generic-slices-kernel.js","sourcePath":"src/internal/facets/generic-slices-kernel.ts","export":"SlicesSortedFuncKernel"},
+    {"kind":"generic-callable-kernel","sourceIdentity":"slices|kind=4|receiver=|name=Backward","capabilities":["kernel"],"genericTypeArguments":[{"typeParameter":0,"facet":"logical"},{"typeParameter":1,"facet":"logical"},{"typeParameter":1,"facet":"container-storage"}],"specifier":"@gotots/gostdlib/internal/facets/generic-slices-kernel.js","sourcePath":"src/internal/facets/generic-slices-kernel.ts","export":"SlicesBackwardKernel"},
+    {"kind":"generic-callable-kernel","sourceIdentity":"slices|kind=4|receiver=|name=Max","capabilities":["kernel"],"genericTypeArguments":[{"typeParameter":0,"facet":"logical"},{"typeParameter":1,"facet":"logical"},{"typeParameter":1,"facet":"container-storage"}],"specifier":"@gotots/gostdlib/internal/facets/generic-slices-kernel.js","sourcePath":"src/internal/facets/generic-slices-kernel.ts","export":"SlicesMaxKernel"},
+    {"kind":"generic-callable-kernel","sourceIdentity":"slices|kind=4|receiver=|name=Min","capabilities":["kernel"],"genericTypeArguments":[{"typeParameter":0,"facet":"logical"},{"typeParameter":1,"facet":"logical"},{"typeParameter":1,"facet":"container-storage"}],"specifier":"@gotots/gostdlib/internal/facets/generic-slices-kernel.js","sourcePath":"src/internal/facets/generic-slices-kernel.ts","export":"SlicesMinKernel"},
     {"kind":"generic-callable-kernel","sourceIdentity":"slices|kind=4|receiver=|name=Values","capabilities":["kernel"],"genericTypeArguments":[{"typeParameter":0,"facet":"logical"},{"typeParameter":1,"facet":"logical"},{"typeParameter":1,"facet":"container-storage"}],"specifier":"@gotots/gostdlib/internal/facets/generic-slices-kernel.js","sourcePath":"src/internal/facets/generic-slices-kernel.ts","export":"SlicesValuesKernel"}
   ],
   "genericOperationSets": [
@@ -3314,6 +3547,32 @@
         { "kind": "copy", "parameters": [{ "kind": "type-parameter", "typeParameter": 0 }], "results": [{ "kind": "type-parameter", "typeParameter": 0 }] },
         { "kind": "from-container-storage", "parameters": [{ "kind": "type-parameter", "typeParameter": 0 }], "results": [{ "kind": "type-parameter", "typeParameter": 0 }] },
         { "kind": "to-container-storage", "parameters": [{ "kind": "type-parameter", "typeParameter": 0 }], "results": [{ "kind": "type-parameter", "typeParameter": 0 }] }
+      ]
+    },
+    {
+      "sourceIdentity": "slices|kind=4|receiver=|name=Backward",
+      "operations": [
+        { "kind": "convert", "parameters": [{ "kind": "type-parameter", "typeParameter": 0 }], "results": [{ "kind": "slice", "element": { "kind": "type-parameter", "typeParameter": 1 } }] },
+        { "kind": "copy", "parameters": [{ "kind": "type-parameter", "typeParameter": 1 }], "results": [{ "kind": "type-parameter", "typeParameter": 1 }] },
+        { "kind": "from-container-storage", "parameters": [{ "kind": "type-parameter", "typeParameter": 1 }], "results": [{ "kind": "type-parameter", "typeParameter": 1 }] }
+      ]
+    },
+    {
+      "sourceIdentity": "slices|kind=4|receiver=|name=Max",
+      "operations": [
+        { "kind": "binary-max", "parameters": [{ "kind": "type-parameter", "typeParameter": 1 }, { "kind": "type-parameter", "typeParameter": 1 }], "results": [{ "kind": "type-parameter", "typeParameter": 1 }] },
+        { "kind": "convert", "parameters": [{ "kind": "type-parameter", "typeParameter": 0 }], "results": [{ "kind": "slice", "element": { "kind": "type-parameter", "typeParameter": 1 } }] },
+        { "kind": "copy", "parameters": [{ "kind": "type-parameter", "typeParameter": 1 }], "results": [{ "kind": "type-parameter", "typeParameter": 1 }] },
+        { "kind": "from-container-storage", "parameters": [{ "kind": "type-parameter", "typeParameter": 1 }], "results": [{ "kind": "type-parameter", "typeParameter": 1 }] }
+      ]
+    },
+    {
+      "sourceIdentity": "slices|kind=4|receiver=|name=Min",
+      "operations": [
+        { "kind": "binary-min", "parameters": [{ "kind": "type-parameter", "typeParameter": 1 }, { "kind": "type-parameter", "typeParameter": 1 }], "results": [{ "kind": "type-parameter", "typeParameter": 1 }] },
+        { "kind": "convert", "parameters": [{ "kind": "type-parameter", "typeParameter": 0 }], "results": [{ "kind": "slice", "element": { "kind": "type-parameter", "typeParameter": 1 } }] },
+        { "kind": "copy", "parameters": [{ "kind": "type-parameter", "typeParameter": 1 }], "results": [{ "kind": "type-parameter", "typeParameter": 1 }] },
+        { "kind": "from-container-storage", "parameters": [{ "kind": "type-parameter", "typeParameter": 1 }], "results": [{ "kind": "type-parameter", "typeParameter": 1 }] }
       ]
     },
     {

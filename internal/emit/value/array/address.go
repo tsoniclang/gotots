@@ -10,21 +10,21 @@ import (
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
-func (a RuntimeArray) Address(
+func (a RuntimeArray) loadIndexed(
 	context api.Context,
 	children api.ChildEmitter,
 	source ast.Node,
 	parent api.ExpressionEmission,
 	index api.ExpressionEmission,
 	checkNil bool,
-) (api.ExpressionEmission, error) {
+) (api.ExpressionEmission, tsgo.Expression, error) {
 	parentValue, indexValue, before, requests, err := captureAddressOperands(
 		context,
 		parent,
 		index,
 	)
 	if err != nil {
-		return api.ExpressionEmission{}, err
+		return api.ExpressionEmission{}, nil, err
 	}
 	logical, err := a.EmitType(
 		context.WithRole(api.RoleArrayReceiver),
@@ -32,13 +32,13 @@ func (a RuntimeArray) Address(
 		source,
 	)
 	if err != nil {
-		return api.ExpressionEmission{}, err
+		return api.ExpressionEmission{}, nil, err
 	}
 	parentPointer := api.DirectExpression(parentValue)
 	if checkNil {
 		parentPointer, err = pointermarker.Guard(context, parentPointer)
 		if err != nil {
-			return api.ExpressionEmission{}, err
+			return api.ExpressionEmission{}, nil, err
 		}
 	}
 	loaded, err := pointermarker.Operation(
@@ -48,14 +48,43 @@ func (a RuntimeArray) Address(
 		[]api.ExpressionEmission{parentPointer},
 	)
 	if err != nil {
+		return api.ExpressionEmission{}, nil, err
+	}
+	target, err := api.NewExpressionEmission(
+		append(before, loaded.Before()...),
+		loaded.Value(),
+		api.CombineRequests(requests, logical.Requests(), loaded.Requests()),
+	)
+	return target, indexValue, err
+}
+
+func (a RuntimeArray) ApplyPointerIndex(
+	context api.Context,
+	children api.ChildEmitter,
+	source ast.Node,
+	parent api.ExpressionEmission,
+	index api.ExpressionEmission,
+) (api.ExpressionEmission, error) {
+	loaded, subscript, err := a.loadIndexed(context, children, source, parent, index, true)
+	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	parentValue, before, requests, err = captureAddressValue(
-		context,
-		loaded,
-		before,
-		api.CombineRequests(requests, logical.Requests()),
-	)
+	return a.ApplyIndex(context, loaded, api.DirectExpression(subscript))
+}
+
+func (a RuntimeArray) Address(
+	context api.Context,
+	children api.ChildEmitter,
+	source ast.Node,
+	parent api.ExpressionEmission,
+	index api.ExpressionEmission,
+	checkNil bool,
+) (api.ExpressionEmission, error) {
+	loaded, indexValue, err := a.loadIndexed(context, children, source, parent, index, checkNil)
+	if err != nil {
+		return api.ExpressionEmission{}, err
+	}
+	parentValue, before, requests, err := captureAddressValue(context, loaded, nil, nil)
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}

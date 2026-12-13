@@ -3,6 +3,7 @@ package gostdlib_test
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/tsoniclang/gotots/internal/contracts/gostdlib"
@@ -84,6 +85,17 @@ func TestManifestRoundTripIsCanonicalAndImmutable(t *testing.T) {
 	payload, err := gostdlib.Seal(document)
 	if err != nil {
 		t.Fatal(err)
+	}
+	for _, bound := range []string{"minimum", "maximum"} {
+		crossed := document
+		if bound == "minimum" {
+			crossed.MinimumGoVersion = "go1.25.0"
+		} else {
+			crossed.MaximumGoVersion = "go1.27.0"
+		}
+		if _, err := gostdlib.Seal(crossed); err == nil {
+			t.Fatalf("certificate accepted an independently asserted %s version", bound)
+		}
 	}
 	manifest, err := gostdlib.Parse(payload)
 	if err != nil {
@@ -507,5 +519,19 @@ func TestManifestOwnsClosedPrivateProviderRepresentation(t *testing.T) {
 	document.FacetModules[0].Facets[0].RepresentationExport = "Missing"
 	if _, err := gostdlib.Seal(document); err == nil {
 		t.Fatal("facet with a missing representation passed")
+	}
+}
+func TestManifestRejectsPortableStandardLibrarySource(t *testing.T) {
+	document := validDocument()
+	module := &document.Modules[0]
+	module.GoImportPath = "encoding/json/jsontext"
+	module.Specifier = "@gotots/gostdlib/encoding/json/jsontext.js"
+	module.SourcePath = "src/encoding/json/jsontext.ts"
+	binding := &module.Bindings[0]
+	binding.Identity = module.GoImportPath + "|kind=4|receiver=|name=Contains"
+	binding.SourceLocation = module.GoImportPath + "/token.go:1:1"
+	binding.ImplementationOwner = module.SourcePath
+	if _, err := gostdlib.Seal(document); err == nil || !strings.Contains(err.Error(), "source-owned") {
+		t.Fatalf("expected ownership conflict before binding validation, got %v", err)
 	}
 }

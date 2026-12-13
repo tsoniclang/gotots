@@ -2,7 +2,6 @@ package function_test
 
 import (
 	"context"
-	"encoding/binary"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -175,7 +174,7 @@ func TestCrossPackageFunctionValueTypechecksAndExecutesDifferentially(t *testing
 	goRunner := filepath.Join(workingDirectory, "go-runner")
 	writeFile(t, filepath.Join(goRunner, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/callbackdemand v0.0.0
 
@@ -236,7 +235,7 @@ func executeCallableValuesGo(t *testing.T, workingDirectory string) string {
 	}
 	writeFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/callablevalues v0.0.0
 
@@ -424,21 +423,9 @@ func TestDirectNilCallIsSmallerThanIIFEForm(t *testing.T) {
 
 func callableEncodedNodeCount(t *testing.T, encoded []byte) int {
 	t.Helper()
-	const (
-		headerSize       = 44
-		nodesOffsetField = 40
-		nodeWidth        = 28
-	)
-	if len(encoded) < headerSize {
-		t.Fatalf("encoded AST is %d bytes, shorter than header", len(encoded))
+	count, err := tsgo.EncodedNodeRecordCount(encoded)
+	if err != nil {
+		t.Fatal(err)
 	}
-	nodesOffset := int(binary.LittleEndian.Uint32(
-		encoded[nodesOffsetField:headerSize],
-	))
-	if nodesOffset < headerSize ||
-		nodesOffset > len(encoded) ||
-		(len(encoded)-nodesOffset)%nodeWidth != 0 {
-		t.Fatalf("encoded AST node offset = %d", nodesOffset)
-	}
-	return (len(encoded) - nodesOffset) / nodeWidth
+	return count
 }

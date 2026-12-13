@@ -7,6 +7,13 @@ import (
 	"strings"
 )
 
+func abiPackageSource(name string) string {
+	if name == "tsts" {
+		return "../../tsts-legacy/packages/tsts"
+	}
+	return "../../tsonic/packages/" + name
+}
+
 func abiPackageDependencySurface(relative string, source []byte) (string, error) {
 	var document map[string]json.RawMessage
 	if err := json.Unmarshal(source, &document); err != nil {
@@ -33,7 +40,7 @@ func abiPackageDependencySurface(relative string, source []byte) (string, error)
 		}
 		for _, name := range []string{"source-core", "target-api", "tsts"} {
 			shared := "@" + "tso" + "nic/" + name
-			path := "../../tsonic/packages/" + name
+			path := abiPackageSource(name)
 			if record := packages[path]; record != nil {
 				if string(record["name"]) != fmt.Sprintf("%q", shared) || string(record["dev"]) != "true" {
 					return "", fmt.Errorf("ABI shared lock entry %s is not a test dependency", name)
@@ -89,7 +96,7 @@ func filterABISharedDependencies(document map[string]json.RawMessage, field stri
 			return fmt.Errorf("ABI adapter has an unapproved shared dependency %s", name)
 		}
 		if development {
-			if selection != "file:../../tsonic/packages/"+owner {
+			if selection != "file:"+abiPackageSource(owner) {
 				return fmt.Errorf("ABI adapter test dependency %s has a different owner", name)
 			}
 		} else if !regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`).MatchString(selection) {

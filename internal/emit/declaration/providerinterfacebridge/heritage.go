@@ -31,11 +31,11 @@ func implementsHeritage(
 	factory tsgo.Factory,
 	names []string,
 ) tsgo.HeritageClause {
-	implemented := make([]tsgo.ExpressionWithTypeArguments, 0, len(names))
+	implemented := make([]tsgo.HeritageClauseElement, 0, len(names))
 	for _, name := range names {
 		implemented = append(
 			implemented,
-			factory.ExpressionWithTypeArguments(
+			factory.TypeReferenceNode(
 				factory.Identifier(name),
 				nil,
 			),

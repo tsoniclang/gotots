@@ -500,13 +500,19 @@ func validateCanonicalProfileValues(
 				"canonical value source is absent: "+identity,
 			)
 		}
-		variable, ok := evidence.object.(*types.Var)
-		if !ok || variable.IsField() || variable.Pkg() == nil ||
-			variable.Parent() != variable.Pkg().Scope() {
+		var adapterInterface types.Type
+		if value.AdapterInterface != "" {
+			selected, err := providerCapabilityNamedInterface(source, value.AdapterInterface)
+			if err != nil {
+				return err
+			}
+			adapterInterface = selected
+		}
+		if _, valid := gostdlibsource.CanonicalProfileObject(evidence.object, adapterInterface, value.PointerFactory); !valid {
 			return certifyError(
 				"build provider callable profile",
 				profileIdentity,
-				"canonical value is not a package variable: "+identity,
+				"canonical source does not satisfy its variable or adapter slot: "+identity,
 			)
 		}
 	}

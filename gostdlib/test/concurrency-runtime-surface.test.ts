@@ -29,6 +29,7 @@ const contextSurface: Same<
   | "WithCancelCause"
   | "WithTimeout"
   | "WithValue"
+  | "WithoutCancel"
 > = true;
 
 const syncSurface: Same<
@@ -40,6 +41,7 @@ const syncSurface: Same<
   | "Once"
   | "OnceFunc"
   | "OnceValue"
+  | "OnceValues"
   | "Pool"
   | "RWMutex"
   | "WaitGroup"
@@ -86,6 +88,7 @@ const runtimeSurface: Same<
   | "GOOS"
   | "MemStats"
   | "ReadMemStats"
+  | "state"
 > = true;
 
 const debugSurface: Same<

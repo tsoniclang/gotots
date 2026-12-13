@@ -58,6 +58,10 @@ test("syscall constants and value types preserve selected Linux identities", () 
   const attributes = new SysProcAttr();
   assert.equal(attributes.Pdeathsig.value, 0n);
   assert.equal(attributes.PidFD, undefined);
+  assert.equal(attributes.NoNewPrivs, false);
+  assert.equal(attributes.UseLandlock, false);
+  assert.equal(attributes.LandlockFD, 0n);
+  assert.equal(attributes.LandlockFlags, 0);
 });
 
 test("syscall selected errno constants agree with Go", (): void => {

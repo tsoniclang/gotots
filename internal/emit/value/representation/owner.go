@@ -93,7 +93,7 @@ func (Owner) RequiresExplicitType(
 		return defined.NilCapable()
 	}
 	return pointerValue(sourceType) || rawPointerValue(sourceType) ||
-		callableValue(sourceType) ||
+		isScalarSlice(context, sourceType) || callableValue(sourceType) ||
 		channelValue(sourceType)
 }
 

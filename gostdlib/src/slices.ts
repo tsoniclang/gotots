@@ -2,13 +2,17 @@ import { GoPanic } from "@gotots/runtime/panic.js";
 import { RuntimeSlice } from "@gotots/runtime/slice.js";
 import type { bool, int } from "@gotots/gostdlib/internal/scalars.js";
 
-import type { Seq } from "./internal/portable/iter/sequence.js";
+import type { Seq, Seq2 } from "./internal/portable/iter/sequence.js";
 
 export function AppendSeq<Slice, Element>(
   source: Slice,
   sequence: Seq<Element>,
 ): Slice {
   return specializationRequired("slices.AppendSeq");
+}
+
+export function Backward<Slice, Element>(source: Slice): Seq2<int, Element> {
+  return specializationRequired("slices.Backward");
 }
 
 export function BinarySearch<Slice, Element>(
@@ -180,6 +184,14 @@ export function SortedFunc<Element>(
   compare: ((left: Element, right: Element) => int) | undefined,
 ): RuntimeSlice<Element> {
   return specializationRequired("slices.SortedFunc");
+}
+
+export function Max<Slice, Element>(source: Slice): Element {
+  return specializationRequired("slices.Max");
+}
+
+export function Min<Slice, Element>(source: Slice): Element {
+  return specializationRequired("slices.Min");
 }
 
 export function Values<Slice, Element>(source: Slice): Seq<Element> {

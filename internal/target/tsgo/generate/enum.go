@@ -18,7 +18,7 @@ func parseEnumFile(path string, enumName string) ([]enumValue, error) {
 	}
 	defer file.Close()
 
-	start := "export enum " + enumName + " {"
+	start := "export declare enum " + enumName + " {"
 	scanner := bufio.NewScanner(file)
 	inside := false
 	values := make(map[string]uint32)
@@ -32,7 +32,10 @@ func parseEnumFile(path string, enumName string) ([]enumValue, error) {
 			continue
 		}
 		if strings.TrimSpace(line) == "}" {
-			break
+			if len(result) == 0 {
+				return nil, fmt.Errorf("%s: empty enum %s", path, enumName)
+			}
+			return result, nil
 		}
 		match := enumEntryPattern.FindStringSubmatch(line)
 		if match == nil {
@@ -48,10 +51,10 @@ func parseEnumFile(path string, enumName string) ([]enumValue, error) {
 	if err := scanner.Err(); err != nil {
 		return nil, err
 	}
-	if !inside || len(result) == 0 {
+	if !inside {
 		return nil, fmt.Errorf("%s: enum %s not found", path, enumName)
 	}
-	return result, nil
+	return nil, fmt.Errorf("%s: unterminated enum %s", path, enumName)
 }
 
 func evaluateEnumExpression(expression string, values map[string]uint32) (uint32, bool, error) {

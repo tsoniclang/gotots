@@ -13,6 +13,7 @@ import (
 	"github.com/tsoniclang/gotots/internal/contracts/gostdlib/certify"
 	"github.com/tsoniclang/gotots/internal/emit"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
+	runtimefixture "github.com/tsoniclang/gotots/internal/testfixture/gototsruntime"
 	corefixture "github.com/tsoniclang/gotots/internal/testfixture/tsoniccore"
 	"github.com/tsoniclang/gotots/internal/toolchain"
 )
@@ -143,9 +144,9 @@ func waveThreeTypecheck(
 	); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(
-		"../../runtime",
-		filepath.Join(packageRoot, "runtime"),
+	if err := runtimefixture.InstallResolution(
+		workingDirectory,
+		filepath.Join(workingDirectory, "out"),
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -154,6 +155,7 @@ func waveThreeTypecheck(
 		"--module", "nodenext",
 		"--moduleResolution", "nodenext",
 		"--strict",
+		"--noImplicitOverride",
 		"--noUncheckedIndexedAccess",
 		"--outDir", filepath.Join(workingDirectory, "out"),
 	}
@@ -198,6 +200,7 @@ import { `+strings.Join(exports, ", ")+` } from "`+modulePath+`";
 			"--module", "nodenext",
 			"--moduleResolution", "nodenext",
 			"--strict",
+			"--noImplicitOverride",
 			"--noUncheckedIndexedAccess",
 			"--outDir", outputDirectory,
 			runnerPath,
@@ -237,8 +240,6 @@ func linkedProviderCertificate(t *testing.T) *certify.Certificate {
 			TSGoTool:            selectedTSGo,
 			BuildProfile:        linkedProviderBuildProfile(t),
 			Backend:             "node",
-			MinimumGoVersion:    "go1.26.4",
-			MaximumGoVersion:    "go1.26.4",
 		})
 	})
 	if linkedCertificateError != nil {

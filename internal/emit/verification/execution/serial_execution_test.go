@@ -15,7 +15,7 @@ func TestSerialExecutionRunsImmediatelyAndRejectsBlocking(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/serialexecution\n\ngo 1.26.4\n",
+		"module example.com/serialexecution\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(directory, "source.go"), `package serialexecution
 

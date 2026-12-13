@@ -86,7 +86,7 @@ func writeUnsafeStringProject(t *testing.T) string {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/unsafestringruntime\n\ngo 1.26.4\n",
+		"module example.com/unsafestringruntime\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package unsafestringruntime
 
@@ -142,7 +142,7 @@ func executeUnsafeStringGo(t *testing.T, project string, workingDirectory string
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/unsafestringruntime v0.0.0
 

@@ -1,6 +1,6 @@
-import type { int32, uint8 } from "@gotots/gostdlib/internal/scalars.js";
+import type { int32, uint16, uint8 } from "@gotots/gostdlib/internal/scalars.js";
 
-import { Kind, NameOff, TFlag, TypeOff } from "../../internal/abi.js";
+import { Kind, NameOff, TFlag, TypeOff, UFlag } from "../../internal/abi.js";
 
 export class InternalABIKindValueOperations {
   static $project(source: Kind): uint8 {
@@ -39,5 +39,15 @@ export class InternalABITypeOffValueOperations {
 
   static $wrap(source: int32): TypeOff {
     return new TypeOff(source);
+  }
+}
+
+export class InternalABIUFlagValueOperations {
+  static $project(source: UFlag): uint16 {
+    return source.value;
+  }
+
+  static $wrap(source: uint16): UFlag {
+    return new UFlag(source);
   }
 }

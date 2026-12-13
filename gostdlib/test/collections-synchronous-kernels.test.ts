@@ -55,6 +55,9 @@ test("canonical callback kernels agree with Go", (): void => {
 });
 
 test("canonical callback kernels preserve nil-call behavior", (): void => {
+  assert.deepEqual(BinarySearchFunc<RuntimeSlice<number>, number, number, number>(
+    sliceValue, copyValue, copyValue, RuntimeSlice.nil<number>(), 1, undefined,
+  ), [0n, false]);
   const failures = [
     captureFailure(() => ContainsFunc(
       sliceValue,

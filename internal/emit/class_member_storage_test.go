@@ -140,7 +140,7 @@ func loadClassMemberAssemblyFixture(t *testing.T) *load.Program {
 	t.Helper()
 	directory := t.TempDir()
 	for name, contents := range map[string]string{
-		"go.mod": "module example.com/classmember\n\ngo 1.26.4\n",
+		"go.mod": "module example.com/classmember\n\ngo 1.28\n",
 		"record.go": `package classmember
 
 type Record struct {
@@ -183,7 +183,7 @@ func TestGenericRepresentationChangeReconstructsPackageStorage(
 	directory := t.TempDir()
 	if err := os.WriteFile(
 		filepath.Join(directory, "go.mod"),
-		[]byte("module example.com/genericstorage\n\ngo 1.26.4\n"),
+		[]byte("module example.com/genericstorage\n\ngo 1.28\n"),
 		0o600,
 	); err != nil {
 		t.Fatal(err)

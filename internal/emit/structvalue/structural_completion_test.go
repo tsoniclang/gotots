@@ -232,7 +232,7 @@ func TestStructuralExtensionsStrictDifferential(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(projectDirectory, "go.mod"),
-		"module example.com/structural\n\ngo 1.26.4\n",
+		"module example.com/structural\n\ngo 1.28\n",
 	)
 	writeProgramFile(
 		t,
@@ -454,7 +454,7 @@ console.log(NestedAnonymousResult());
 	goRunner := filepath.Join(workingDirectory, "go-runner")
 	writeProgramFile(t, filepath.Join(goRunner, "go.mod"), fmt.Sprintf(`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/structural v0.0.0
 

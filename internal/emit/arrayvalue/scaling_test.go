@@ -68,7 +68,7 @@ func compileScalingArrays(
 	writeFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/arrayscaling\n\ngo 1.26.4\n",
+		"module example.com/arrayscaling\n\ngo 1.28\n",
 	)
 	var source strings.Builder
 	source.WriteString("package arrayscaling\n\n")

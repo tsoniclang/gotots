@@ -40,7 +40,7 @@ func TestDeclarationOwnsOneRootPromiseAssimilationExclusion(t *testing.T) {
 		nil,
 		[]tsgo.HeritageClause{factory.HeritageClause(
 			tsgo.HeritageClauseTokenKindExtendsKeyword,
-			[]tsgo.ExpressionWithTypeArguments{factory.ExpressionWithTypeArguments(
+			[]tsgo.HeritageClauseElement{factory.ExpressionWithTypeArguments(
 				factory.Identifier("Root"),
 				nil,
 			)},

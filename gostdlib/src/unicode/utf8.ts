@@ -1,4 +1,3 @@
-import { GoString } from "@gotots/runtime/string-value.js";
 import { RuntimeSlice } from "@gotots/runtime/slice.js";
 import type { bool, gostring, int, int32, uint8 } from "@gotots/gostdlib/internal/scalars.js";
 import {
@@ -7,6 +6,8 @@ import {
 } from "../internal/host-integer.js";
 
 import {
+  type ByteSource,
+  runeCount,
   decodeLastRune,
   decodeRuneAt,
   encodeRune,
@@ -18,12 +19,14 @@ export const RuneError: int32 = runeError;
 export const RuneSelf: int32 = runeSelf;
 export const UTFMax: int = 4n;
 
+export { validRune as ValidRune } from "../internal/portable/utf8/codec.js";
+
 export function AppendRune(target: RuntimeSlice<uint8>, rune: int32): RuntimeSlice<uint8> {
   return target.append(0, encodedBytes(rune));
 }
 
 export function DecodeRune(source: RuntimeSlice<uint8>): [int32, int] {
-  return decodeRuneAt(byteString(source), 0);
+  return decodeRuneAt(sliceBytes(source), 0);
 }
 
 export function DecodeRuneInString(value: gostring): [int32, int] {
@@ -62,13 +65,11 @@ export function FullRuneInString(source: gostring): bool {
 }
 
 export function RuneCount(source: RuntimeSlice<uint8>): int {
-  const value = byteString(source);
-  let count = 0;
-  for (let index = 0; index < Number(value.sourceLength()); count += 1) {
-    const [, width] = decodeRuneAt(value, index);
-    index += Math.max(1, hostInteger(width));
-  }
-  return integerFromHost(count);
+  return integerFromHost(runeCount(sliceBytes(source)));
+}
+
+export function RuneCountInString(source: gostring): int {
+  return integerFromHost(runeCount(source));
 }
 
 export function RuneStart(value: uint8): bool {
@@ -76,6 +77,14 @@ export function RuneStart(value: uint8): bool {
 }
 
 export function ValidString(value: gostring): bool {
+  return validBytes(value);
+}
+
+export function Valid(source: RuntimeSlice<uint8>): bool {
+  return validBytes(sliceBytes(source));
+}
+
+function validBytes(value: ByteSource): bool {
   for (let index = 0; index < Number(value.sourceLength()); ) {
     const [rune, width] = decodeRuneAt(value, index);
     if (rune === RuneError && width === 1n) {
@@ -86,12 +95,8 @@ export function ValidString(value: gostring): bool {
   return true;
 }
 
-function byteString(source: RuntimeSlice<uint8>): gostring {
-  let value = "";
-  for (let index = 0; index < source.length; index += 1) {
-    value += String.fromCharCode(source.get(index));
-  }
-  return GoString.fromText(value);
+function sliceBytes(source: RuntimeSlice<uint8>): ByteSource {
+  return { sourceLength: () => source.length, read: (index) => source.get(index) };
 }
 
 function fullRunePrefix(

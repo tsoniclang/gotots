@@ -56,6 +56,7 @@ func Build(
 		sourceType,
 		reflectionType,
 		descriptorType,
+		artifact.Placement(),
 	)
 	if err != nil {
 		return nil, nil, err
@@ -82,8 +83,12 @@ func Build(
 		arguments,
 		tsgo.NodeFlagsNone,
 	)
+	var modifiers []tsgo.ModifierLike
+	if artifact.Placement() == api.GeneratedArtifactPlacementCompilation {
+		modifiers = []tsgo.ModifierLike{context.Factory().ExportKeyword()}
+	}
 	statement := context.Factory().VariableStatement(
-		[]tsgo.ModifierLike{context.Factory().ExportKeyword()},
+		modifiers,
 		context.Factory().VariableDeclarationList(
 			[]tsgo.VariableDeclaration{
 				context.Factory().VariableDeclaration(
@@ -459,15 +464,6 @@ func packageQualifier(source *types.Package) string {
 		return ""
 	}
 	return source.Name()
-}
-
-func interfaceDynamicType(sourceType types.Type) bool {
-	switch types.Unalias(sourceType).Underlying().(type) {
-	case *types.Interface, *types.Tuple, *types.TypeParam, *types.Union:
-		return false
-	default:
-		return true
-	}
 }
 
 func stringProperty(factory tsgo.Factory, name string, value string) tsgo.PropertyAssignment {

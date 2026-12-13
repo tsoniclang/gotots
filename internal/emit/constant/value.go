@@ -6,6 +6,7 @@ import (
 	"go/types"
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	genericoperation "github.com/tsoniclang/gotots/internal/emit/generic/operation"
 	"github.com/tsoniclang/gotots/internal/emit/stringvalue"
 	definedtype "github.com/tsoniclang/gotots/internal/emit/type/defined"
 	complexvalue "github.com/tsoniclang/gotots/internal/emit/value/complex"
@@ -28,6 +29,9 @@ func EmitValue(
 	if value == nil {
 		return api.ExpressionEmission{},
 			api.Unsupported(context, api.CategoryExpression, source)
+	}
+	if parameter, ok := api.GenericTypeParameter(targetType); ok {
+		return genericoperation.Constant(context, source, parameter, value)
 	}
 	if defined, ok := definedtype.ResolveBasic(targetType); ok {
 		operationContext, err := defined.OperationContext(context)

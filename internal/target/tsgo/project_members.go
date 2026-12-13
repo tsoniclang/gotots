@@ -17,7 +17,7 @@ const (
 type ProjectMember struct {
 	name            string
 	fingerprintName string
-	symbolID        uint64
+	reference       symbolReference
 	flags           uint32
 	typeString      string
 	typeID          uint32
@@ -62,14 +62,15 @@ func (p *ProjectInspection) projectTypeDeclarations(
 ) ([]string, bool, error) {
 	if selectedType == nil ||
 		selectedType.ID == 0 ||
-		selectedType.Symbol == 0 {
+		selectedType.Symbol.ID == 0 {
 		return nil, false, nil
 	}
 	var symbol *symbolResponse
 	if err := requestProjectJSON(
 		p.client,
 		"getSymbolOfType",
-		getSymbolOfTypeParams{
+		getTypePropertyParams{
+			Project:  p.project,
 			Snapshot: p.snapshot,
 			Type:     selectedType.ID,
 		},
@@ -97,7 +98,7 @@ func (p *ProjectInspection) projectMembers(
 	if err := requestProjectJSON(
 		p.client,
 		"getPropertiesOfType",
-		getPropertiesOfTypeParams{
+		checkerTypeParams{
 			Snapshot: p.snapshot,
 			Project:  p.project,
 			Type:     typeID,
@@ -141,7 +142,7 @@ func (p *ProjectInspection) projectMember(
 	operation string,
 	symbol symbolResponse,
 ) (ProjectMember, error) {
-	if symbol.ID == 0 || symbol.Name == "" {
+	if !p.ownsSymbol(symbol.Reference) || symbol.Name == "" {
 		return ProjectMember{}, &ProjectInspectionError{
 			Operation: operation,
 			Path:      sourcePath,
@@ -155,7 +156,7 @@ func (p *ProjectInspection) projectMember(
 		getTypeOfSymbolParams{
 			Snapshot: p.snapshot,
 			Project:  p.project,
-			Symbol:   symbol.ID,
+			Symbol:   symbol.Reference,
 		},
 		&selectedType,
 	); err != nil {
@@ -230,7 +231,7 @@ func (p *ProjectInspection) projectMember(
 	return ProjectMember{
 		name:            symbol.Name,
 		fingerprintName: fingerprintName,
-		symbolID:        symbol.ID,
+		reference:       symbol.Reference,
 		flags:           symbol.Flags,
 		typeString:      typeString,
 		typeID:          selectedType.ID,

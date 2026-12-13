@@ -1,5 +1,5 @@
 module example.com/external-linked
 
-go 1.26.4
+go 1.28
 
-require golang.org/x/sys v0.46.0
+require golang.org/x/sys v0.50.0

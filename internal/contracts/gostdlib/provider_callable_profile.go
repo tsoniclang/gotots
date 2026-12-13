@@ -37,9 +37,21 @@ type ProviderCallableProfileDocument struct {
 	TargetFingerprint           string                                          `json:"targetFingerprint"`
 }
 
+func HasCanonicalBoundary(parameters, results []int, required bool) bool {
+	return len(parameters) != 0 || required && len(results) != 0
+}
+
+func RequiresCanonicalProfile(protocolCount int, values []ProviderCallableProfileCanonicalValueDocument) bool {
+	return protocolCount > 0 || slices.ContainsFunc(values, func(value ProviderCallableProfileCanonicalValueDocument) bool {
+		return value.AdapterInterface != ""
+	})
+}
+
 type ProviderCallableProfileCanonicalValueDocument struct {
-	SourceIdentity  string `json:"sourceIdentity"`
-	TargetParameter string `json:"targetParameter"`
+	SourceIdentity   string `json:"sourceIdentity"`
+	AdapterInterface string `json:"adapterInterface,omitempty"`
+	PointerFactory   bool   `json:"pointerFactory,omitempty"`
+	TargetParameter  string `json:"targetParameter"`
 }
 
 type ProviderCallableProfileCapabilityViewDocument struct {
@@ -67,7 +79,7 @@ func (p ProviderCallableProfile) Valid() bool {
 		p.profile.ProfileKey != "" &&
 		p.module.Specifier != "" &&
 		p.profile.Export != "" &&
-		len(p.profile.CanonicalParameters) != 0 &&
+		HasCanonicalBoundary(p.profile.CanonicalParameters, p.profile.CanonicalResults, p.profile.Required) &&
 		len(p.profile.Interfaces)+len(p.profile.CallableParameters) != 0 &&
 		p.profile.Effect.Valid() &&
 		p.profile.ImplementationOwner != "" &&

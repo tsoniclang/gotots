@@ -37,7 +37,7 @@ func emitNativeSelection(
 		if clause.isDefault {
 			targetClauses = append(
 				targetClauses,
-				context.Factory().DefaultClause(nil, selection),
+				context.Factory().DefaultClause(selection),
 			)
 			continue
 		}

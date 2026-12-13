@@ -10,10 +10,10 @@ import (
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	definedtype "github.com/tsoniclang/gotots/internal/emit/declaration/definedtype"
 	interfaceadapter "github.com/tsoniclang/gotots/internal/emit/declaration/interfaceadapter"
-	interfacedynamictype "github.com/tsoniclang/gotots/internal/emit/declaration/interfacedynamictype"
 	interfacemethodtoken "github.com/tsoniclang/gotots/internal/emit/declaration/interfacemethodtoken"
 	interfacetype "github.com/tsoniclang/gotots/internal/emit/declaration/interfacetype"
 	namedstruct "github.com/tsoniclang/gotots/internal/emit/declaration/namedstruct"
+	"github.com/tsoniclang/gotots/internal/emit/declaration/reflectiontype"
 	genericcapability "github.com/tsoniclang/gotots/internal/emit/generic/capability"
 	genericconcretization "github.com/tsoniclang/gotots/internal/emit/generic/concretization"
 	"github.com/tsoniclang/gotots/internal/emit/typescriptclass"
@@ -240,28 +240,15 @@ func emitLexicalGeneratedArtifact(
 				nil,
 			),
 		), nil
-	case api.GeneratedArtifactInterfaceDynamicTypeToken:
-		sourceType, ok := artifact.InterfaceDynamicType()
-		if !ok {
-			return api.DeclarationEmission{}, &api.InvariantError{
-				Role:   context.Role(),
-				Reason: "lexical interface dynamic-type artifact has no Go type",
-			}
-		}
-		if err := exactLexicalInterfaceRequirement(
-			artifact,
-			requirements,
-		); err != nil {
+	case api.GeneratedArtifactReflectionType:
+		if err := reflectiontype.ValidateRequirements(artifact, requirements); err != nil {
 			return api.DeclarationEmission{}, err
 		}
-		return api.DirectDeclaration(
-			interfacedynamictype.Build(
-				context.Factory(),
-				artifact.TargetName(),
-				nil,
-				types.Comparable(sourceType),
-			),
-		), nil
+		statements, requests, err := reflectiontype.Build(context, children, artifact)
+		if err != nil {
+			return api.DeclarationEmission{}, err
+		}
+		return api.NewDeclarationEmission(statements, requests)
 	case api.GeneratedArtifactGenericCapability:
 		return emitLexicalGenericCapability(
 			context,

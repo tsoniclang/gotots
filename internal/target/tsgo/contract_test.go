@@ -18,16 +18,16 @@ func TestPinnedContractMatchesCheckedInInputs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if contract.Revision() != "c78d39e7075b4fc641b12b1f35d905c54cdc13ef" {
+	if contract.Revision() != "9cb19ed126c7a88004cb64ef52b2ecbf26f56b42" {
 		t.Fatalf("revision = %q", contract.Revision())
 	}
-	if contract.ProtocolVersion() != 5 {
+	if contract.ProtocolVersion() != 10 {
 		t.Fatalf("protocol version = %d", contract.ProtocolVersion())
 	}
-	if contract.ToolVersion() != "v0.0.0-20260613021236-c78d39e7075b" {
+	if contract.ToolVersion() != "v0.0.0-20261211212002-9cb19ed126c7" {
 		t.Fatalf("tool version = %q", contract.ToolVersion())
 	}
-	if contract.ToolSum() != "h1:7QtBEUCBaG56zHPxKKsttutkHxH8A4AmZgXDUOfjOjc=" {
+	if contract.ToolSum() != "h1:b/nd3GJRFBvavIWuzAW+ZP9HQdkENRNtl6lYvzlFxQM=" {
 		t.Fatalf("tool sum = %q", contract.ToolSum())
 	}
 	if pinnedToolModule != contract.Module() ||
@@ -41,14 +41,15 @@ func TestPinnedContractMatchesCheckedInInputs(t *testing.T) {
 		"upstream/ast.ts",
 		"upstream/encoder.generated.ts",
 		"upstream/encoder.ts",
-		"upstream/languageVariant.enum.ts",
+		"upstream/languageVariant.d.ts",
 		"upstream/msgpack.ts",
-		"upstream/nodeFlags.enum.ts",
+		"upstream/nodeFlags.d.ts",
 		"upstream/protocol.generated.ts",
 		"upstream/protocol.ts",
-		"upstream/scriptKind.enum.ts",
-		"upstream/syntaxKind.enum.ts",
-		"upstream/tokenFlags.enum.ts",
+		"upstream/scriptKind.d.ts",
+		"upstream/syntaxKind.d.ts",
+		"upstream/tokenFlags.d.ts",
+		"upstream/wtf8.ts",
 	}
 	files := contract.Files()
 	paths := make([]string, len(files))
@@ -72,24 +73,29 @@ func TestPinnedContractFilesAreIsolated(t *testing.T) {
 	}
 }
 
-func TestCheckedInInputsMatchPinnedToolModule(t *testing.T) {
+func pinnedRepository(t *testing.T, contract Contract) string {
+	t.Helper()
+	root := os.Getenv("GOTOTS_TYPESCRIPT_ROOT")
+	if !filepath.IsAbs(root) {
+		t.Fatalf("GOTOTS_TYPESCRIPT_ROOT must identify a checkout of %s at %s", contract.Repository(), contract.Revision())
+	}
+	head, err := exec.Command("git", "-C", root, "rev-parse", "HEAD").Output()
+	if err != nil || strings.TrimSpace(string(head)) != contract.Revision() {
+		t.Fatalf("expected TypeScript revision %s, got %q (%v)", contract.Revision(), head, err)
+	}
+	changes, err := exec.Command("git", "-C", root, "status", "--porcelain", "--", "tools/scripts/tsc", "packages/typescript").Output()
+	if err != nil || len(changes) != 0 {
+		t.Fatalf("unclean TypeScript reference: %q (%v)", changes, err)
+	}
+	return root
+}
+
+func TestCheckedInInputsMatchPinnedRepository(t *testing.T) {
 	contract, err := VerifyPinnedContract(schemaDirectory())
 	if err != nil {
 		t.Fatal(err)
 	}
-	command := exec.Command(
-		"go",
-		"list",
-		"-m",
-		"-f",
-		"{{.Dir}}",
-		contract.Module()+"@"+contract.ToolVersion(),
-	)
-	output, err := command.Output()
-	if err != nil {
-		t.Fatal(err)
-	}
-	moduleDirectory := strings.TrimSpace(string(output))
+	repository := pinnedRepository(t, contract)
 
 	for _, file := range contract.Files() {
 		checkedIn, err := os.ReadFile(filepath.Join(
@@ -100,7 +106,7 @@ func TestCheckedInInputsMatchPinnedToolModule(t *testing.T) {
 			t.Fatal(err)
 		}
 		upstream, err := os.ReadFile(filepath.Join(
-			moduleDirectory,
+			repository,
 			filepath.FromSlash(file.SourcePath()),
 		))
 		if err != nil {

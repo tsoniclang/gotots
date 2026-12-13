@@ -31,8 +31,6 @@ func main() {
 	cgo := flag.Bool("cgo", false, "select cgo-enabled source")
 	tags := flag.String("tags", "", "comma-separated selected build tags")
 	backend := flag.String("backend", "", "provider backend")
-	minimumGo := flag.String("minimum-go", "", "minimum selected Go version")
-	maximumGo := flag.String("maximum-go", "", "maximum selected Go version")
 	check := flag.Bool("check", false, "verify the checked manifest without writing")
 	flag.Parse()
 	var buildTags []string
@@ -82,8 +80,6 @@ func main() {
 		TSGoTool:            selectedTSGo,
 		BuildProfile:        buildProfile,
 		Backend:             *backend,
-		MinimumGoVersion:    *minimumGo,
-		MaximumGoVersion:    *maximumGo,
 	}
 	generated, err := certify.Generate(config)
 	if err != nil {

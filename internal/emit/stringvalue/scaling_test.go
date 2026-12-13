@@ -2,7 +2,6 @@ package stringvalue_test
 
 import (
 	"context"
-	"encoding/binary"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -56,27 +55,17 @@ func TestStringUseSitesScaleLinearlyAndRuntimeStaysConstant(t *testing.T) {
 
 func encodedNodeCount(t *testing.T, encoded []byte) int {
 	t.Helper()
-	const (
-		headerSize       = 44
-		nodesOffsetField = 40
-		nodeWidth        = 28
-	)
-	if len(encoded) < headerSize {
-		t.Fatalf("encoded TS-Go AST = %d bytes, shorter than protocol header", len(encoded))
+	count, err := tsgo.EncodedNodeRecordCount(encoded)
+	if err != nil {
+		t.Fatal(err)
 	}
-	nodesOffset := int(binary.LittleEndian.Uint32(encoded[nodesOffsetField:headerSize]))
-	if nodesOffset < headerSize ||
-		nodesOffset > len(encoded) ||
-		(len(encoded)-nodesOffset)%nodeWidth != 0 {
-		t.Fatalf("encoded TS-Go AST has invalid node section offset %d", nodesOffset)
-	}
-	return (len(encoded) - nodesOffset) / nodeWidth
+	return count
 }
 
 func compileScalingStrings(t *testing.T, count int) (string, emit.ProgramEmission) {
 	t.Helper()
 	directory := t.TempDir()
-	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/scalingstrings\n\ngo 1.26.4\n")
+	writeFile(t, filepath.Join(directory, "go.mod"), "module example.com/scalingstrings\n\ngo 1.28\n")
 	var source strings.Builder
 	source.WriteString("package scalingstrings\n\n")
 	for index := range count {

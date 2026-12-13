@@ -5,7 +5,9 @@ import type { gostring, int } from "@gotots/gostdlib/internal/scalars.js";
 import { hostInteger } from "../../host-integer.js";
 
 import { sliceValues } from "../../runtime/slice.js";
-import { runeBoundaries } from "../utf8/codec.js";
+import { GoPanic } from "@gotots/runtime/panic.js";
+import { Seq } from "../../../iter.js";
+import { decodeRuneAt, runeBoundaries } from "../utf8/codec.js";
 
 export function Join(values: RuntimeSlice<gostring>, separator: gostring): gostring {
   const count = values.sourceLength();
@@ -16,6 +18,34 @@ export function Join(values: RuntimeSlice<gostring>, separator: gostring): gostr
 
 export function Split(text: gostring, separator: gostring): RuntimeSlice<gostring> {
   return SplitN(text, separator, -1n);
+}
+
+export function SplitSeq(text: gostring, separator: gostring): Seq<gostring> {
+  const delimiter = separator.text();
+  let start = 0;
+  return new Seq<gostring>((yieldValue): void => {
+    if (delimiter.length === 0) {
+      while (start < Number(text.sourceLength())) {
+        const [, width] = decodeRuneAt(text, start);
+        const end = start + hostInteger(width);
+        if (yieldValue === undefined) GoPanic.raiseRuntime("call of nil yield function");
+        if (!yieldValue(text.slice(start, end))) return;
+        start = end;
+      }
+      return;
+    }
+    if (yieldValue === undefined) GoPanic.raiseRuntime("call of nil yield function");
+    const source = text.text();
+    for (;;) {
+      const end = source.indexOf(delimiter, start);
+      if (end < 0) {
+        yieldValue(text.slice(start));
+        return;
+      }
+      if (!yieldValue(text.slice(start, end))) return;
+      start = end + delimiter.length;
+    }
+  });
 }
 
 export function SplitN(

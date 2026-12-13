@@ -16,7 +16,7 @@ func TestNativeNumericMethodsPreserveEveryCallableForm(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/numericmethods\n\ngo 1.26.4\n",
+		"module example.com/numericmethods\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(directory, "value.go"), `package numericmethods
 

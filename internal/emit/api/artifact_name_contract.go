@@ -14,29 +14,6 @@ type PackageVariableReference struct {
 	stateName string
 	fieldName string
 	requests  []RootRequest
-	provider  bool
-}
-
-func NewQualifiedPackageVariableReference(
-	qualifier string,
-	stateName string,
-	fieldName string,
-	requests ...RootRequest,
-) (PackageVariableReference, error) {
-	if qualifier == "" {
-		return PackageVariableReference{},
-			&NameError{Reason: "package state qualifier is empty"}
-	}
-	reference, err := NewPackageVariableReference(
-		stateName,
-		fieldName,
-		requests...,
-	)
-	if err != nil {
-		return PackageVariableReference{}, err
-	}
-	reference.qualifier = qualifier
-	return reference, nil
 }
 
 func NewProviderQualifiedPackageVariableReference(
@@ -45,16 +22,14 @@ func NewProviderQualifiedPackageVariableReference(
 	fieldName string,
 	requests ...RootRequest,
 ) (PackageVariableReference, error) {
-	reference, err := NewQualifiedPackageVariableReference(
-		qualifier,
-		stateName,
-		fieldName,
-		requests...,
-	)
+	if qualifier == "" {
+		return PackageVariableReference{}, &NameError{Reason: "package state qualifier is empty"}
+	}
+	reference, err := NewPackageVariableReference(stateName, fieldName, requests...)
 	if err != nil {
 		return PackageVariableReference{}, err
 	}
-	reference.provider = true
+	reference.qualifier = qualifier
 	return reference, nil
 }
 
@@ -78,10 +53,6 @@ func NewPackageVariableReference(
 	}, nil
 }
 
-func (r PackageVariableReference) StateName() string {
-	return r.stateName
-}
-
 func (r PackageVariableReference) FieldName() string {
 	return r.fieldName
 }
@@ -91,12 +62,10 @@ func (r PackageVariableReference) Requests() []RootRequest {
 }
 
 func (r PackageVariableReference) ProviderBoundary() bool {
-	return r.provider
+	return r.qualifier != ""
 }
 
-func (r PackageVariableReference) Expression(
-	factory tsgo.Factory,
-) tsgo.PropertyAccessExpression {
+func (r PackageVariableReference) StateExpression(factory tsgo.Factory) tsgo.Expression {
 	var state tsgo.Expression = factory.Identifier(r.stateName)
 	if r.qualifier != "" {
 		state = factory.PropertyAccessExpression(
@@ -106,8 +75,14 @@ func (r PackageVariableReference) Expression(
 			tsgo.NodeFlagsNone,
 		)
 	}
+	return state
+}
+
+func (r PackageVariableReference) Expression(
+	factory tsgo.Factory,
+) tsgo.PropertyAccessExpression {
 	return factory.PropertyAccessExpression(
-		state,
+		r.StateExpression(factory),
 		nil,
 		factory.Identifier(r.fieldName),
 		tsgo.NodeFlagsNone,

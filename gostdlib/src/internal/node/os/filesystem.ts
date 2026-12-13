@@ -42,7 +42,9 @@ import type {
   File as FsFile,
   FileInfo,
 } from "../../../io/fs.js";
-import { FileMode } from "../../../io/fs.js";
+import {
+  FileMode, ModeCharDevice, ModeDevice, ModeDir, ModeIrregular, ModeNamedPipe, ModeSocket, ModeSymlink,
+} from "../../../io/fs.js";
 import { Time, UnixMilli } from "../../../time.js";
 import { DirectoryFile } from "../../portable/io/filesystem.js";
 import { ProviderInterfaceValue } from "../../portable/io/value.js";
@@ -52,15 +54,8 @@ import {
   closeFile,
   readFile,
 } from "./file.js";
+import { permissionBits, syscallMode } from "./directory.js";
 import { nodeError } from "./error.js";
-
-const modeDirectory = 0x80000000;
-const modeDevice = 0x04000000;
-const modeNamedPipe = 0x02000000;
-const modeSocket = 0x01000000;
-const modeSymlink = 0x08000000;
-const modeCharDevice = 0x00200000;
-const modeIrregular = 0x00080000;
 
 export type FileFactory<T extends object> = (
   descriptor: number,
@@ -83,7 +78,7 @@ export function open<T extends object>(
   const path = sourcePath.text();
   const rawPath = Buffer.from(toHostBytes(sourcePath));
   try {
-    const descriptor = openSync(rawPath, hostInteger(flags), permissions.value);
+    const descriptor = openSync(rawPath, hostInteger(flags), syscallMode(permissions));
     return [factory(descriptor, path), undefined];
   } catch {
     if (statSync(rawPath, { throwIfNoEntry: false }) === undefined) {
@@ -105,7 +100,7 @@ export function makeDirectories(
   try {
     mkdirSync(rawPath, {
       recursive: true,
-      mode: permissions.value,
+      mode: syscallMode(permissions),
     });
     return undefined;
   } catch {
@@ -339,12 +334,7 @@ class NodeFileInfo extends ProviderInterfaceValue implements FileInfo {
   }
 
   Mode(): FileMode {
-    let mode = this.information.mode & 0o777;
-    if (this.information.isDirectory()) {
-      mode |= modeDirectory;
-    } else if (this.information.isSymbolicLink()) {
-      mode |= modeSymlink;
-    }
+    const mode = permissionBits(this.information.mode) | fileTypeBits(this.information);
     return new FileMode(mode >>> 0);
   }
 
@@ -384,33 +374,33 @@ class NodeDirectoryEntry extends ProviderInterfaceValue implements DirEntry {
   }
 
   Type(): FileMode {
-    return directoryEntryMode(this.entry);
+    return new FileMode(fileTypeBits(this.entry));
   }
 }
 
-function directoryEntryMode(entry: Dirent<Buffer>): FileMode {
+function fileTypeBits(entry: Dirent<Buffer> | Stats): number {
   if (entry.isDirectory()) {
-    return new FileMode(modeDirectory);
+    return ModeDir.value;
   }
   if (entry.isSymbolicLink()) {
-    return new FileMode(modeSymlink);
+    return ModeSymlink.value;
   }
   if (entry.isBlockDevice()) {
-    return new FileMode(modeDevice);
+    return ModeDevice.value;
   }
   if (entry.isCharacterDevice()) {
-    return new FileMode((modeDevice | modeCharDevice) >>> 0);
+    return ModeDevice.value | ModeCharDevice.value;
   }
   if (entry.isFIFO()) {
-    return new FileMode(modeNamedPipe);
+    return ModeNamedPipe.value;
   }
   if (entry.isSocket()) {
-    return new FileMode(modeSocket);
+    return ModeSocket.value;
   }
   if (entry.isFile()) {
-    return new FileMode(0);
+    return 0;
   }
-  return new FileMode(modeIrregular);
+  return ModeIrregular.value;
 }
 
 function resolveFileSystemPath(

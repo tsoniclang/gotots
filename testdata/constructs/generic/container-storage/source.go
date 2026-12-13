@@ -17,7 +17,8 @@ func (bag *Bag[T]) Add(value T) {
 }
 
 func (bag *Bag[T]) First() T {
-	return bag.data[0]
+	elements := bag.data
+	return elements[0]
 }
 
 type Arena[T any] struct {
@@ -73,6 +74,7 @@ func Audit() []int32 {
 
 	var arena Arena[Item]
 	item := arena.Add(Item{Value: 40})
+	items := arena.data
 	arena.Replace(0, Item{Value: 41})
 	item.Value++
 
@@ -84,7 +86,7 @@ func Audit() []int32 {
 	return []int32{
 		bag.First().Value,
 		arena.Size(),
-		arena.data[0].Value,
+		items[0].Value,
 		scalar.Size(),
 		scalar.data[0],
 		ArrayAddress(

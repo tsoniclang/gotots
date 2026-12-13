@@ -215,7 +215,7 @@ func executeWaveFiveGo(t *testing.T, workingDirectory string) string {
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/wave5methods v0.0.0
 
@@ -337,7 +337,7 @@ func compileWaveFiveScaling(
 	writeProgramFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/wave5scaling\n\ngo 1.26.4\n",
+		"module example.com/wave5scaling\n\ngo 1.28\n",
 	)
 	var source strings.Builder
 	source.WriteString(

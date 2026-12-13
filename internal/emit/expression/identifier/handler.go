@@ -45,35 +45,7 @@ func Emit(
 		!variable.IsField() &&
 		variable.Pkg() != nil &&
 		variable.Parent() == variable.Pkg().Scope() {
-		reference, err := context.Names().PackageVariable(variable)
-		if err != nil {
-			return api.ExpressionEmission{}, err
-		}
-		target := api.DirectExpression(
-			reference.Expression(context.Factory()),
-			reference.Requests()...,
-		)
-		target, err = context.Values().FromStorage(
-			context,
-			source,
-			variable.Type(),
-			target,
-		)
-		if err != nil {
-			return api.ExpressionEmission{}, err
-		}
-		if !reference.ProviderBoundary() {
-			return target, nil
-		}
-		target, _, err = providerboundary.FromProviderValue(
-			context,
-			children,
-			nil,
-			"",
-			variable.Type(),
-			target,
-		)
-		return target, err
+		return providerboundary.ReadPackageVariable(context, children, source, variable)
 	}
 	if variable, ok := object.(*types.Var); ok {
 		if receiver, ok := context.ValueReceiver(variable); ok {
@@ -128,8 +100,7 @@ func emitPredeclaredBoolean(
 	if typeAndValue.Value == nil ||
 		sourceType == nil ||
 		targetType == nil ||
-		!types.AssignableTo(sourceType, targetType) ||
-		!isBoolean(targetType) {
+		!types.AssignableTo(sourceType, targetType) {
 		return api.ExpressionEmission{},
 			api.Unsupported(context, api.CategoryExpression, source)
 	}
@@ -139,12 +110,4 @@ func emitPredeclaredBoolean(
 		targetType,
 		typeAndValue.Value,
 	)
-}
-
-func isBoolean(source types.Type) bool {
-	if source == nil {
-		return false
-	}
-	basic, ok := types.Unalias(source).Underlying().(*types.Basic)
-	return ok && basic.Kind() == types.Bool
 }

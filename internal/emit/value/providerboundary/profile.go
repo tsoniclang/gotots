@@ -408,6 +408,18 @@ func matchCallableProfileCandidate(
 			!identitySetContains(boundaryIdentities, expectedBoundaryIdentities) {
 		return matchedProfile{}, false, "affected interface set differs", nil
 	}
+	for _, value := range profile.CanonicalValues() {
+		identity := value.AdapterInterface
+		if identity == "" {
+			continue
+		}
+		_, present := expectedBoundaryIdentities[identity]
+		_, conversion := selected.affected[identity]
+		if !present || conversion {
+			return matchedProfile{}, false, "concrete adapter requires a direct interface boundary", nil
+		}
+		delete(expectedBoundaryIdentities, identity)
+	}
 	crossingInterfaces := make(
 		[]gostdlib.ProviderCallableProfileInterface,
 		0,

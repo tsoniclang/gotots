@@ -8,7 +8,6 @@ import * as bytes from "../src/bytes.js";
 import * as path from "../src/path.js";
 import * as filepath from "../src/path/filepath.js";
 import * as regexp from "../src/regexp.js";
-import * as strconv from "../src/strconv.js";
 import * as strings from "../src/strings.js";
 import * as unicode from "../src/unicode.js";
 import * as utf16 from "../src/unicode/utf16.js";
@@ -44,29 +43,12 @@ test("text provider modules expose exactly the clean selected Go names", () => {
     "Separator",
   ]);
   assertExports(regexp, ["Compile", "MustCompile", "Regexp"]);
-  assertExports(strconv, [
-    "AppendBool",
-    "AppendFloat",
-    "AppendInt",
-    "AppendQuote",
-    "AppendUint",
-    "Atoi",
-    "FormatInt",
-    "FormatUint",
-    "Itoa",
-    "ParseFloat",
-    "ParseInt",
-    "ParseUint",
-    "Quote",
-    "QuoteRune",
-    "Unquote",
-    "state",
-  ]);
   assertExports(base64, ["Encoding", "NewEncoder", "state"]);
   assertExports(base32, ["Encoding", "state"]);
   assertExports(hex, [
     "AppendDecode",
     "AppendEncode",
+    "DecodeString",
     "EncodedLen",
     "EncodeToString",
   ]);
@@ -99,9 +81,12 @@ test("text provider modules expose exactly the clean selected Go names", () => {
     "FullRuneInString",
     "RuneError",
     "RuneCount",
+    "RuneCountInString",
     "RuneSelf",
     "RuneStart",
     "UTFMax",
+    "Valid",
+    "ValidRune",
     "ValidString",
   ]);
   assertExports(utf16, [
@@ -125,6 +110,7 @@ test("strings exports every selected clean declaration exactly once", () => {
     "Count",
     "Cut",
     "CutPrefix",
+    "CutLast",
     "CutSuffix",
     "EqualFold",
     "HasPrefix",
@@ -136,6 +122,7 @@ test("strings exports every selected clean declaration exactly once", () => {
     "IndexRune",
     "Join",
     "LastIndex",
+    "LastIndexAny",
     "LastIndexByte",
     "LastIndexFunc",
     "Lines",
@@ -149,6 +136,7 @@ test("strings exports every selected clean declaration exactly once", () => {
     "Replacer",
     "Split",
     "SplitN",
+    "SplitSeq",
     "ToLower",
     "ToUpper",
     "ToValidUTF8",

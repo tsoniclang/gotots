@@ -2,7 +2,6 @@ package defined_test
 
 import (
 	"context"
-	"encoding/binary"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -59,7 +58,7 @@ func compileDefinedScaling(
 	writeDefinedFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/definedscaling\n\ngo 1.26.4\n",
+		"module example.com/definedscaling\n\ngo 1.28\n",
 	)
 	var source strings.Builder
 	source.WriteString("package definedscaling\n\n")
@@ -132,21 +131,9 @@ func assertAffineDoubling(
 
 func definedEncodedNodeCount(t *testing.T, encoded []byte) int {
 	t.Helper()
-	const (
-		headerSize       = 44
-		nodesOffsetField = 40
-		nodeWidth        = 28
-	)
-	if len(encoded) < headerSize {
-		t.Fatalf("encoded AST is only %d bytes", len(encoded))
+	count, err := tsgo.EncodedNodeRecordCount(encoded)
+	if err != nil {
+		t.Fatal(err)
 	}
-	nodesOffset := int(binary.LittleEndian.Uint32(
-		encoded[nodesOffsetField:headerSize],
-	))
-	if nodesOffset < headerSize ||
-		nodesOffset > len(encoded) ||
-		(len(encoded)-nodesOffset)%nodeWidth != 0 {
-		t.Fatalf("encoded AST node offset %d is invalid", nodesOffset)
-	}
-	return (len(encoded) - nodesOffset) / nodeWidth
+	return count
 }

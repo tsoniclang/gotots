@@ -15,7 +15,7 @@ func TestDisabledContextCallablesSelectDirectProfiles(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/directcontext\n\ngo 1.26.4\n",
+		"module example.com/directcontext\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package directcontext
 
@@ -85,7 +85,7 @@ func TestDisabledNotifyContextSelectsDirectProfile(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/directsignalcontext\n\ngo 1.26.4\n",
+		"module example.com/directsignalcontext\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package directsignalcontext
 
@@ -137,7 +137,7 @@ func TestDisabledRuntimePprofCallablesSelectDirectProfiles(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/directpprof\n\ngo 1.26.4\n",
+		"module example.com/directpprof\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package directpprof
 
@@ -199,12 +199,12 @@ func Result() error {
 	}
 }
 
-func TestDisabledSortCallablesSelectDirectProfiles(t *testing.T) {
+func TestSortUsesToolchainAlgorithmsWithDirectCallbacks(t *testing.T) {
 	project := t.TempDir()
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/directsort\n\ngo 1.26.4\n",
+		"module example.com/directsort\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package directsort
 
@@ -246,14 +246,14 @@ func Result(source values) int {
 	workingDirectory := t.TempDir()
 	artifacts := materializeArtifacts(t, emission, workingDirectory)
 	waveThreeTypecheck(t, workingDirectory, artifacts.paths)
-	for _, expected := range []string{"SortDirect", "SortStableDirect"} {
+	for _, expected := range []string{"pdqsort", "stable"} {
 		if !strings.Contains(artifacts.printed, expected) {
-			t.Fatalf("disabled sort profile omits %s:\n%s", expected, artifacts.printed)
+			t.Fatalf("sort source omits %s", expected)
 		}
 	}
-	if strings.Contains(artifacts.printed, "Canonical") ||
+	if strings.Contains(artifacts.printed, "SortDirect") || strings.Contains(artifacts.printed, "SortStableDirect") ||
 		strings.Contains(artifacts.printed, "async ") ||
 		strings.Contains(artifacts.printed, "await ") {
-		t.Fatalf("disabled sort profiles are not direct:\n%s", artifacts.printed)
+		t.Fatal("sort does not use the direct toolchain source")
 	}
 }

@@ -1,7 +1,98 @@
 package tsgo
 
+import (
+	"fmt"
+	"strconv"
+)
+
+type sourceFileDescriptor struct {
+	FileName        string `json:"fileName"`
+	Path            string `json:"path"`
+	ContentHash     string `json:"contentHash"`
+	ParseOptionsKey string `json:"parseOptionsKey"`
+	ScriptKind      uint32 `json:"scriptKind"`
+	NodeID          string `json:"nodeId"`
+}
+
+type symbolReference struct {
+	ID       uint64                `json:"id"`
+	Kind     uint32                `json:"kind"`
+	File     *sourceFileDescriptor `json:"file,omitempty"`
+	Snapshot uint64                `json:"snapshot,omitempty"`
+	Project  uint64                `json:"project,omitempty"`
+}
+
+type compactSymbolReference struct {
+	ID   uint64 `json:"id"`
+	File string `json:"file,omitempty"`
+}
+
+func (reference symbolReference) compact() compactSymbolReference {
+	result := compactSymbolReference{ID: reference.ID}
+	if reference.File != nil {
+		result.File = reference.File.NodeID
+	}
+	return result
+}
+
+func (p *ProjectInspection) ownsSymbol(reference symbolReference) bool {
+	if reference.ID == 0 {
+		return false
+	}
+	switch reference.Kind {
+	case 0:
+		file := reference.File
+		if file == nil || reference.Snapshot != 0 || reference.Project != 0 {
+			return false
+		}
+		nodeID, err := strconv.ParseUint(file.NodeID, 10, 64)
+		return err == nil && nodeID != 0 && file.FileName != "" && file.Path != "" &&
+			file.ContentHash != "" && file.ParseOptionsKey != ""
+	case 1:
+		return reference.File == nil && reference.Snapshot == p.snapshot && reference.Project == p.project
+	default:
+		return false
+	}
+}
+
+func (p *ProjectInspection) signatureParameters(signature signatureResponse) ([]symbolResponse, error) {
+	if len(signature.Parameters) == 0 {
+		return nil, nil
+	}
+	var parameters []symbolResponse
+	if err := requestProjectJSON(
+		p.client,
+		"getParametersOfSignature",
+		checkerSignatureParams{
+			Snapshot:  p.snapshot,
+			Project:   p.project,
+			Signature: signature.ID,
+		},
+		&parameters,
+	); err != nil {
+		return nil, err
+	}
+	if len(parameters) != len(signature.Parameters) {
+		return nil, fmt.Errorf("signature %d has inconsistent parameter counts", signature.ID)
+	}
+	for index, parameter := range parameters {
+		if !p.ownsSymbol(parameter.Reference) || parameter.Reference.compact() != signature.Parameters[index] {
+			return nil, fmt.Errorf("signature %d has inconsistent parameter %d", signature.ID, index)
+		}
+	}
+	return parameters, nil
+}
+
+func (p *ProjectInspection) signatureParameterType(signature signatureResponse, index int, operation string) (typeResponse, error) {
+	parameters, err := p.signatureParameters(signature)
+	if err != nil {
+		return typeResponse{}, err
+	}
+	return p.projectSymbolType(parameters[index].Reference, operation)
+}
+
 type ProjectTypeIdentity struct {
-	symbolID uint64
+	symbol   compactSymbolReference
 	nullable bool
 }
 
@@ -10,7 +101,7 @@ func (identity ProjectTypeIdentity) IncludesNullish() bool {
 }
 
 func (i ProjectTypeIdentity) Matches(target ProjectExport) bool {
-	return i.symbolID != 0 && i.symbolID == target.typeSymbolID
+	return i.symbol.ID != 0 && i.symbol == target.typeSymbol
 }
 
 func (p *ProjectInspection) projectTypeIdentity(
@@ -24,18 +115,18 @@ func (p *ProjectInspection) projectTypeIdentity(
 	if err := requestProjectJSON(
 		p.client,
 		"getSymbolOfType",
-		getSymbolOfTypeParams{Snapshot: p.snapshot, Type: nonNullable},
+		getTypePropertyParams{Snapshot: p.snapshot, Project: p.project, Type: nonNullable},
 		&symbol,
 	); err != nil {
 		return ProjectTypeIdentity{}, err
 	}
-	if symbol == nil || symbol.ID == 0 {
+	if symbol == nil || !p.ownsSymbol(symbol.Reference) {
 		return ProjectTypeIdentity{}, &ProjectInspectionError{
 			Operation: "project type identity",
 			Reason:    "parameter type has no symbol",
 		}
 	}
-	return ProjectTypeIdentity{symbolID: symbol.ID, nullable: nonNullable != typeID}, nil
+	return ProjectTypeIdentity{symbol: symbol.Reference.compact(), nullable: nonNullable != typeID}, nil
 }
 
 func (p *ProjectInspection) typeArguments(typeID uint32) ([]typeResponse, error) {
@@ -43,7 +134,7 @@ func (p *ProjectInspection) typeArguments(typeID uint32) ([]typeResponse, error)
 	if err := requestProjectJSON(
 		p.client,
 		"getTypeArguments",
-		getTypePropertyParams{
+		checkerTypeParams{
 			Snapshot: p.snapshot,
 			Project:  p.project,
 			Type:     typeID,

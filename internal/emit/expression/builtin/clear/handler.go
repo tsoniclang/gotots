@@ -5,6 +5,7 @@ import (
 	"go/types"
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	builtinargument "github.com/tsoniclang/gotots/internal/emit/expression/builtin/argument"
 	genericoperation "github.com/tsoniclang/gotots/internal/emit/generic/operation"
 	mapruntime "github.com/tsoniclang/gotots/internal/emit/runtime/map"
 	mapvalue "github.com/tsoniclang/gotots/internal/emit/value/maprepresentation"
@@ -84,7 +85,7 @@ func emit(
 			return api.ExpressionEmission{}, err
 		}
 		if capture {
-			operand, err = captureReceiver(context, operand)
+			operand, err = builtinargument.Capture(context, operand)
 			if err != nil {
 				return api.ExpressionEmission{}, err
 			}
@@ -171,7 +172,7 @@ func emitMap(
 		return api.ExpressionEmission{}, err
 	}
 	if capture {
-		receiver, err = captureReceiver(context, receiver)
+		receiver, err = builtinargument.Capture(context, receiver)
 		if err != nil {
 			return api.ExpressionEmission{}, err
 		}
@@ -218,7 +219,7 @@ func emitSlice(
 		return api.ExpressionEmission{}, err
 	}
 	if capture {
-		receiver, err = captureReceiver(context, receiver)
+		receiver, err = builtinargument.Capture(context, receiver)
 		if err != nil {
 			return api.ExpressionEmission{}, err
 		}
@@ -289,38 +290,6 @@ func applySlice(
 			zero.Requests(),
 			runtime.Requests(),
 		),
-	)
-}
-
-func captureReceiver(
-	context api.Context,
-	receiver api.ExpressionEmission,
-) (api.ExpressionEmission, error) {
-	name, err := context.Names().Temporary(api.TemporaryCallArgument)
-	if err != nil {
-		return api.ExpressionEmission{}, err
-	}
-	before := append(
-		receiver.Before(),
-		context.Factory().VariableStatement(
-			nil,
-			context.Factory().VariableDeclarationList(
-				[]tsgo.VariableDeclaration{
-					context.Factory().VariableDeclaration(
-						context.Factory().Identifier(name),
-						nil,
-						nil,
-						receiver.Value(),
-					),
-				},
-				tsgo.NodeFlagsConst,
-			),
-		),
-	)
-	return api.NewExpressionEmission(
-		before,
-		context.Factory().Identifier(name),
-		receiver.Requests(),
 	)
 }
 

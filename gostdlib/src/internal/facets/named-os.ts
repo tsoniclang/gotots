@@ -1,4 +1,6 @@
+import { assignProcess } from "../node/os/process.js";
 import { File, Process } from "../../os.js";
+export { ProcessState as OsProcessStateOperations } from "../../os.js";
 import {
   assignFileValue,
   fileValueEqual,
@@ -27,10 +29,13 @@ export class OsFileOperations {
 
 export class OsProcessOperations {
   static $copy(source: Process): Process {
-    return new Process(source.Pid);
+    const target = new Process();
+    OsProcessOperations.$assign(target, source);
+    return target;
   }
 
   static $assign(target: Process, source: Process): void {
     target.Pid = source.Pid;
+    assignProcess(target, source);
   }
 }

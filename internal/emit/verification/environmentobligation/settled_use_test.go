@@ -22,13 +22,12 @@ func TestSettledEnvironmentEvidenceDistinguishesDemandAndRoute(t *testing.T) {
 	writeProgramFile(
 		t,
 		filepath.Join(project, "go.mod"),
-		"module example.com/settleduse\n\ngo 1.26.4\n",
+		"module example.com/settleduse\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(project, "source.go"), `package settleduse
 
 import (
 	"reflect"
-	"sort"
 	"strings"
 )
 
@@ -46,10 +45,8 @@ func Describe(reader *strings.Reader) bool {
 	return reader == nil
 }
 
-func Position(values []int, target int) int {
-	return sort.Search(len(values), func(index int) bool {
-		return values[index] >= target
-	})
+func Position(values string, target rune) int {
+	return strings.IndexFunc(values, func(value rune) bool { return value == target })
 }
 
 func Kind(payload Payload) reflect.Kind {
@@ -89,7 +86,7 @@ func Kind(payload Payload) reflect.Kind {
 	}
 
 	profile := emission.EnvironmentProfile()
-	if profile.ToolchainVersion() != "go1.26.4" ||
+	if profile.ToolchainVersion() != program.BuildProfile().ToolchainVersion() ||
 		profile.GOOS() != "linux" ||
 		profile.GOARCH() != "amd64" ||
 		profile.CgoEnabled() ||
@@ -194,16 +191,16 @@ func Kind(payload Payload) reflect.Kind {
 		)
 	}
 
-	search := requireRow(t, byName, "sort.Search")
+	search := requireRow(t, byName, "strings.IndexFunc")
 	if !hasDemand(search, environmentcontract.UseDemandCallable) {
-		t.Fatalf("sort.Search demands = %v, want callable", search.Demands())
+		t.Fatalf("strings.IndexFunc demands = %v, want callable", search.Demands())
 	}
 	if search.Route() != environmentcontract.RouteProvider {
-		t.Fatalf("sort.Search route = %v, want provider", search.Route())
+		t.Fatalf("strings.IndexFunc route = %v, want provider", search.Route())
 	}
 	if selections := search.ProviderSelections(); len(selections) != 0 {
 		t.Fatalf(
-			"sort.Search provider selections = %v, want direct synchronous binding",
+			"strings.IndexFunc provider selections = %v, want direct synchronous binding",
 			selections,
 		)
 	}
@@ -221,7 +218,7 @@ func Kind(payload Payload) reflect.Kind {
 	for _, unused := range []string{
 		"strings.NewReplacer",
 		"strings.Title",
-		"sort.Stable",
+		"strings.LastIndexFunc",
 	} {
 		if _, ok := byName[unused]; ok {
 			t.Fatalf(

@@ -155,7 +155,7 @@ func TestRawPointerStorageEmitsCanonicalLayouts(t *testing.T) {
 	directory := t.TempDir()
 	if err := os.WriteFile(
 		filepath.Join(directory, "go.mod"),
-		[]byte("module example.com/rawidentity\n\ngo 1.26.4\n"),
+		[]byte("module example.com/rawidentity\n\ngo 1.28\n"),
 		0o600,
 	); err != nil {
 		t.Fatal(err)
@@ -264,7 +264,7 @@ func Convert(value uintptr) unsafe.Pointer {
 			directory := t.TempDir()
 			if err := os.WriteFile(
 				filepath.Join(directory, "go.mod"),
-				[]byte("module example.com/boundary\n\ngo 1.26.4\n"),
+				[]byte("module example.com/boundary\n\ngo 1.28\n"),
 				0o600,
 			); err != nil {
 				t.Fatal(err)

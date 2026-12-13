@@ -265,7 +265,7 @@ func writeInterfaceAdapterFixture(t *testing.T, extraMethod string) string {
 	writeProgramFile(
 		t,
 		filepath.Join(directory, "go.mod"),
-		"module example.com/interfaceadapterstable\n\ngo 1.26.4\n",
+		"module example.com/interfaceadapterstable\n\ngo 1.28\n",
 	)
 	writeProgramFile(t, filepath.Join(directory, "source.go"), `package interfaceadapterstable
 
@@ -332,7 +332,7 @@ func executeInterfaceContractDemandGo(
 	writeProgramFile(t, filepath.Join(runnerDirectory, "go.mod"), fmt.Sprintf(
 		`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/interfacecontractdemand v0.0.0
 
@@ -512,7 +512,7 @@ func executeEmbeddedInterfaceGo(
 		fmt.Sprintf(
 			`module example.com/runner
 
-go 1.26.4
+go 1.28
 
 require example.com/embeddedinterface v0.0.0
 
