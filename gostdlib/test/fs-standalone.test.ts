@@ -16,6 +16,7 @@ import type {
 import { integerFromHost } from "../src/internal/host-integer.js";
 
 import { Is } from "../src/errors.js";
+import { IoFsReadFileDirect } from "../src/internal/facets/provider-io-fs-direct.js";
 import { DirectoryFile } from "../src/internal/portable/io/filesystem.js";
 import { ProviderInterfaceValue } from "../src/internal/portable/io/value.js";
 import {
@@ -186,6 +187,56 @@ class TestFS extends ProviderInterfaceValue implements FS {
     }
   }
 }
+
+test("ReadFile reads into the returned storage and grows only on exhaustion", () => {
+  const name = GoString.fromText("bytes");
+  for (const direct of [true, false]) {
+    for (const size of [5n, 2n, undefined]) {
+      for (const failure of [ioState.EOF, ioState.ErrUnexpectedEOF]) {
+        const windows: RuntimeSlice<uint8>[] = [];
+        let offset = 0;
+        let closes = 0;
+        let stats = 0;
+        class OpenFile extends ProviderInterfaceValue implements File {
+          constructor() {
+            super(fileType);
+          }
+          Stat(): [FileInfo | undefined, GoError | undefined] {
+            stats++;
+            return size === undefined
+              ? [undefined, ioState.ErrUnexpectedEOF]
+              : [new TestInfo("bytes", size, new FileMode(0)), undefined];
+          }
+          Read(target: RuntimeSlice<uint8>): [int, GoError | undefined] {
+            windows.push(target);
+            const count = Math.min(2, 5 - offset, target.length);
+            for (let index = 0; index < count; index++) target.set(index, ++offset);
+            return [integerFromHost(count), offset === 5 ? failure : undefined];
+          }
+          Close(): GoError | undefined {
+            closes++;
+            return ioState.ErrUnexpectedEOF;
+          }
+        }
+        const fs = new TestFS();
+        fs.Open = () => [new OpenFile(), undefined];
+        const [result, error] = direct
+          ? IoFsReadFileDirect(fs, name, ioState.EOF, () => undefined)
+          : ReadFile(fs, name);
+        assert.equal(stats, 1);
+        assert.equal(closes, 1);
+        assert.equal(error, failure === ioState.EOF ? undefined : failure);
+        assert.deepEqual(sliceValues(result), [1, 2, 3, 4, 5]);
+        assert.equal(windows[0]?.length, Number(size ?? 0n) + 1);
+        if (size === 5n) {
+          assert.deepEqual(windows.map((window) => window.length), [6, 4, 2]);
+          result.set(4, 88);
+          assert.equal(windows[2]?.get(0), 88);
+        }
+      }
+    }
+  }
+});
 
 test("filesystem functions read, stat, sort, and walk", () => {
   const fileSystem = new TestFS();

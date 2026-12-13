@@ -1151,6 +1151,11 @@ Other network families are not implicitly mapped to Unix sockets.
 `io/fs` owns Go file-mode bits. Both directory entry and stat operations
 classify the same kind (including both device bits for a character device);
 stat also retains real permissions, including sticky and set-ID bits.
+After any selected ReadFileFS dispatch, the File route reads into the
+unfilled tail of the returned byte slice. Use the opened file's size plus
+one byte for EOF, or one byte if Stat failed. Grow only on exhaustion.
+Keep bytes returned with an error, clear only EOF and close on every exit.
+Do not stage a second byte collection or flatten it into another slice.
 `net/url` restores a parsed URL from its current fields, preserving valid
 matching raw path and fragment escapes only. Path unescaping leaves a plus
 unchanged, reports malformed escapes and returns the original decoded bytes.

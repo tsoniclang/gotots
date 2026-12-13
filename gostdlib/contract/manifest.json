@@ -13,7 +13,7 @@
     "noasm"
   ],
   "runtimeDigest": "49901b19ebbd819543a90eabb0cf115c03688cf14527f5b250765b243bc77545",
-  "providerDigest": "4d028c4d82681314a81372617ce04fe613c4265c2b4552747fa5444037384538",
+  "providerDigest": "e75d12777a747f57f0f14e3042c177a779fe92ae8608cb5e0c959a31b3d2cca5",
   "modules": [
     {
       "goImportPath": "bufio",
@@ -3968,12 +3968,12 @@
           "targetFingerprint": "43d793af14a27e4fd71b5e2efbeb5b46b812ce52284d914d37e3312d356f27c0",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/io/filesystem.ts#Close@95",
-            "src/internal/portable/io/filesystem.ts#DirectoryFile@59",
-            "src/internal/portable/io/filesystem.ts#ReadDir@143",
+            "src/internal/portable/io/filesystem.ts#Close@306",
+            "src/internal/portable/io/filesystem.ts#DirectoryFile@270",
+            "src/internal/portable/io/filesystem.ts#ReadDir@354",
             "src/internal/runtime/slice.ts#sliceValues@17",
             "src/io/fs.ts#PathError@685",
-            "src/io/fs.ts#open@2380",
+            "src/io/fs.ts#open@2239",
             "src/io/fs.ts#state@1256"
           ],
           "implementationSites": [
@@ -3992,11 +3992,9 @@
           "targetFingerprint": "7603e56232ef663c59555d9db8a2554ebc54314dbd20025f1a6e7c95e5a9d6b4",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/runtime/error.ts#ProviderError@30",
-            "src/internal/runtime/error.ts#fromText@126",
-            "src/internal/runtime/slice.ts#byteSlice@79",
+            "src/internal/portable/io/filesystem.ts#readOpenedFile@58",
             "src/io/fs.ts#ioState@120",
-            "src/io/fs.ts#open@2380"
+            "src/io/fs.ts#open@2239"
           ],
           "implementationSites": [
             "src/io/fs.ts#ReadFile@1700"
@@ -4014,10 +4012,10 @@
           "targetFingerprint": "a7786a5bf10fb63f5420251f282dc225fd3741d9c0d1e45489525812e44b6544",
           "disposition": "implemented",
           "dependencies": [
-            "src/io/fs.ts#open@2380"
+            "src/io/fs.ts#open@2239"
           ],
           "implementationSites": [
-            "src/io/fs.ts#Stat@1919"
+            "src/io/fs.ts#Stat@1778"
           ]
         },
         {
@@ -4033,13 +4031,13 @@
           "disposition": "implemented",
           "dependencies": [
             "src/io/fs.ts#FileInfoToDirEntry@1430",
-            "src/io/fs.ts#Stat@1919",
-            "src/io/fs.ts#invokeWalkDir@2327",
+            "src/io/fs.ts#Stat@1778",
+            "src/io/fs.ts#invokeWalkDir@2186",
             "src/io/fs.ts#state@1256",
-            "src/io/fs.ts#walk@2130"
+            "src/io/fs.ts#walk@1989"
           ],
           "implementationSites": [
-            "src/io/fs.ts#WalkDir@2015"
+            "src/io/fs.ts#WalkDir@1874"
           ]
         }
       ]
@@ -25094,7 +25092,7 @@
             "io/fs|kind=2|receiver=|name=DirEntry"
           ],
           "implementationSites": [
-            "src/internal/facets/provider-io-fs-direct.ts#IoFsFileInfoToDirEntryDirect@683"
+            "src/internal/facets/provider-io-fs-direct.ts#IoFsFileInfoToDirEntryDirect@676"
           ],
           "interfaces": [
             {
@@ -25276,7 +25274,7 @@
             }
           ],
           "implementationSites": [
-            "src/internal/facets/provider-io-fs-direct.ts#IoFsReadDirDirect@1083"
+            "src/internal/facets/provider-io-fs-direct.ts#IoFsReadDirDirect@960"
           ],
           "interfaces": [
             {
@@ -25607,7 +25605,7 @@
             }
           ],
           "implementationSites": [
-            "src/internal/facets/provider-io-fs-direct.ts#IoFsReadFileDirect@720"
+            "src/internal/facets/provider-io-fs-direct.ts#IoFsReadFileDirect@713"
           ],
           "interfaces": [
             {
@@ -25826,7 +25824,7 @@
             }
           ],
           "implementationSites": [
-            "src/internal/facets/provider-io-fs-direct.ts#IoFsStatDirect@961"
+            "src/internal/facets/provider-io-fs-direct.ts#IoFsStatDirect@838"
           ],
           "interfaces": [
             {
@@ -26067,7 +26065,7 @@
             "io/fs|kind=2|receiver=|name=DirEntry"
           ],
           "implementationSites": [
-            "src/internal/facets/provider-io-fs-direct.ts#IoFsWalkDirDirect@1308"
+            "src/internal/facets/provider-io-fs-direct.ts#IoFsWalkDirDirect@1185"
           ],
           "interfaces": [
             {
@@ -29974,28 +29972,28 @@
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/facets/provider-io-fs-direct.ts#DirectInfoDirEntry@565",
+      "identity": "src/internal/facets/provider-io-fs-direct.ts#DirectInfoDirEntry@558",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/facets/provider-io-fs-direct.ts#directInfoDirEntryType@553",
+        "src/internal/facets/provider-io-fs-direct.ts#directInfoDirEntryType@546",
         "src/internal/portable/io/value.ts#ProviderInterfaceValue@17",
         "src/io/fs.ts#Type@337"
       ]
     },
     {
-      "identity": "src/internal/facets/provider-io-fs-direct.ts#IoFsFileInfoToDirEntryDirect@683",
+      "identity": "src/internal/facets/provider-io-fs-direct.ts#IoFsFileInfoToDirEntryDirect@676",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/facets/provider-io-fs-direct.ts#DirectInfoDirEntry@565"
+        "src/internal/facets/provider-io-fs-direct.ts#DirectInfoDirEntry@558"
       ]
     },
     {
-      "identity": "src/internal/facets/provider-io-fs-direct.ts#IoFsReadDirDirect@1083",
+      "identity": "src/internal/facets/provider-io-fs-direct.ts#IoFsReadDirDirect@960",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/facets/provider-io-fs-direct.ts#requireFileSystem@1776",
-        "src/internal/facets/provider-io-fs-direct.ts#sortDirectoryEntries@1806",
-        "src/internal/portable/io/filesystem.ts#DirectoryFile@59",
+        "src/internal/facets/provider-io-fs-direct.ts#requireFileSystem@1653",
+        "src/internal/facets/provider-io-fs-direct.ts#sortDirectoryEntries@1683",
+        "src/internal/portable/io/filesystem.ts#DirectoryFile@270",
         "src/internal/runtime/error.ts#ProviderError@30",
         "src/internal/runtime/error.ts#fromText@126",
         "src/internal/runtime/slice.ts#sliceValues@17",
@@ -30003,30 +30001,28 @@
       ]
     },
     {
-      "identity": "src/internal/facets/provider-io-fs-direct.ts#IoFsReadFileDirect@720",
+      "identity": "src/internal/facets/provider-io-fs-direct.ts#IoFsReadFileDirect@713",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/facets/provider-io-fs-direct.ts#requireFileSystem@1776",
-        "src/internal/host-integer.ts#hostInteger@27",
-        "src/internal/runtime/interface.ts#goInterfaceEqual@10",
-        "src/internal/runtime/slice.ts#byteSlice@79"
+        "src/internal/facets/provider-io-fs-direct.ts#requireFileSystem@1653",
+        "src/internal/portable/io/filesystem.ts#readOpenedFile@58"
       ]
     },
     {
-      "identity": "src/internal/facets/provider-io-fs-direct.ts#IoFsStatDirect@961",
+      "identity": "src/internal/facets/provider-io-fs-direct.ts#IoFsStatDirect@838",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/facets/provider-io-fs-direct.ts#requireFileSystem@1776"
+        "src/internal/facets/provider-io-fs-direct.ts#requireFileSystem@1653"
       ]
     },
     {
-      "identity": "src/internal/facets/provider-io-fs-direct.ts#IoFsWalkDirDirect@1308",
+      "identity": "src/internal/facets/provider-io-fs-direct.ts#IoFsWalkDirDirect@1185",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/facets/provider-io-fs-direct.ts#IoFsFileInfoToDirEntryDirect@683",
-        "src/internal/facets/provider-io-fs-direct.ts#IoFsStatDirect@961",
-        "src/internal/facets/provider-io-fs-direct.ts#invokeWalkDir@1723",
-        "src/internal/facets/provider-io-fs-direct.ts#walk@1468",
+        "src/internal/facets/provider-io-fs-direct.ts#IoFsFileInfoToDirEntryDirect@676",
+        "src/internal/facets/provider-io-fs-direct.ts#IoFsStatDirect@838",
+        "src/internal/facets/provider-io-fs-direct.ts#invokeWalkDir@1600",
+        "src/internal/facets/provider-io-fs-direct.ts#walk@1345",
         "src/internal/runtime/interface.ts#goInterfaceEqual@10"
       ]
     },
@@ -30039,28 +30035,28 @@
       ]
     },
     {
-      "identity": "src/internal/facets/provider-io-fs-direct.ts#directInfoDirEntryType@553",
+      "identity": "src/internal/facets/provider-io-fs-direct.ts#directInfoDirEntryType@546",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/facets/provider-io-fs-direct.ts#invokeWalkDir@1723",
+      "identity": "src/internal/facets/provider-io-fs-direct.ts#invokeWalkDir@1600",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/facets/provider-io-fs-direct.ts#requireFileSystem@1776",
+      "identity": "src/internal/facets/provider-io-fs-direct.ts#requireFileSystem@1653",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/facets/provider-io-fs-direct.ts#sortDirectoryEntries@1806",
+      "identity": "src/internal/facets/provider-io-fs-direct.ts#sortDirectoryEntries@1683",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/facets/provider-io-fs-direct.ts#walk@1468",
+      "identity": "src/internal/facets/provider-io-fs-direct.ts#walk@1345",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/facets/provider-io-fs-direct.ts#IoFsReadDirDirect@1083",
+        "src/internal/facets/provider-io-fs-direct.ts#IoFsReadDirDirect@960",
         "src/internal/facets/provider-io-fs-direct.ts#JoinPath@68",
-        "src/internal/facets/provider-io-fs-direct.ts#invokeWalkDir@1723",
+        "src/internal/facets/provider-io-fs-direct.ts#invokeWalkDir@1600",
         "src/internal/runtime/interface.ts#goInterfaceEqual@10",
         "src/internal/runtime/slice.ts#sliceValues@17"
       ]
@@ -31394,7 +31390,7 @@
         "src/internal/node/os/filesystem.ts#ioState@109",
         "src/internal/node/os/filesystem.ts#readDirectory@987",
         "src/internal/node/os/filesystem.ts#stat@775",
-        "src/internal/portable/io/filesystem.ts#DirectoryFile@59",
+        "src/internal/portable/io/filesystem.ts#DirectoryFile@270",
         "src/internal/runtime/slice.ts#sliceValues@17"
       ]
     },
@@ -33135,24 +33131,32 @@
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/portable/io/filesystem.ts#Close@95",
+      "identity": "src/internal/portable/io/filesystem.ts#Close@306",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/portable/io/filesystem.ts#DirectoryFile@59",
+      "identity": "src/internal/portable/io/filesystem.ts#DirectoryFile@270",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/io/filesystem.ts#directoryFileType@47",
+        "src/internal/portable/io/filesystem.ts#directoryFileType@258",
         "src/internal/portable/io/value.ts#ProviderInterfaceValue@17"
       ]
     },
     {
-      "identity": "src/internal/portable/io/filesystem.ts#ReadDir@143",
+      "identity": "src/internal/portable/io/filesystem.ts#ReadDir@354",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/portable/io/filesystem.ts#directoryFileType@47",
+      "identity": "src/internal/portable/io/filesystem.ts#directoryFileType@258",
       "disposition": "implemented"
+    },
+    {
+      "identity": "src/internal/portable/io/filesystem.ts#readOpenedFile@58",
+      "disposition": "implemented",
+      "dependencies": [
+        "src/internal/host-integer.ts#hostInteger@27",
+        "src/internal/runtime/interface.ts#goInterfaceEqual@10"
+      ]
     },
     {
       "identity": "src/internal/portable/io/read.ts#noProgress@108",
@@ -36369,7 +36373,7 @@
       "disposition": "implemented"
     },
     {
-      "identity": "src/io/fs.ts#invokeWalkDir@2327",
+      "identity": "src/io/fs.ts#invokeWalkDir@2186",
       "disposition": "implemented"
     },
     {
@@ -36395,7 +36399,7 @@
       ]
     },
     {
-      "identity": "src/io/fs.ts#open@2380",
+      "identity": "src/io/fs.ts#open@2239",
       "disposition": "implemented",
       "dependencies": [
         "src/io/fs.ts#PathError@685",
@@ -36424,12 +36428,12 @@
       "disposition": "implemented"
     },
     {
-      "identity": "src/io/fs.ts#walk@2130",
+      "identity": "src/io/fs.ts#walk@1989",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/runtime/slice.ts#sliceValues@17",
         "src/io/fs.ts#ReadDir@1462",
-        "src/io/fs.ts#invokeWalkDir@2327",
+        "src/io/fs.ts#invokeWalkDir@2186",
         "src/io/fs.ts#state@1256"
       ]
     },
@@ -37407,5 +37411,5 @@
       "disposition": "implemented"
     }
   ],
-  "manifestDigest": "38077a647b6a46b3297ab39dfb5403c0b599b857fcd258ac621e3ee11de2416d"
+  "manifestDigest": "68acb108e10730f1d12120c9f85718e557dafb02d2fede8b09d73b622dca0848"
 }

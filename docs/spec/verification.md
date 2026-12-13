@@ -503,6 +503,9 @@ Search a live, offset pointer-backed window for a byte, a multi-byte delimiter
 and a line ending in both directions. A nearby match must not visit the far
 end. Count and split must not re-materialize the source per occurrence.
 Exercise overlapping patterns, empty separators and subsequent backing edits.
+Check both file reading surfaces with exact and underestimated sizes, short
+reads, an unavailable size, data with EOF and a non-EOF failure. Assert the
+actual tail window and retained backing, not just decoded output.
 Passing the canonical Go string to
 Node's string-writing overload must fail this gate by double-encoding the
 multibyte bytes; conversion by decoded host text must fail the invalid-UTF-8
