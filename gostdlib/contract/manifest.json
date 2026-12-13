@@ -13,7 +13,7 @@
     "noasm"
   ],
   "runtimeDigest": "49901b19ebbd819543a90eabb0cf115c03688cf14527f5b250765b243bc77545",
-  "providerDigest": "dc7beaeeb1b6524ec992fadc358f5b943fb993f9f578ab75cc11fb7ea0381dcb",
+  "providerDigest": "75fff40de2b255e1d8e75b1fd1f445a3934c7b4d6cca3e52854341e03ca0ec89",
   "modules": [
     {
       "goImportPath": "bufio",
@@ -6611,7 +6611,7 @@
           "targetFingerprint": "457d1975d999f4e769dc4cd837fca94ee2dee0d631435a0538016b750da93b31",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/node/os/filesystem.ts#changeTimes@665"
+            "src/internal/node/os/filesystem.ts#changeTimes@663"
           ],
           "implementationSites": [
             "src/os.ts#Chtimes@678"
@@ -6629,7 +6629,7 @@
           "targetFingerprint": "192ca617e6d6ba307586d0fa563a80bcb59c4bb3ca3b33fa60c13b0a959bb4ff",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/node/os/filesystem.ts#create@225",
+            "src/internal/node/os/filesystem.ts#create@223",
             "src/os.ts#newFile@1375"
           ],
           "implementationSites": [
@@ -6648,7 +6648,7 @@
           "targetFingerprint": "3d985e90f49be2f9c0e93599a1c163fb62e315a80ff1d441036d96d35a01dfb6",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/node/os/filesystem.ts#directoryFileSystem@1197"
+            "src/internal/node/os/filesystem.ts#directoryFileSystem@1201"
           ],
           "implementationSites": [
             "src/os.ts#DirFS@738"
@@ -6825,7 +6825,7 @@
           "targetFingerprint": "fcdfa0e5a7eb54770b1340e64b2c941a177e462676373b187c9d9f9ae0f2a160",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/node/os/filesystem.ts#lstat@880"
+            "src/internal/node/os/filesystem.ts#lstat@881"
           ],
           "implementationSites": [
             "src/os.ts#Lstat@941"
@@ -6861,7 +6861,7 @@
           "targetFingerprint": "c6c92918cbfd9183989e2d317d12aeea8ffab55af7c3cf17a67463c59ab84b27",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/node/os/filesystem.ts#makeDirectories@403"
+            "src/internal/node/os/filesystem.ts#makeDirectories@401"
           ],
           "implementationSites": [
             "src/os.ts#MkdirAll@1051"
@@ -6916,7 +6916,7 @@
           "targetFingerprint": "5ea7b60e50c3fe60ceab68a06093b4b5b5bec7b8bca283d1c6957bca4cfaf0c5",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/node/os/filesystem.ts#open@270",
+            "src/internal/node/os/filesystem.ts#open@268",
             "src/os.ts#newFile@1375"
           ],
           "implementationSites": [
@@ -6935,7 +6935,7 @@
           "targetFingerprint": "01585cbae61dd1403189ba7fe2f63ed2d4490995847690a16b8ac6d75a1efa60",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/node/os/filesystem.ts#readDirectory@983"
+            "src/internal/node/os/filesystem.ts#readDirectory@987"
           ],
           "implementationSites": [
             "src/os.ts#ReadDir@1191"
@@ -6953,7 +6953,7 @@
           "targetFingerprint": "f93c8056e4a49ad0f8549c7bacd81e9db6a09b83c4da3505ddf40c4d1a7eab43",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/node/os/filesystem.ts#remove@494"
+            "src/internal/node/os/filesystem.ts#remove@492"
           ],
           "implementationSites": [
             "src/os.ts#Remove@1149"
@@ -6971,7 +6971,7 @@
           "targetFingerprint": "c73a2b0bc2bcabf2a97133b076d73e98fc74145be6c8be8fffd9afab3c78a146",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/node/os/filesystem.ts#removeAll@597"
+            "src/internal/node/os/filesystem.ts#removeAll@595"
           ],
           "implementationSites": [
             "src/os.ts#RemoveAll@1170"
@@ -6989,7 +6989,7 @@
           "targetFingerprint": "a9004cc8d03a45ce6efbb3a9aaf9fe99546fdfc930659241e28adf031a827dda",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/node/os/filesystem.ts#stat@777"
+            "src/internal/node/os/filesystem.ts#stat@775"
           ],
           "implementationSites": [
             "src/os.ts#Stat@1222"
@@ -31310,57 +31310,57 @@
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#NodeDirectoryEntry@1885",
+      "identity": "src/internal/node/os/filesystem.ts#NodeDirectoryEntry@1887",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/node/os/filesystem.ts#directoryEntryType@1873",
-        "src/internal/node/os/filesystem.ts#fileTypeBits@2013",
+        "src/internal/node/os/filesystem.ts#directoryEntryType@1875",
+        "src/internal/node/os/filesystem.ts#fileTypeBits@2015",
         "src/internal/node/os/filesystem.ts#join@64",
-        "src/internal/node/os/filesystem.ts#lstat@880",
+        "src/internal/node/os/filesystem.ts#lstat@881",
         "src/internal/portable/io/value.ts#ProviderInterfaceValue@17",
         "src/internal/portable/utf8/codec.ts#fromHostBytes@1114",
         "src/io/fs.ts#FileMode@131"
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#NodeDirectoryFS@1234",
+      "identity": "src/internal/node/os/filesystem.ts#NodeDirectoryFS@1238",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/node/os/error.ts#nodeError@249",
         "src/internal/node/os/file.ts#attachFileDescriptor@137",
-        "src/internal/node/os/filesystem.ts#NodeFileSystemFile@1407",
-        "src/internal/node/os/filesystem.ts#directoryFileSystemType@1222",
-        "src/internal/node/os/filesystem.ts#open@270",
-        "src/internal/node/os/filesystem.ts#resolveFileSystemPath@2121",
+        "src/internal/node/os/filesystem.ts#NodeFileSystemFile@1411",
+        "src/internal/node/os/filesystem.ts#directoryFileSystemType@1226",
+        "src/internal/node/os/filesystem.ts#open@268",
+        "src/internal/node/os/filesystem.ts#resolveFileSystemPath@2123",
         "src/internal/portable/io/value.ts#ProviderInterfaceValue@17",
         "src/io/fs.ts#FileMode@131"
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#NodeFileInfo@1720",
+      "identity": "src/internal/node/os/filesystem.ts#NodeFileInfo@1724",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/host-integer.ts#integerFromHost@69",
+        "src/internal/host-integer.ts#hostInteger@27",
         "src/internal/node/os/directory.ts#permissionBits@199",
         "src/internal/node/os/filesystem.ts#basename@62",
-        "src/internal/node/os/filesystem.ts#fileInfoType@1708",
-        "src/internal/node/os/filesystem.ts#fileTypeBits@2013",
+        "src/internal/node/os/filesystem.ts#fileInfoType@1712",
+        "src/internal/node/os/filesystem.ts#fileTypeBits@2015",
         "src/internal/portable/io/value.ts#ProviderInterfaceValue@17",
         "src/io/fs.ts#FileMode@131",
-        "src/time.ts#UnixMilli@38"
+        "src/time.ts#Unix@36"
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#NodeFileSystemFile@1407",
+      "identity": "src/internal/node/os/filesystem.ts#NodeFileSystemFile@1411",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/host-integer.ts#hostInteger@27",
         "src/internal/node/os/file.ts#closeFile@323",
         "src/internal/node/os/file.ts#readFile@480",
-        "src/internal/node/os/filesystem.ts#fileSystemFileType@1395",
-        "src/internal/node/os/filesystem.ts#ioState@111",
-        "src/internal/node/os/filesystem.ts#readDirectory@983",
-        "src/internal/node/os/filesystem.ts#stat@777",
+        "src/internal/node/os/filesystem.ts#fileSystemFileType@1399",
+        "src/internal/node/os/filesystem.ts#ioState@109",
+        "src/internal/node/os/filesystem.ts#readDirectory@987",
+        "src/internal/node/os/filesystem.ts#stat@775",
         "src/internal/portable/io/filesystem.ts#DirectoryFile@59",
         "src/internal/runtime/slice.ts#sliceValues@17"
       ]
@@ -31373,7 +31373,7 @@
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#changeTimes@665",
+      "identity": "src/internal/node/os/filesystem.ts#changeTimes@663",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/host-integer.ts#hostInteger@27",
@@ -31383,38 +31383,38 @@
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#create@225",
+      "identity": "src/internal/node/os/filesystem.ts#create@223",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/node/os/filesystem.ts#open@270",
+        "src/internal/node/os/filesystem.ts#open@268",
         "src/io/fs.ts#FileMode@131"
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#directoryEntryType@1873",
+      "identity": "src/internal/node/os/filesystem.ts#directoryEntryType@1875",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#directoryFileSystem@1197",
+      "identity": "src/internal/node/os/filesystem.ts#directoryFileSystem@1201",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/node/os/filesystem.ts#NodeDirectoryFS@1234"
+        "src/internal/node/os/filesystem.ts#NodeDirectoryFS@1238"
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#directoryFileSystemType@1222",
+      "identity": "src/internal/node/os/filesystem.ts#directoryFileSystemType@1226",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#fileInfoType@1708",
+      "identity": "src/internal/node/os/filesystem.ts#fileInfoType@1712",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#fileSystemFileType@1395",
+      "identity": "src/internal/node/os/filesystem.ts#fileSystemFileType@1399",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#fileTypeBits@2013",
+      "identity": "src/internal/node/os/filesystem.ts#fileTypeBits@2015",
       "disposition": "implemented",
       "dependencies": [
         "src/io/fs.ts#ModeCharDevice@440",
@@ -31428,10 +31428,10 @@
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#ioState@111",
+      "identity": "src/internal/node/os/filesystem.ts#ioState@109",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/node/os/filesystem.ts#ioState@111",
+        "src/internal/node/os/filesystem.ts#ioState@109",
         "src/io.ts#state@262"
       ]
     },
@@ -31443,16 +31443,16 @@
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#lstat@880",
+      "identity": "src/internal/node/os/filesystem.ts#lstat@881",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/node/os/error.ts#nodeError@249",
-        "src/internal/node/os/filesystem.ts#NodeFileInfo@1720",
+        "src/internal/node/os/filesystem.ts#NodeFileInfo@1724",
         "src/internal/portable/utf8/codec.ts#toHostBytes@1030"
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#makeDirectories@403",
+      "identity": "src/internal/node/os/filesystem.ts#makeDirectories@401",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/node/os/directory.ts#syscallMode@119",
@@ -31461,7 +31461,7 @@
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#open@270",
+      "identity": "src/internal/node/os/filesystem.ts#open@268",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/host-integer.ts#hostInteger@27",
@@ -31471,16 +31471,16 @@
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#readDirectory@983",
+      "identity": "src/internal/node/os/filesystem.ts#readDirectory@987",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/node/os/error.ts#nodeError@249",
-        "src/internal/node/os/filesystem.ts#NodeDirectoryEntry@1885",
+        "src/internal/node/os/filesystem.ts#NodeDirectoryEntry@1887",
         "src/internal/portable/utf8/codec.ts#toHostBytes@1030"
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#remove@494",
+      "identity": "src/internal/node/os/filesystem.ts#remove@492",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/node/os/error.ts#nodeError@249",
@@ -31488,7 +31488,7 @@
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#removeAll@597",
+      "identity": "src/internal/node/os/filesystem.ts#removeAll@595",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/node/os/error.ts#nodeError@249",
@@ -31503,7 +31503,7 @@
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#resolveFileSystemPath@2121",
+      "identity": "src/internal/node/os/filesystem.ts#resolveFileSystemPath@2123",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/node/os/filesystem.ts#resolve@66",
@@ -31519,11 +31519,11 @@
       ]
     },
     {
-      "identity": "src/internal/node/os/filesystem.ts#stat@777",
+      "identity": "src/internal/node/os/filesystem.ts#stat@775",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/node/os/error.ts#nodeError@249",
-        "src/internal/node/os/filesystem.ts#NodeFileInfo@1720",
+        "src/internal/node/os/filesystem.ts#NodeFileInfo@1724",
         "src/internal/portable/utf8/codec.ts#toHostBytes@1030"
       ]
     },
@@ -37288,6 +37288,10 @@
       "disposition": "implemented"
     },
     {
+      "identity": "src/time.ts#Unix@36",
+      "disposition": "implemented"
+    },
+    {
       "identity": "src/time.ts#UnixMilli@38",
       "disposition": "implemented"
     },
@@ -37350,5 +37354,5 @@
       "disposition": "implemented"
     }
   ],
-  "manifestDigest": "5f07f74537c6df65e47d42ce5515165d57c37ee493157e2e4e4794c6187bb26c"
+  "manifestDigest": "01e97e3d49a07d8004acea74feff7c87423399ae36b6cb15439be3a36f078542"
 }

@@ -1476,7 +1476,11 @@ The generated wrapper and authored export are inspected in one strict staged
 project and must have the same checked callable shape. The final artifact must
 contain one static import and direct call, preserve every generated caller and
 declaration signature, contain the authored module exactly once, and contain no
-node from the translated source body. Required source-snapshot mutations change
+node from the translated source body. An ordinary method replacement must
+retain a claimed private helper and omit an unclaimed call from the same
+body. Reject an obsolete contract, missing or unordered dependency list,
+duplicate, self-reference, absent identity, or function not requested by that
+body. Required source-snapshot mutations change
 a referenced constant or helper while leaving the selected body unchanged,
 change selected dependency source, change an effective per-file Go version,
 and change selected non-Go or embedded bytes. Each must invalidate the

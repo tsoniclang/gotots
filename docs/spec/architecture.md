@@ -2266,11 +2266,17 @@ artifact reconstruction; a kernel selection requires a genuinely generic Go
 declaration. Removing the translated body therefore cannot flip source versus
 kernel ABI. Generated callers and the staged exact type join certify the
 selected private ABI while the source-facing declaration remains unchanged.
-For a generic replacement, the ordinary Go body is walked once to retain only
-its declaration-requirement requests; every translated statement and
-non-declaration request is discarded. This preserves canonical operation,
-representation, concretization, and caller coordination without retaining a
-second executable body. A source-variant contract cannot suppress a kernel ABI
+Callable contract schema 4 requires an ordered, duplicate-free
+`sourceDependencies` array per replacement. Each entry is a canonical
+identity of another callable in the same selected package. An empty array
+means the replacement needs no source callees. The contract join resolves
+each identity to the original checked function object, not a target name.
+For every replacement the ordinary Go body supplies its declaration
+requirements and only the artifact dependencies requested for those exact
+functions. A dependency that the body never requests is an error, not a new
+root. Translated statements and their imports are discarded. This preserves
+the private helpers used by the implementation without reviving discarded
+algorithms or their kernel operations. A source-variant contract cannot suppress a kernel ABI
 required by retained ordinary TypeScript consumers or accepted neutral marker
 contracts.
 The final exact-consumption gate rejects an absent or second selected target. Instance

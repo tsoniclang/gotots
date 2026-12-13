@@ -21,9 +21,13 @@ import (
 
 func TestCallableImplementationsReplaceOnlyExactSelectedBodies(t *testing.T) {
 	fixture := loadCallableImplementationFixture(t)
+	method := fixture.callable(t, fixture.method("Box", "Add"), "boxAddFast")
+	method.SourceDependencies = []string{
+		fixture.callable(t, fixture.method("Box", "offset"), "").SourceIdentity,
+	}
 	callables := []callableimplementation.CallableDocument{
 		fixture.callable(t, fixture.function("Add"), "addFast"),
-		fixture.callable(t, fixture.method("Box", "Add"), "boxAddFast"),
+		method,
 	}
 	certificate := fixture.certificate(t, callables)
 	options := numberDirectOptions()
@@ -59,16 +63,47 @@ func TestCallableImplementationsReplaceOnlyExactSelectedBodies(t *testing.T) {
 	}
 	actual := generated.String()
 	for _, required := range []string{
-		"addFast", "boxAddFast", "implementations/hot.js", "7003",
+		"addFast", "boxAddFast", "implementations/hot.js", "7003", "9002",
 	} {
 		if !strings.Contains(actual, required) {
 			t.Fatalf("generated source omitted %q:\n%s", required, actual)
 		}
 	}
-	for _, retired := range []string{"8001", "9001"} {
+	for _, retired := range []string{"8001", "9001", "9003"} {
 		if strings.Contains(actual, retired) {
 			t.Fatalf("selected translated body %q survived:\n%s", retired, actual)
 		}
+	}
+}
+
+func TestCallableImplementationRequiresExactSourceDependencies(t *testing.T) {
+	fixture := loadCallableImplementationFixture(t)
+	method := fixture.callable(t, fixture.method("Box", "Add"), "boxAddFast")
+	used := fixture.callable(t, fixture.method("Box", "offset"), "").SourceIdentity
+	unused := fixture.callable(t, fixture.function("scoreHelper"), "").SourceIdentity
+	const version = callableimplementation.SchemaVersion
+	if _, err := fixture.prepare(t, 3, []callableimplementation.CallableDocument{method}); err == nil {
+		t.Fatal("obsolete callable contract was accepted")
+	}
+	for _, dependencies := range [][]string{
+		nil, {""}, {method.SourceIdentity}, {used, used}, {"z", "a"},
+	} {
+		method.SourceDependencies = dependencies
+		if _, err := fixture.prepare(t, version, []callableimplementation.CallableDocument{method}); err == nil {
+			t.Fatalf("invalid source dependencies accepted: %q", dependencies)
+		}
+	}
+	method.SourceDependencies = []string{used + "Missing"}
+	prepared := fixture.prepared(t, []callableimplementation.CallableDocument{method})
+	if _, err := prepared.Join(fixture.program); err == nil || !strings.Contains(err.Error(), "join callable dependency") {
+		t.Fatalf("missing dependency error = %v", err)
+	}
+	method.SourceDependencies = []string{unused}
+	options := numberDirectOptions()
+	options.CallableImplementations = fixture.certificate(t, []callableimplementation.CallableDocument{method})
+	_, err := CompileWithOptions(fixture.program, fixture.roots(t), options)
+	if err == nil || !strings.Contains(err.Error(), "not requested by its source body") {
+		t.Fatalf("unrelated dependency error = %v", err)
 	}
 }
 
@@ -250,7 +285,9 @@ func scoreHelper(value int) int { return value + 4001 }
 func score(value int) int { return scoreHelper(value) + scoreBias }
 
 func Add(value int) int { return value + 8001 }
-func (box *Box) Add(value int) int { return value + box.Offset + 9001 }
+func (box *Box) Add(value int) int { return value + box.offset() + box.unusedOffset() + 9001 }
+func (box *Box) offset() int { return box.Offset + 9002 }
+func (box *Box) unusedOffset() int { return box.Offset + 9003 }
 func (box *NumberBox[T]) Twice(value T) T { if false { panic(5009) }; return value + value }
 func Bind(box *Box) func(int) int { return box.Add }
 func UseNumberBox(box *NumberBox[int], value int) int { return box.Twice(value) }
@@ -335,11 +372,12 @@ func (f callableImplementationFixture) callable(
 		t.Fatal("callable fixture body is absent")
 	}
 	return callableimplementation.CallableDocument{
-		SourceIdentity:   contract.Identity(),
-		SourceSignature:  contract.Signature(),
-		SourceBodyDigest: bodyDigest,
-		Variant:          callableimplementation.VariantSource,
-		Export:           export,
+		SourceDependencies: []string{},
+		SourceIdentity:     contract.Identity(),
+		SourceSignature:    contract.Signature(),
+		SourceBodyDigest:   bodyDigest,
+		Variant:            callableimplementation.VariantSource,
+		Export:             export,
 	}
 }
 
@@ -361,6 +399,19 @@ func (f callableImplementationFixture) prepared(
 	callables []callableimplementation.CallableDocument,
 ) *callableimplementation.Prepared {
 	t.Helper()
+	prepared, err := f.prepare(t, callableimplementation.SchemaVersion, callables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return prepared
+}
+
+func (f callableImplementationFixture) prepare(
+	t *testing.T,
+	version int,
+	callables []callableimplementation.CallableDocument,
+) (*callableimplementation.Prepared, error) {
+	t.Helper()
 	sort.Slice(callables, func(left, right int) bool {
 		leftKey := callables[left].SourceIdentity + "\x00" + string(callables[left].Variant)
 		rightKey := callables[right].SourceIdentity + "\x00" + string(callables[right].Variant)
@@ -377,7 +428,7 @@ func (f callableImplementationFixture) prepared(
 	)
 	profile := f.program.BuildProfile()
 	document := callableimplementation.Document{
-		SchemaVersion:       callableimplementation.SchemaVersion,
+		SchemaVersion:       version,
 		SourceProgramDigest: f.program.SourceDigest(),
 		Package: callableimplementation.PackageDocument{
 			ImportPath: "example.test/app",
@@ -406,7 +457,7 @@ func (f callableImplementationFixture) prepared(
 	}
 	contractPath := filepath.Join(implementationRoot, "contract.json")
 	writeSourceImplementationFixture(t, contractPath, string(payload)+"\n")
-	prepared, err := callableimplementation.PrepareAll(
+	return callableimplementation.PrepareAll(
 		callableimplementation.Config{
 			ContractPaths: []string{contractPath},
 			BuildProfile:  profile,
@@ -415,10 +466,6 @@ func (f callableImplementationFixture) prepared(
 			},
 		},
 	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return prepared
 }
 
 func (f callableImplementationFixture) roots(t *testing.T) []Root {

@@ -5,6 +5,8 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
+  utimesSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -22,6 +24,7 @@ import {
   IsNotExist,
   IsPathSeparator,
   LookupEnv,
+  Lstat,
   Mkdir,
   MkdirAll,
   MkdirTemp,
@@ -66,6 +69,30 @@ test("Linux temporary directories use a private exclusive leaf in the selected p
     assert.ok(IsNotExist(Chmod(missing, new FileMode(0o700))));
     assert.equal(MkdirTemp(parent, fromHostString("bad/*"))[1]?.Error().text(),
       "mkdirtemp bad/*: pattern contains path separator");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("Stat and Lstat preserve ordered file timestamps within one millisecond", () => {
+  const root = mkdtempSync(join(tmpdir(), "gotots-mtime-"));
+  try {
+    const path = fromHostString(root);
+    utimesSync(root, 1_700_000_000, 1_700_000_000.00025);
+    const earlier = statSync(root, { bigint: true }).mtimeNs;
+    const [initial, statError] = Stat(path);
+    assert.equal(statError, undefined);
+    assert.ok(initial !== undefined);
+    utimesSync(root, 1_700_000_000, 1_700_000_000.00075);
+    const later = statSync(root, { bigint: true }).mtimeNs;
+    const [updated, lstatError] = Lstat(path);
+    assert.equal(lstatError, undefined);
+    assert.ok(updated !== undefined);
+    assert.ok(earlier < later);
+    assert.equal(initial.ModTime().UnixNano(), earlier);
+    assert.equal(updated.ModTime().UnixNano(), later);
+    assert.equal(initial.ModTime().UnixMilli(), updated.ModTime().UnixMilli());
+    assert.ok(updated.ModTime().After(initial.ModTime()));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

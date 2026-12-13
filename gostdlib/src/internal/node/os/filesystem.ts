@@ -12,8 +12,8 @@ import {
   utimesSync,
 } from "node:fs";
 import type {
+  BigIntStats,
   Dirent,
-  Stats,
 } from "node:fs";
 import {
   basename,
@@ -31,10 +31,7 @@ import type {
   int,
   int64,
 } from "@gotots/gostdlib/internal/scalars.js";
-import {
-  hostInteger,
-  integerFromHost,
-} from "../../host-integer.js";
+import { hostInteger } from "../../host-integer.js";
 import { state as ioState } from "../../../io.js";
 import type {
   DirEntry,
@@ -45,7 +42,7 @@ import type {
 import {
   FileMode, ModeCharDevice, ModeDevice, ModeDir, ModeIrregular, ModeNamedPipe, ModeSocket, ModeSymlink,
 } from "../../../io/fs.js";
-import { Time, UnixMilli } from "../../../time.js";
+import { Time, Unix } from "../../../time.js";
 import { DirectoryFile } from "../../portable/io/filesystem.js";
 import { ProviderInterfaceValue } from "../../portable/io/value.js";
 import { sliceValues } from "../../runtime/slice.js";
@@ -169,7 +166,7 @@ export function stat(
   const path = sourcePath.text();
   const rawPath = Buffer.from(toHostBytes(sourcePath));
   try {
-    const information = statSync(rawPath, { throwIfNoEntry: false });
+    const information = statSync(rawPath, { bigint: true, throwIfNoEntry: false });
     if (information === undefined) {
       return [undefined, nodeError("not-exist", "stat", path)];
     }
@@ -185,7 +182,7 @@ export function lstat(
   const path = sourcePath.text();
   const rawPath = Buffer.from(toHostBytes(sourcePath));
   try {
-    const information = lstatSync(rawPath, { throwIfNoEntry: false });
+    const information = lstatSync(rawPath, { bigint: true, throwIfNoEntry: false });
     if (information === undefined) {
       return [undefined, nodeError("not-exist", "lstat", path)];
     }
@@ -320,7 +317,7 @@ const fileInfoType = Object.freeze({ comparable: true });
 class NodeFileInfo extends ProviderInterfaceValue implements FileInfo {
   constructor(
     private readonly path: string,
-    private readonly information: Stats,
+    private readonly information: BigIntStats,
   ) {
     super(fileInfoType);
   }
@@ -330,11 +327,11 @@ class NodeFileInfo extends ProviderInterfaceValue implements FileInfo {
   }
 
   ModTime(): Time {
-    return UnixMilli(integerFromHost(this.information.mtimeMs));
+    return Unix(0n, this.information.mtimeNs);
   }
 
   Mode(): FileMode {
-    const mode = permissionBits(this.information.mode) | fileTypeBits(this.information);
+    const mode = permissionBits(hostInteger(this.information.mode)) | fileTypeBits(this.information);
     return new FileMode(mode >>> 0);
   }
 
@@ -343,7 +340,7 @@ class NodeFileInfo extends ProviderInterfaceValue implements FileInfo {
   }
 
   Size(): int64 {
-    return integerFromHost(this.information.size);
+    return this.information.size;
   }
 
   Sys(): GoInterfaceValue | undefined {
@@ -378,7 +375,7 @@ class NodeDirectoryEntry extends ProviderInterfaceValue implements DirEntry {
   }
 }
 
-function fileTypeBits(entry: Dirent<Buffer> | Stats): number {
+function fileTypeBits(entry: Dirent<Buffer> | BigIntStats): number {
   if (entry.isDirectory()) {
     return ModeDir.value;
   }
