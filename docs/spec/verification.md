@@ -1474,6 +1474,12 @@ type, nil shape, method/callback adapter, or signature dependency; each fails at
 the TSTS join or strict target consumer. A body-only authored change changes the
 implementation digest without changing generated callers.
 
+Author a replacement contract from a real selected Go function. Build it,
+observe the single authored call, then change the Go source or TypeScript
+signature and require rejection without replacing the last valid output.
+Exercise a declared method with explicit dependencies, a promoted method
+opposite, an unknown selector and a pre-existing contract.
+
 Callable-body implementation proof uses a source package containing ordinary,
 pointer-receiver, generic-kernel, and adversarial same-spelled declarations.
 The generated wrapper and authored export are inspected in one strict staged

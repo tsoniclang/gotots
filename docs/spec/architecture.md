@@ -2190,6 +2190,24 @@ contracts retain their existing independent fingerprints. The command layer
 consumes the loader digest for output identity and never rereads source or
 constructs a second approximation.
 
+`gotots override [--from import/path] [--uses Name] [--kernel] Name[=export] implementations/file.ts`
+authors a single exact callable contract. It takes the same project and Go
+selection flags as build. The path is relative to the project configuration
+directory. The named file must already exist. Its output uses that same path.
+Write a new adjacent `file.json` exclusively, never the TypeScript, project
+configuration or generated tree. The user selects it in
+`implementations.callables`. No build discovers or renews contracts.
+
+Resolve the declaration in the selected root package or exact source import
+path. `Type.Method` selects a declared method of the named type, not an
+inherited method, alias or spelling match in another package. The authored
+export defaults to the declaration name. Repeated `--uses` names designate
+the same-package dependencies the implementation still calls. Use the
+ordinary source ABI unless the author requests the generic kernel ABI.
+Use exactly the declarations, digests and profiles of the build join below.
+The author asserts exact equivalence; contract creation is not certification.
+An intentional relaxation needs explicit evidence in the contract.
+
 A certified source-callable implementation replaces only the executable body
 of one exact source declaration. Its contract joins the load-owned selected
 source-program digest, module/package/version, build and compilation profiles,
