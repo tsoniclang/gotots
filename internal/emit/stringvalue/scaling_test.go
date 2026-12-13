@@ -117,8 +117,11 @@ func printScalingStrings(
 	var source string
 	var runtimeSource string
 	for _, file := range emission.Files() {
+		if file.OutputPath() == "runtime/string.ts" {
+			t.Fatal("index and slice sites requested a separate forwarding runtime")
+		}
 		if file.Kind() != emit.TargetFileSource &&
-			file.OutputPath() != "runtime/string.ts" {
+			file.OutputPath() != "runtime/string-value.ts" {
 			continue
 		}
 		printed, err := client.PrintNode(file.SourceFile(), tsgo.PrintOptions{})

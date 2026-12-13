@@ -45,7 +45,7 @@ func TestMixedValueFamiliesTypecheckAndExecuteThroughOneRuntimeGraph(
 		t,
 		artifacts,
 		"runtime/integer.ts",
-		"runtime/string.ts",
+		"runtime/string-value.ts",
 		"runtime/array.ts",
 		"runtime/slice.ts",
 		"runtime/map.ts",
@@ -305,11 +305,23 @@ func assertRuntimeGraph(
 			}
 			continue
 		}
-		if path == "runtime/string.ts" {
-			if strings.Count(source, `import { GoString } from "./string-value.js";`) != 1 {
-				t.Fatal("string operations do not exact-join their canonical value owner")
+		if path == "runtime/string-value.ts" {
+			if _, forwarded := artifacts.printed["runtime/string.ts"]; forwarded {
+				t.Fatal("index and slice unexpectedly selected a forwarding runtime")
 			}
-			source = artifacts.printed["runtime/string-value.ts"]
+			consumers := 0
+			for file, caller := range artifacts.printed {
+				if strings.HasSuffix(file, "/data/values.ts") {
+					consumers++
+					if strings.Count(caller, `from "@gotots/runtime/string-value.js"`) != 1 ||
+						!strings.Contains(caller, ".slice(") || !strings.Contains(caller, ".read(") {
+						t.Fatal("string operations do not import the checked descriptor exactly once")
+					}
+				}
+			}
+			if consumers != 1 || strings.Count(source, "export class GoString {") != 1 {
+				t.Fatal("missing unique string operations or descriptor")
+			}
 		}
 		if strings.Count(
 			source,
