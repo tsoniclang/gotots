@@ -43,8 +43,12 @@ func Same(record *Record) bool {
 	strictTypecheckEmission(test, emission)
 	_, _, printed := printConversions(test, test.TempDir(), emission)
 	for _, owner := range []string{"Base", "Record", "Peer"} {
+		if strings.Count(printed, "const "+owner+"$parents: WeakMap<") != 1 ||
+			strings.Contains(printed, "export const "+owner+"$parents") || strings.Contains(printed, owner+".$parents") {
+			test.Fatalf("%s must own one private weak association outside the class", owner)
+		}
 		for _, operation := range []string{"get", "set"} {
-			if !strings.Contains(printed, owner+".$parents."+operation+"(") {
+			if !strings.Contains(printed, owner+"$parents."+operation+"(") {
 				test.Fatalf("%s is missing the exact %s relationship", owner, operation)
 			}
 		}

@@ -774,7 +774,10 @@ Each selected concrete enclosing declaration owns the inverse of its field
 address projection. Explicit addresses and promoted pointer receivers retain
 the original typed parent location against the stable, unwrapped storage of
 the actual child. The association is weak, never copied with Go values, and
-only required where the inverse is demanded. It contains no second cell,
+only required where the inverse is demanded. One module-private constant
+holds the weak map for that declaration. It is not a static class property:
+location bookkeeping must not expose mutable class state or prevent direct
+reuse of the stateless storage conversions. It contains no second cell,
 layout or address identity. Recovery walks the exact relationships in reverse
 and preserves nil. A missing relationship fails before access; it cannot
 manufacture a parent. No content test, kind tag, type assertion or byte view
