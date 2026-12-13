@@ -92,16 +92,7 @@ func allocateMethod(
 	elementType := typeReference(factory, "T")
 	lengthType := typeReference(factory, "N")
 	length := factory.Identifier("length")
-	values := factory.NewExpression(
-		factory.Identifier("Array"),
-		[]tsgo.TypeNode{elementType},
-		[]tsgo.Expression{call(
-			factory,
-			api.TargetIntrinsicNumber.Expression(factory),
-			nil,
-			length,
-		)},
-	)
+	values := arrayBacking(factory, elementType, length)
 	return method(
 		factory,
 		[]tsgo.ModifierLike{
@@ -158,52 +149,24 @@ func constructor(
 	)
 }
 
+func arrayBacking(factory tsgo.Factory, element tsgo.TypeNode, length tsgo.Expression) tsgo.NewExpression {
+	return factory.NewExpression(
+		factory.Identifier("Array"),
+		[]tsgo.TypeNode{element},
+		[]tsgo.Expression{call(factory, api.TargetIntrinsicNumber.Expression(factory), nil, length)},
+	)
+}
+
 func zeroMethod(
 	factory tsgo.Factory,
 	exportedName string,
 ) tsgo.MethodDeclaration {
 	elementType := typeReference(factory, "T")
 	lengthType := typeReference(factory, "N")
-	values := factory.Identifier("values")
-	index := factory.Identifier("index")
 	length := factory.Identifier("length")
+	backing := arrayBacking(factory, elementType, length)
+	values := call(factory, property(factory, backing, "fill"), nil, factory.Identifier("zero"))
 	body := []tsgo.Statement{
-		variable(
-			factory,
-			tsgo.NodeFlagsConst,
-			"values",
-			factory.ArrayTypeNode(elementType),
-			factory.ArrayLiteralExpression(nil, false),
-		),
-		factory.ForStatement(
-			factory.VariableDeclarationList(
-				[]tsgo.VariableDeclaration{factory.VariableDeclaration(
-					index,
-					nil,
-					nil,
-					factory.NumericLiteral("0", tsgo.TokenFlagsNone),
-				)},
-				tsgo.NodeFlagsLet,
-			),
-			binary(
-				factory,
-				index,
-				tsgo.BinaryOperatorLessThanToken,
-				length,
-			),
-			factory.PostfixUnaryExpression(
-				index,
-				tsgo.PostfixUnaryExpressionOperatorKindPlusPlusToken,
-			),
-			factory.Block([]tsgo.Statement{
-				factory.ExpressionStatement(call(
-					factory,
-					property(factory, values, "push"),
-					nil,
-					factory.Identifier("zero"),
-				)),
-			}, true),
-		),
 		factory.ReturnStatement(factory.NewExpression(
 			factory.Identifier(exportedName),
 			[]tsgo.TypeNode{elementType, lengthType},

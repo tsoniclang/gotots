@@ -5,11 +5,7 @@ export class GoArray<T, N extends number | bigint> {
     private constructor(private readonly $region: GoStorageRegion<T>, public readonly length: N) {
     }
     public static zero<T, N extends number | bigint>(length: N, zero: T): GoArray<T, N> {
-        const values: T[] = [];
-        for (let index = 0; index < length; index++) {
-            values.push(zero);
-        }
-        return new GoArray<T, N>({ kind: "indexed", values: values, offset: 0 }, length);
+        return new GoArray<T, N>({ kind: "indexed", values: new Array<T>(globalThis.Number(length)).fill(zero), offset: 0 }, length);
     }
     public static literal<T, N extends number | bigint>(length: N, zero: T, indexes: number[], values: T[]): GoArray<T, N> {
         if (indexes.length !== values.length) {

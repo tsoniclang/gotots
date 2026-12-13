@@ -506,6 +506,9 @@ Exercise overlapping patterns, empty separators and subsequent backing edits.
 Check both file reading surfaces with exact and underestimated sizes, short
 reads, an unavailable size, data with EOF and a non-EOF failure. Assert the
 actual tail window and retained backing, not just decoded output.
+For zero arrays with one shared zero operand, require dense initialization
+at the known extent rather than repeated growth. Preserve independent mutable
+elements on the separate per-element construction path.
 Passing the canonical Go string to
 Node's string-writing overload must fail this gate by double-encoding the
 multibyte bytes; conversion by decoded host text must fail the invalid-UTF-8
