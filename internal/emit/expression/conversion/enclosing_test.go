@@ -105,3 +105,34 @@ func Recover(tag *Tag) *Container { return (*Container)(unsafe.Pointer(tag)) }
 		test.Fatal("the exact destination alone must own the inverse from Tag storage")
 	}
 }
+
+func TestStoredRecordAddressUsesItsExactLayout(test *testing.T) {
+	loaded := loadMemoryStorageCase(test, `
+type Header struct{ Value int }
+type Alias = Header
+type Outer struct{ Alias; Other Header; Mixed Mixed }
+type Measured struct{ Value int }
+func (m Measured) Read() int { return m.Value }
+type Mixed struct{ Child Measured }
+func Head(x *Outer) *Header { return &x.Alias }
+func Peer(x *Outer) *Header { return &x.Other }
+func Parent(x *Header) *Outer { return (*Outer)(unsafe.Pointer(x)) }
+func Child(x *Outer) *Mixed { return &x.Mixed }
+`)
+	roots, err := emit.ExportedAPIRoots(loaded)
+	if err != nil {
+		test.Fatal(err)
+	}
+	emission, err := emit.Compile(loaded.Program(), roots)
+	if err != nil {
+		test.Fatal(err)
+	}
+	strictTypecheckEmission(test, emission)
+	_, _, printed := printConversions(test, test.TempDir(), emission)
+	if strings.Contains(printed, "projectPointer<Header$Storage") ||
+		strings.Count(printed, "addressOf<Header$Storage>") != 2 ||
+		!strings.Contains(printed, "projectPointer<Mixed$Storage") {
+		test.Fatalf("expected two direct Header addresses and one Mixed projection, got %d and %d",
+			strings.Count(printed, "addressOf<Header$Storage>"), strings.Count(printed, "projectPointer<Mixed$Storage"))
+	}
+}
