@@ -180,16 +180,12 @@ func moduleImports(
 		}
 	}
 	if module == api.RuntimeModuleStringValue {
-		for _, symbol := range []tsoniccore.Symbol{tsoniccore.SymbolUint8, tsoniccore.SymbolPointer, tsoniccore.SymbolAddressOf} {
+		for _, symbol := range []tsoniccore.Symbol{tsoniccore.SymbolUint8, tsoniccore.SymbolPointer} {
 			declaration, err := tsoniccore.Resolve(symbol)
 			if err != nil {
 				return nil, err
 			}
-			phase := api.ImportPhaseValue
-			if declaration.Phase() == tsoniccore.PhaseType {
-				phase = api.ImportPhaseType
-			}
-			request, err := api.NewImportRequest(factory, phase, declaration.Module(), declaration.Export(), declaration.Export())
+			request, err := api.NewImportRequest(factory, api.ImportPhaseType, declaration.Module(), declaration.Export(), declaration.Export())
 			if err != nil {
 				return nil, err
 			}

@@ -10273,7 +10273,7 @@
           "sourceValue": "\"amd64\"",
           "sourceLocation": "runtime/extern.go:390:7",
           "implementationOwner": "src/runtime.ts",
-          "targetFingerprint": "767e59e1e36c2d159ce5aa8aec63932d9fbbd31abf3a87b8f9135b255f523f35"
+          "targetFingerprint": "6741e09906068dc90e956276cb5cd3bcf8c3e7490dda96cb54210f5245188509"
         },
         {
           "identity": "runtime|kind=1|receiver=|name=GOOS",
@@ -10284,7 +10284,7 @@
           "sourceValue": "\"linux\"",
           "sourceLocation": "runtime/extern.go:386:7",
           "implementationOwner": "src/runtime.ts",
-          "targetFingerprint": "10bffff321b688238bb3cb04a997019161a164a204fb4a362a6a93ec14d8eec4"
+          "targetFingerprint": "3b09c66b0c44ed72dbe64d742f7512839ea29319e357eb335753bb243e598e76"
         },
         {
           "identity": "runtime|kind=2|receiver=|name=MemStats",
@@ -37460,5 +37460,5 @@
       "disposition": "implemented"
     }
   ],
-  "manifestDigest": "aa628dcd7c30187e270abbbcd5a86652c490f3737d1b9ff99fc558e0f2acef69"
+  "manifestDigest": "2ad506d0a45b4da0e33a72f3c2249b1484f7fb207a2fa74ad17d37be056e68e7"
 }

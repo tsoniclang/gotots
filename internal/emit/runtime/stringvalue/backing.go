@@ -25,26 +25,31 @@ func (b builder) textContent(name string) tsgo.MethodDeclaration {
 		b.result(b.call(b.member(b.id(name), "regionText"), b.own("backing"), b.own("offset"), b.own("count"))))
 }
 
-func (b builder) dataAddress() tsgo.MethodDeclaration {
+func (b builder) dataRegion() tsgo.MethodDeclaration {
 	byteType := b.reference("uint8")
 	storage := b.id("storage")
 	index := b.own("offset")
-	address := b.factory.CallExpression(b.id("addressOf"), nil, []tsgo.TypeNode{byteType}, []tsgo.Expression{
-		b.factory.ElementAccessExpression(storage, nil, b.call(b.id("Number"), index), tsgo.NodeFlagsNone),
-	}, tsgo.NodeFlagsNone)
 	copyBytes := b.call(b.member(b.id("Array"), "from"), b.own("backing"), b.factory.ArrowFunction(nil, nil,
 		[]tsgo.ParameterDeclaration{b.parameter("character", b.textType())}, byteType, b.factory.EqualsGreaterThanToken(),
 		b.factory.AsExpression(b.call(b.member(b.id("character"), "charCodeAt"), b.number("0")), byteType)))
 	saved := b.member(b.id("root"), "storage")
-	return b.method(DataMember, nil, b.optional(b.reference("Pointer", byteType)),
+	return b.method(DataRegionMember, nil, b.optional(memoryview.RegionType(b.factory, byteType)),
 		b.factory.IfStatement(b.nativeText(b.own("backing")), b.factory.Block([]tsgo.Statement{
 			b.factory.IfStatement(b.binary(index, tsgo.BinaryOperatorGreaterThanEqualsToken, b.member(b.own("backing"), "length")), b.result(b.undefined()), nil),
 			b.variable("root", b.textRoot()),
 			b.variable("storage", b.binary(saved, tsgo.BinaryOperatorQuestionQuestionToken,
 				b.factory.ParenthesizedExpression(b.binary(saved, tsgo.BinaryOperatorEqualsToken, copyBytes)))),
-			b.result(address),
+			b.result(memoryview.Indexed(b.factory, byteType, storage, b.call(b.id("Number"), index))),
 		}, true), nil),
-		b.result(b.factory.CallExpression(b.id("goRegionAddress"), nil, []tsgo.TypeNode{byteType}, []tsgo.Expression{b.own("backing"), index}, tsgo.NodeFlagsNone)))
+		b.result(b.call(b.id("goRegionView"), b.own("backing"), index)))
+}
+
+func (b builder) dataAddress() tsgo.MethodDeclaration {
+	region := b.id("region")
+	return b.method(DataMember, nil, b.optional(b.reference("Pointer", b.reference("uint8"))),
+		b.variable("region", b.call(b.own(DataRegionMember))),
+		b.result(b.factory.ConditionalExpression(b.binary(region, tsgo.BinaryOperatorEqualsEqualsEqualsToken, b.undefined()),
+			b.factory.QuestionToken(), b.undefined(), b.factory.ColonToken(), b.call(b.id("goRegionAddress"), region, b.number("0")))))
 }
 
 func (b builder) regionText() tsgo.MethodDeclaration {

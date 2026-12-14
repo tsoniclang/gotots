@@ -113,7 +113,7 @@ func TestRuntimeSymbolContractsArePinnedAndClosed(t *testing.T) {
 		{api.RuntimeRegionRead, 1412, api.RuntimeModuleMemoryView, "runtime/memory-view.ts", "goRegionRead", false, []api.RuntimeSymbol{api.RuntimeStorageRegion, api.RuntimePanic}},
 		{api.RuntimeRegionWrite, 1413, api.RuntimeModuleMemoryView, "runtime/memory-view.ts", "goRegionWrite", false, []api.RuntimeSymbol{api.RuntimeStorageRegion}},
 		{api.RuntimeRegionView, 1414, api.RuntimeModuleMemoryView, "runtime/memory-view.ts", "goRegionView", false, []api.RuntimeSymbol{api.RuntimeStorageRegion}},
-		{api.RuntimeStringValue, 1502, api.RuntimeModuleStringValue, "runtime/string-value.ts", "GoString", true, []api.RuntimeSymbol{api.RuntimeStorageRegion, api.RuntimeRegionAddress, api.RuntimeRegionRead, api.RuntimePanic}},
+		{api.RuntimeStringValue, 1502, api.RuntimeModuleStringValue, "runtime/string-value.ts", "GoString", true, []api.RuntimeSymbol{api.RuntimeStorageRegion, api.RuntimeRegionAddress, api.RuntimeRegionRead, api.RuntimeRegionView, api.RuntimePanic}},
 	}
 	for _, test := range tests {
 		if uint16(test.symbol) != test.id {

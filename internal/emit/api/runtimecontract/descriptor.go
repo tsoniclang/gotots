@@ -4,7 +4,7 @@ func descriptorRuntimeContract(symbol RuntimeSymbol) (RuntimeSymbolContract, boo
 	switch symbol {
 	case RuntimeStringValue:
 		return runtimeContract(RuntimeModuleStringValue, "runtime/string-value.ts", "GoString", true,
-			RuntimeStorageRegion, RuntimeRegionAddress, RuntimeRegionRead, RuntimePanic), true
+			RuntimeStorageRegion, RuntimeRegionAddress, RuntimeRegionRead, RuntimeRegionView, RuntimePanic), true
 	case RuntimeStorageRegion:
 		contract := runtimeContract(RuntimeModuleMemoryView, "runtime/memory-view.ts", "GoStorageRegion", true)
 		contract.typeOnly = true

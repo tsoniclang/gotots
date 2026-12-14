@@ -890,6 +890,14 @@ replacement, while an earlier copied string/slice view retains its original
 backing and extent. The obsolete whole-window array-storage accessor is not
 a second physical conversion route.
 
+An immediate `unsafe.StringData` or `unsafe.SliceData` operand of
+`unsafe.String` or `unsafe.Slice` selects the original typed storage
+region, just as an indexed slice address does. Use the checked builtin
+identity. A data origin, unlike an element selection, needs no element
+index and permits a zero-length window. Evaluate the receiver and length
+once in source order. A standalone pointer selects the start address;
+an arbitrary pointer's layout cannot establish a longer allocation.
+
 Physical record conversions retain field addresses explicitly. The layout owner
 captures each `memoryField` declaration once and reuses that exact descriptor
 in both its root `memoryLayout` and `bindMemoryField`. `bindMemoryRecord`

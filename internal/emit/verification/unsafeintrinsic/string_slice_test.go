@@ -24,6 +24,25 @@ import "unsafe"
 func Build(bytes []byte, offset int, length int) string {
 	return unsafe.String(&bytes[offset], length)
 }
+
+type Text string
+type Bytes []byte
+
+func FromString(value Text, length int) []byte {
+	return unsafe.Slice((unsafe.StringData(string(value))), length)
+}
+
+func FromSlice(value Bytes, length int) string {
+	return unsafe.String(unsafe.SliceData(value), length)
+}
+
+func RetainString(value string, length int) string {
+	return unsafe.String(unsafe.StringData(value), length)
+}
+
+func RetainSlice(value []uint32, length int) []uint32 {
+	return unsafe.Slice(unsafe.SliceData(value), length)
+}
 `)
 	program, err := load.Load(context.Background(), load.Request{
 		Directory: project,
@@ -32,11 +51,11 @@ func Build(bytes []byte, offset int, length int) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	root, err := emit.NewRoot(program.Roots()[0].Types().Scope().Lookup("Build"))
+	roots, err := emit.ExportedAPIRoots(program.Roots()[0])
 	if err != nil {
 		t.Fatal(err)
 	}
-	emission, err := emit.Compile(program, []emit.Root{root})
+	emission, err := emit.Compile(program, roots)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,13 +63,15 @@ func Build(bytes []byte, offset int, length int) string {
 	for _, required := range []string{
 		"GoString.fromRegion(",
 		"goSliceElementRegion<uint8>(",
+		"goSliceElementRegion<uint32>(",
+		".dataRegion()",
 		"let logicalResult",
 		"value.$arrayLocation(0)",
 		"return goRegionView<T>(location, index)",
 		"index >= value.sourceLength()",
 	} {
 		if !strings.Contains(artifacts.printed, required) {
-			t.Fatalf("unsafe string output lacks %q:\n%s", required, artifacts.printed)
+			t.Fatalf("unsafe string output lacks %q", required)
 		}
 	}
 	for _, forbidden := range []string{

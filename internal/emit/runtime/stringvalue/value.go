@@ -14,6 +14,7 @@ const (
 	TextMember         = "text"
 	EqualMember        = "equals"
 	DataMember         = "data"
+	DataRegionMember   = "dataRegion"
 	SourceLengthMember = "sourceLength"
 	SliceMember        = "slice"
 	ReadMember         = "read"
@@ -74,6 +75,7 @@ func (b builder) value(name string) tsgo.Statement {
 		b.equal(stringType),
 		b.textContent(name),
 		b.regionText(),
+		b.dataRegion(),
 		b.dataAddress(),
 		b.method(ReadMember, []tsgo.ParameterDeclaration{b.parameter("index", b.integerType())}, byteType,
 			b.factory.IfStatement(invalidIndex, b.fail("Go string index out of range"), nil),

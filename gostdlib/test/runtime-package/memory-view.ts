@@ -30,3 +30,9 @@ export function goRegionWrite<Element>(region: GoStorageRegion<Element>, index: 
     storePointer<Element>(region.at(BigInt(region.offset) + BigInt(index)), value);
     return value;
 }
+export function goRegionView<Element>(region: GoStorageRegion<Element>, index: number | bigint): GoStorageRegion<Element> {
+    if (region.kind === "indexed") {
+        return { kind: "indexed", values: region.values, offset: region.offset + Number(index) };
+    }
+    return { kind: "pointer", at: region.at, offset: BigInt(region.offset) + BigInt(index) };
+}

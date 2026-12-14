@@ -283,6 +283,7 @@ func TestDependencyClosureIncludesEveryTransitiveOwner(t *testing.T) {
 		api.RuntimeRegionAddress:     {},
 		api.RuntimeRegionRead:        {},
 		api.RuntimeRegionWrite:       {},
+		api.RuntimeRegionView:        {},
 		api.RuntimeStringValue:       {},
 	}
 	if len(closure) != len(want) {

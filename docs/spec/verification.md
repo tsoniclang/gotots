@@ -441,9 +441,14 @@ Each type/value family has focused differentials and mutations:
 | strings | bytes/runes, indexing, range, slicing, conversions, host text/raw-byte boundaries |
 | defined types | identity, native fixed-width numerics with value/pointer methods, projection/wrap, method calls/expressions/values, interfaces, nil-capable families |
 
+Exercise immediate data-to-view operations on strings and slices, including
+named receivers, a nil slice, a zero-length window into a nonempty array,
+receiver replacement by the length expression, nested offsets, and a live
+write through a slice. None may round-trip through a scalar raw pointer.
 Check that zero initialization and constant empty text require no dynamic
 construction, while empty slices inside an addressable string keep their
-original byte location. String proof requires a single descriptor over native byte text or a region.
+original byte location. String proof requires a single descriptor over
+native byte text or a region.
 Reject extra backing constructors. Exercise mixed index widths, large
 offsets, invalid bytes, address identity through nested text slices before
 and after the root is addressed, and the original live region after slicing.

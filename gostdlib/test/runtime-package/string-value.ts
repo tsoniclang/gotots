@@ -1,8 +1,7 @@
 import type { GoStorageRegion } from "./memory-view.js";
 import type { Pointer, uint8 } from "@tsonic/core/types.js";
-import { goRegionAddress, goRegionRead } from "./memory-view.js";
+import { goRegionAddress, goRegionRead, goRegionView } from "./memory-view.js";
 import { GoPanic } from "./panic.js";
-import { addressOf } from "@tsonic/core/lang.js";
 export class GoString {
     static readonly empty: GoString = new GoString("", 0, 0, void 0);
     declare private storage?: uint8[];
@@ -68,15 +67,19 @@ export class GoString {
         }
         return text;
     }
-    data(): Pointer<uint8> | undefined {
+    dataRegion(): GoStorageRegion<uint8> | undefined {
         if (typeof this.backing === "string") {
             if (this.offset >= this.backing.length)
                 return void 0;
             const root = this.root ?? this;
             const storage = root.storage ?? (root.storage = Array.from(this.backing, (character: string): uint8 => character.charCodeAt(0) as uint8));
-            return addressOf<uint8>(storage[Number(this.offset)]);
+            return { kind: "indexed", values: storage, offset: Number(this.offset) };
         }
-        return goRegionAddress<uint8>(this.backing, this.offset);
+        return goRegionView(this.backing, this.offset);
+    }
+    data(): Pointer<uint8> | undefined {
+        const region = this.dataRegion();
+        return region === void 0 ? void 0 : goRegionAddress(region, 0);
     }
     read(index: number | bigint): uint8 {
         if (index < 0 || index >= this.count)

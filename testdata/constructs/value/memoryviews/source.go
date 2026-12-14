@@ -9,7 +9,9 @@ func ByteString() bool {
 }
 
 func EmptyString() bool {
-	return unsafe.String(nil, 0) == ""
+	var values []byte
+	return unsafe.String(nil, 0) == "" && unsafe.Slice(unsafe.SliceData(values), 0) == nil &&
+		unsafe.String(unsafe.SliceData(values), 0) == ""
 }
 
 func RetainedStringLocation() bool {
@@ -19,9 +21,12 @@ func RetainedStringLocation() bool {
 	nested := native[1:][1:3]
 	first := unsafe.StringData(nested)
 	root := unsafe.Slice(unsafe.StringData(native), len(native))
+	section := unsafe.String(unsafe.StringData(native[1:]), 3)
+	view := unsafe.Slice(unsafe.StringData(section[1:]), 2)
 	return unsafe.StringData(text) == &bytes[0] && unsafe.StringData(text[1:]) == &bytes[1] &&
 		first == &root[2] && unsafe.StringData(native[2:]) == first &&
-		unsafe.StringData(nested[1:]) == &root[3] && root[1] == 0xff && *first == 65
+		unsafe.StringData(nested[1:]) == &root[3] && root[1] == 0xff && *first == 65 &&
+		view[1] == 66 && &view[0] == first && &view[1] == &root[3]
 }
 
 func EmptyPointerView() bool {
@@ -43,14 +48,21 @@ func SliceBackingAlias() bool {
 	view := unsafe.Slice(&window[0], 2)
 	view[1] = 7
 	values[1] = 6
-	return len(view) == 2 && cap(view) == 2 && view[0] == 6 && values[2] == 7 && &view[1] == &values[2]
+	if view[0] != 6 {
+		return false
+	}
+	data := unsafe.Slice(unsafe.SliceData(values[1:1]), 2)
+	data[0] = 9
+	return len(view) == 2 && cap(view) == 2 && view[0] == 9 && values[2] == 7 &&
+		&view[1] == &values[2] && &data[1] == &view[1]
 }
 
 func NamedBacking() bool {
 	type Bytes []byte
 	bytes := Bytes{65, 66}
 	text := unsafe.String(&bytes[0], 2)
-	return text == "AB" && unsafe.StringData(text) == &bytes[0]
+	other := unsafe.String(unsafe.SliceData(bytes), 2)
+	return text == "AB" && unsafe.StringData(text) == &bytes[0] && other == text && unsafe.StringData(other[1:]) == &bytes[1]
 }
 
 func OrderedBacking() bool {
@@ -60,7 +72,13 @@ func OrderedBacking() bool {
 	index := func() int { calls = calls*10 + 2; return 0 }
 	length := func() int { calls = calls*10 + 3; bytes = []byte{88, 89}; return 2 }
 	text := unsafe.String(&get()[index()], length())
-	return calls == 123 && text == "AB" && bytes[0] == 88
+	if calls != 123 || text != "AB" || bytes[0] != 88 {
+		return false
+	}
+	bytes = []byte{67, 68}
+	calls = 0
+	text = unsafe.String(unsafe.SliceData(get()), length())
+	return calls == 13 && text == "CD" && bytes[0] == 88
 }
 
 func InvalidAddress() (result bool) {
