@@ -38,6 +38,7 @@ func (p *Prepared) Join(program *load.Program) (*Certificate, error) {
 		byIdentity:          make(map[string]Implementation),
 		modules:             slicesCloneModules(p.modules), digest: p.digest,
 	}
+	indexes := make(map[*load.Package]map[string]sourceCallable)
 	for _, module := range p.modules {
 		selectedPackage := program.PackageByPath(module.packagePath)
 		if selectedPackage == nil || selectedPackage.Kind() != load.PackageSource ||
@@ -48,9 +49,14 @@ func (p *Prepared) Join(program *load.Program) (*Certificate, error) {
 				Reason: "selected source package identity differs",
 			}
 		}
-		callables, err := sourceCallables(selectedPackage)
-		if err != nil {
-			return nil, err
+		callables, ok := indexes[selectedPackage]
+		if !ok {
+			var err error
+			callables, err = sourceCallables(selectedPackage)
+			if err != nil {
+				return nil, err
+			}
+			indexes[selectedPackage] = callables
 		}
 		for _, claim := range module.callableClaims {
 			selected, ok := callables[claim.SourceIdentity]

@@ -355,7 +355,7 @@ human-source, and cost evidence. Full generation and runtime jobs are batched
 at milestone boundaries under the repository memory guard. Faster runtime
 alone cannot accept a package implementation or representation change.
 
-Schema 4 is the only project-config delivery surface. Schema 3, schema 2,
+Schema 5 is the only project-config delivery surface. Schema 4, schema 3, schema 2,
 `implementations.bundles`, and `--implementation-bundle` fail with an explicit
 migration diagnostic; delivery must not retain aliases or a dual decoder.
 The shared implementation certification environment is selected once through

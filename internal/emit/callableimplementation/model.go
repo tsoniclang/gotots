@@ -9,7 +9,7 @@ import (
 	"github.com/tsoniclang/gotots/internal/load"
 )
 
-const SchemaVersion = 4
+const SchemaVersion = 5
 
 type Variant string
 
@@ -29,6 +29,7 @@ type Document struct {
 	Package              PackageDocument                 `json:"package"`
 	Build                BuildDocument                   `json:"build"`
 	Compilation          CompilationDocument             `json:"compilation"`
+	SourceDigest         string                          `json:"sourceDigest"`
 	Source               string                          `json:"source"`
 	Output               string                          `json:"output"`
 	CertificationSources []string                        `json:"certificationSources,omitempty"`

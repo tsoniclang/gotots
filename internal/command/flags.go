@@ -13,10 +13,10 @@ import (
 )
 
 type Invocation struct {
-	configPath    string
-	overrides     config.Overrides
-	printResolved bool
-	author        *overrideRequest
+	configPath      string
+	overrides       config.Overrides
+	printResolved   bool
+	implementations string
 }
 
 func (i Invocation) ConfigPath() string { return i.configPath }
@@ -24,7 +24,6 @@ func (i Invocation) Overrides() config.Overrides {
 	result := i.overrides
 	result.BuildTags = slices.Clone(result.BuildTags)
 	result.PackageImplementations = slices.Clone(result.PackageImplementations)
-	result.CallableImplementations = slices.Clone(result.CallableImplementations)
 	result.CertificationSources = slices.Clone(result.CertificationSources)
 	return result
 }
@@ -47,17 +46,22 @@ func ParseArguments(workingDirectory string, arguments []string) (Invocation, er
 	if err != nil {
 		return Invocation{}, commandError("parse arguments", err.Error())
 	}
-	if len(arguments) == 0 || arguments[0] != "build" && arguments[0] != "override" {
-		return Invocation{}, commandError("parse arguments", "expected build or override subcommand")
+	if len(arguments) == 0 || arguments[0] != "build" && arguments[0] != "implementations" {
+		return Invocation{}, commandError("parse arguments", "expected build or implementations subcommand")
+	}
+	invocation := Invocation{configPath: filepath.Join(absoluteWorkingDirectory, "gotots.json")}
+	if arguments[0] == "implementations" {
+		if len(arguments) < 2 || arguments[1] != "check" && arguments[1] != "update" {
+			return Invocation{}, commandError("parse arguments", "expected implementations check or update")
+		}
+		invocation.implementations = arguments[1]
+		arguments = arguments[1:]
 	}
 	if removed := removedImplementationFlag(arguments[1:]); removed != "" {
 		return Invocation{}, commandError(
 			"migrate arguments",
-			removed+" was replaced by --package-implementation; callable bodies use --callable-implementation",
+			removed+" was replaced by --package-implementation; callable bodies use --implementation-root",
 		)
-	}
-	invocation := Invocation{
-		configPath: filepath.Join(absoluteWorkingDirectory, "gotots.json"),
 	}
 	flags := flag.NewFlagSet("gotots "+arguments[0], flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
@@ -72,20 +76,13 @@ func ParseArguments(workingDirectory string, arguments []string) (Invocation, er
 			return Invocation{}, err
 		}
 	}
-	if arguments[0] == "override" {
-		invocation.author = &overrideRequest{}
-		invocation.author.bind(flags)
-	} else {
+	if invocation.implementations == "" {
 		flags.BoolVar(&invocation.printResolved, "print-resolved-config", false, "print the canonical resolved project")
 	}
 	if err := flags.Parse(arguments[1:]); err != nil {
 		return Invocation{}, commandError("parse arguments", err.Error())
 	}
-	if invocation.author != nil {
-		if err := invocation.author.parse(flags.Args()); err != nil {
-			return Invocation{}, err
-		}
-	} else if flags.NArg() != 0 {
+	if flags.NArg() != 0 {
 		return Invocation{}, commandError(
 			"parse arguments",
 			fmt.Sprintf("unexpected arguments %v", flags.Args()),
@@ -123,8 +120,8 @@ func bindDescriptor(
 		flags.Var(&listValue{target: &overrides.BuildTags, selected: &overrides.BuildTagsSet}, descriptor.Flag(), description)
 	case config.OptionPackageImplementations:
 		flags.Var(&listValue{target: &overrides.PackageImplementations, selected: &overrides.PackageImplementationsSet}, descriptor.Flag(), description)
-	case config.OptionCallableImplementations:
-		flags.Var(&listValue{target: &overrides.CallableImplementations, selected: &overrides.CallableImplementationsSet}, descriptor.Flag(), description)
+	case config.OptionImplementationRoot:
+		flags.Var(newStringValue(&overrides.ImplementationRoot), descriptor.Flag(), description)
 	case config.OptionImplementationCertificationSources:
 		flags.Var(&listValue{target: &overrides.CertificationSources, selected: &overrides.CertificationSourcesSet}, descriptor.Flag(), description)
 	case config.OptionOutputDirectory:

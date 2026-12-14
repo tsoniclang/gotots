@@ -1,94 +1,149 @@
 package callableimplementation
 
 import (
+	"cmp"
+	"fmt"
 	"go/types"
-	"path"
+	"path/filepath"
 	"slices"
+	"strings"
 
-	implementationcontract "github.com/tsoniclang/gotots/internal/contracts/implementation"
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	"github.com/tsoniclang/gotots/internal/load"
+	"github.com/tsoniclang/gotots/internal/output"
+	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
-type BodySelection struct {
-	Package      string
-	Name         string
-	Export       string
-	Variant      Variant
-	Dependencies []string
-	Output       string
+type packageDeclarations struct {
+	pkg        *load.Package
+	byName     map[string]string
+	byIdentity map[string]sourceCallable
 }
 
-func Author(program *load.Program, compilation CompilationDocument, body BodySelection) (Document, error) {
-	if program == nil || len(program.Roots()) != 1 {
-		return Document{}, &Error{Operation: "author", Reason: "expected a single selected Go root"}
-	}
-	selected := program.Roots()[0]
-	if body.Package != "" {
-		selected = program.PackageByPath(body.Package)
-	}
-	if selected == nil || selected.Kind() != load.PackageSource {
-		return Document{}, &Error{Operation: "author", Subject: body.Package, Reason: "selected source package is absent"}
-	}
-	callables, err := sourceCallables(selected)
+func declarations(pkg *load.Package) (*packageDeclarations, error) {
+	callables, err := sourceCallables(pkg)
 	if err != nil {
-		return Document{}, err
+		return nil, err
 	}
-	byName := make(map[string]string, len(callables))
+	names := make(map[string]string, len(callables))
 	for identity, callable := range callables {
-		name := callable.function.Name()
-		if receiver := callable.function.Signature().Recv(); receiver != nil {
+		function := callable.function
+		name := function.Name()
+		if receiver := function.Signature().Recv(); receiver != nil {
 			receiverType := types.Unalias(receiver.Type())
-			if pointer, ok := receiverType.(*types.Pointer); ok {
+			pointer, isPointer := receiverType.(*types.Pointer)
+			if isPointer {
 				receiverType = types.Unalias(pointer.Elem())
 			}
 			named, ok := receiverType.(*types.Named)
 			if !ok {
-				return Document{}, &Error{Operation: "author", Subject: identity, Reason: "receiver is not a named declaration"}
+				return nil, &Error{Operation: "author", Subject: identity, Reason: "receiver is not a named declaration"}
 			}
-			name = named.Obj().Name() + "." + name
+			owner := named.Obj().Name()
+			if isPointer {
+				owner = "(*" + owner + ")"
+			}
+			name = owner + "." + name
 		}
-		byName[name] = identity
+		names[pkg.Path()+"#"+name] = identity
 	}
-	identity, found := byName[body.Name]
-	if !found {
-		return Document{}, &Error{Operation: "select callable", Subject: body.Name, Reason: "no declared function or method with a body in " + selected.Path()}
+	return &packageDeclarations{pkg: pkg, byName: names, byIdentity: callables}, nil
+}
+
+type moduleAuthor struct {
+	program     *load.Program
+	compilation CompilationDocument
+	packages    map[string]*packageDeclarations
+}
+
+func (author moduleAuthor) lookup(selector string) (*packageDeclarations, error) {
+	path, name, found := strings.Cut(selector, "#")
+	if !found || path == "" || name == "" {
+		return nil, fmt.Errorf("expected full Go import path#declaration, got %q", selector)
 	}
-	target := callables[identity]
-	if body.Variant == VariantKernel && len(api.GenericDeclarationParameters(target.function)) == 0 {
-		return Document{}, &Error{Operation: "select callable", Subject: body.Name, Reason: "kernel variant requires a generic declaration"}
+	if decls := author.packages[path]; decls != nil {
+		return decls, nil
 	}
-	dependencies := make([]string, len(body.Dependencies))
-	for index, name := range body.Dependencies {
-		dependency, ok := byName[name]
-		if !ok {
-			return Document{}, &Error{Operation: "select dependency", Subject: name, Reason: "no declared function or method with a body in " + selected.Path()}
+	pkg := author.program.PackageByPath(path)
+	if pkg == nil || pkg.Kind() != load.PackageSource {
+		return nil, fmt.Errorf("selected source package %q is absent", path)
+	}
+	decls, err := declarations(pkg)
+	if err != nil {
+		return nil, err
+	}
+	author.packages[path] = decls
+	return decls, nil
+}
+
+func (author moduleAuthor) module(doc *Document, functions []tsgo.DocumentedFunction) error {
+	var owner *packageDeclarations
+	for _, function := range functions {
+		var selector string
+		var dependencies []string
+		variant := VariantSource
+		for _, tag := range function.Tags {
+			fields := strings.Fields(tag.Text)
+			switch tag.Name {
+			case "go":
+				if selector != "" || len(fields) == 0 || len(fields) > 2 || len(fields) == 2 && fields[1] != "kernel" {
+					return fmt.Errorf("%s: expected one @go target and optional kernel", function.Name)
+				}
+				selector = fields[0]
+				if len(fields) == 2 {
+					variant = VariantKernel
+				}
+			case "goUses":
+				if len(fields) != 1 {
+					return fmt.Errorf("%s: expected one @goUses target", function.Name)
+				}
+				dependencies = append(dependencies, fields[0])
+			}
 		}
-		dependencies[index] = dependency
+		if !function.Exported && selector == "" && len(dependencies) == 0 {
+			continue
+		}
+		if !function.Exported || selector == "" {
+			return fmt.Errorf("%s: @go must annotate each named function export and no private helper", function.Name)
+		}
+		decls, err := author.lookup(selector)
+		if err != nil {
+			return err
+		}
+		if owner != nil && owner != decls {
+			return fmt.Errorf("one module must target a single Go package")
+		}
+		owner = decls
+		identity, found := owner.byName[selector]
+		if !found {
+			return fmt.Errorf("no declared function or method with body matching %q", selector)
+		}
+		target := owner.byIdentity[identity]
+		if variant == VariantKernel && len(api.GenericDeclarationParameters(target.function)) == 0 {
+			return fmt.Errorf("%s: kernel requires a generic declaration", selector)
+		}
+		uses := make([]string, len(dependencies))
+		for index, name := range dependencies {
+			dependency, ok := owner.byName[name]
+			if !ok {
+				return fmt.Errorf("%s: no exact dependency %q in the same package", selector, name)
+			}
+			uses[index] = dependency
+		}
+		slices.Sort(uses)
+		doc.Callables = append(doc.Callables, CallableDocument{SourceIdentity: identity, SourceSignature: target.signature, SourceBodyDigest: target.bodyDigest, SourceDependencies: uses, Variant: variant, Export: function.Name})
 	}
-	slices.Sort(dependencies)
-	build := program.BuildProfile()
-	document := Document{
-		SchemaVersion:       SchemaVersion,
-		SourceProgramDigest: program.SourceDigest(),
-		Package: PackageDocument{
-			ImportPath: selected.Path(), ModulePath: selected.ModulePath(), ModuleVersion: selected.ModuleVersion(),
-		},
-		Build: BuildDocument{
-			GoVersion: build.ToolchainVersion(), GOOS: build.GOOS(), GOARCH: build.GOARCH(),
-			CGOEnabled: build.CgoEnabled(), BuildTags: build.Tags(),
-		},
-		Compilation: compilation,
-		Source:      path.Base(body.Output),
-		Output:      body.Output,
-		Envelope:    implementationcontract.Envelope{Kind: implementationcontract.EnvelopeExact},
-		Callables: []CallableDocument{{
-			SourceIdentity: identity, SourceSignature: target.signature, SourceBodyDigest: target.bodyDigest,
-			SourceDependencies: dependencies, Variant: body.Variant, Export: body.Export,
-		}},
+	if owner == nil {
+		return fmt.Errorf("no @go implementations")
 	}
-	if err := validateDocument(document); err != nil {
-		return Document{}, err
-	}
-	return document, nil
+	pkg := owner.pkg
+	build := author.program.BuildProfile()
+	doc.SchemaVersion = SchemaVersion
+	doc.SourceProgramDigest = author.program.SourceDigest()
+	doc.Package = PackageDocument{ImportPath: pkg.Path(), ModulePath: pkg.ModulePath(), ModuleVersion: pkg.ModuleVersion()}
+	doc.Build = BuildDocument{GoVersion: build.ToolchainVersion(), GOOS: build.GOOS(), GOARCH: build.GOARCH(), CGOEnabled: build.CgoEnabled(), BuildTags: build.Tags()}
+	doc.Compilation = author.compilation
+	doc.Output = output.CallableImplementationRootPath + "/" + filepath.ToSlash(doc.Source)
+	slices.SortFunc(doc.Callables, func(left, right CallableDocument) int { return cmp.Compare(left.SourceIdentity, right.SourceIdentity) })
+	return validateDocument(*doc)
 }

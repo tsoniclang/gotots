@@ -2,7 +2,8 @@ package emit
 
 import (
 	"context"
-	"encoding/json"
+	"crypto/sha256"
+	"encoding/hex"
 	"go/ast"
 	"go/types"
 	"os"
@@ -451,16 +452,16 @@ func (f callableImplementationFixture) prepare(
 		},
 		Callables: callables,
 	}
-	payload, err := json.MarshalIndent(document, "", "  ")
+	raw, err := os.ReadFile(filepath.Join(implementationRoot, "hot.ts"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	contractPath := filepath.Join(implementationRoot, "contract.json")
-	writeSourceImplementationFixture(t, contractPath, string(payload)+"\n")
+	hash := sha256.Sum256(raw)
+	document.SourceDigest = hex.EncodeToString(hash[:])
 	return callableimplementation.PrepareAll(
 		callableimplementation.Config{
-			ContractPaths: []string{contractPath},
-			BuildProfile:  profile,
+			Root: implementationRoot, Documents: []callableimplementation.Document{document},
+			BuildProfile: profile,
 			Compilation: callableimplementation.CompilationDocument{
 				Integers: "number", EvaluationOrder: "direct",
 			},

@@ -1521,7 +1521,11 @@ generated body, and selected authored body over representative and adversarial
 inputs; an equivalence envelope bounds every intentional algorithmic
 difference.
 
-Configuration mutations select schema 3, schema 2,
+Directory mutations verify a single batch of 1,000 replacements, rejection of
+unqualified or promoted receiver targets, duplicate owners, missing modules,
+stale source, and no lock edits during check or build. Tag names in JSDoc
+are not value references; an actual inferred dynamic value still fails.
+Configuration mutations select schema 4, schema 3, schema 2,
 `implementations.bundles`, and `--implementation-bundle`; all must fail with
 the current migration diagnostic.
 A no-callable-implementation control proves the ordinary source digest and

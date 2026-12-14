@@ -99,18 +99,25 @@ func prepareBuild(
 	if err != nil {
 		return printPlan{}, "", err
 	}
-	preparedCallables, err := prepareCallableImplementations(
-		project,
-		certificationSources,
-	)
-	if err != nil {
-		return printPlan{}, "", err
-	}
 	standardLibrary, externalProvider, err := certifyProviders(project)
 	if err != nil {
 		return printPlan{}, "", err
 	}
 	program, err := loadProgram(ctx, project)
+	if err != nil {
+		return printPlan{}, "", err
+	}
+	var current callableimplementation.Lock
+	if root := project.ImplementationRoot(); root != "" {
+		current, err = callableimplementation.Author(root, project.TSGoTool(), program, callableProfile(project))
+		if err != nil {
+			return printPlan{}, "", err
+		}
+		if err := current.Check(root); err != nil {
+			return printPlan{}, "", err
+		}
+	}
+	preparedCallables, err := prepareCallableImplementations(project, certificationSources, current)
 	if err != nil {
 		return printPlan{}, "", err
 	}
@@ -188,13 +195,14 @@ func callableProfile(project config.Project) callableimplementation.CompilationD
 func prepareCallableImplementations(
 	project config.Project,
 	certificationSources []implementationcontract.CertificationSource,
+	lock callableimplementation.Lock,
 ) (*callableimplementation.Prepared, error) {
-	contracts := project.CallableImplementations()
-	if len(contracts) == 0 {
+	root := project.ImplementationRoot()
+	if root == "" {
 		return nil, nil
 	}
 	return callableimplementation.PrepareAll(callableimplementation.Config{
-		ContractPaths:        contracts,
+		Root: root, Documents: lock.Modules,
 		CertificationSources: certificationSources,
 		BuildProfile:         project.BuildProfile(),
 		Compilation:          callableProfile(project),

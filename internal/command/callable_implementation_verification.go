@@ -24,7 +24,14 @@ func verifyCallableImplementationContracts(
 	if err != nil {
 		return printPlan{}, err
 	}
-	prepared, err := prepareCallableImplementations(project, certificationSources)
+	var lock callableimplementation.Lock
+	if root := project.ImplementationRoot(); root != "" {
+		lock, err = callableimplementation.ReadLock(root)
+		if err != nil {
+			return printPlan{}, err
+		}
+	}
+	prepared, err := prepareCallableImplementations(project, certificationSources, lock)
 	if err != nil {
 		return printPlan{}, err
 	}
