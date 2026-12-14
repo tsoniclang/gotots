@@ -137,6 +137,7 @@ func prepareOne(config Config, document Document) (Module, error) {
 	return Module{
 		sourceProgramDigest:  document.SourceProgramDigest,
 		packagePath:          document.Package.ImportPath,
+		goFile:               document.GoFile,
 		modulePath:           document.Package.ModulePath,
 		moduleVersion:        document.Package.ModuleVersion,
 		sourcePath:           sourcePath,

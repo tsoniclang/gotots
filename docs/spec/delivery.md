@@ -337,7 +337,8 @@ Performance delivery follows measured ownership rather than corpus rules:
 3. a certified package-atomic source implementation may replace a package only
    after independent contract/equivalence proof, with every translated body
    absent from the installed artifact;
-4. a certified source-callable implementation may replace one measured body
+4. a certified source-callable implementation, individually selected or
+   required by a complete file selection, may replace one measured body
    only when the load-owned selected-source digest, canonical Go
    identity/signature/body digest, generated variant, checked target callable,
    inert authored export module, and equivalence envelope exact-join; the

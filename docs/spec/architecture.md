@@ -2179,8 +2179,8 @@ consumes the loader digest for output identity and never rereads source or
 constructs a second approximation.
 
 In that directory each .ts module targets one exact source package.
-Output mirrors its relative path below implementations/. A directly exported,
-named function with a body has one attached JSDoc @go tag. The selector
+Output mirrors its relative path below implementations/. By default a directly
+exported, named function with a body has one attached JSDoc @go tag. The selector
 is the full import path, # and Func, Type.Method or (*Type).Method, matching
 the declared receiver (not alias or promotion). A trailing kernel selects
 the generic kernel ABI. Each @goUses tag names one fully qualified retained
@@ -2188,6 +2188,25 @@ dependency declared by that same package. Example:
 
     /** @go example.org/project/core#(*Arena).New kernel */
     export function arenaNew<T>(...) { ... }
+
+For a whole Go file's callable bodies, put one @goFile on the first exported
+function. Its selector is the full Go import path, #, and the exact basename
+of a file in the package's selected Go inputs. An unannotated export now
+declares the identically named package function in that file. Methods,
+renames and kernel ABIs use the same explicit @go selector as above.
+
+    /** @goFile example.org/project/core#logic.go */
+    export function And(left: boolean, right: boolean): boolean { return left && right; }
+    export function Not(value: boolean): boolean { return !value; }
+
+File selection is a closed set, not a glob or a new emission path. Authoring
+and independent source binding must agree on every named function and
+method body in that selected file, including private ones. Missing, extra,
+duplicate, moved or excluded declarations fail. An initializer is not a
+callable: package startup, state, constants and type ownership remain with
+Go. The package contract is required to replace those. Every selected body
+must still have an actual generated declaration; the selector never forces
+dead declarations into the program.
 
 Only the selected Microsoft parser supplies attached tags and export names.
 Private helpers need no annotations. A module is exact by default. A different
@@ -2273,9 +2292,17 @@ result or a referenced standard type's broad default cannot be mistaken for an
 authored escape, while storing, passing, returning, or consuming such a value
 inside the implementation still fails at the executable owner.
 
-The initial callable contract admits only ordinary synchronous variants that
-emit as module functions or static class methods, plus explicit generic
-kernel variants. A declaration may be visited through more than one internal
+The callable contract admits ordinary synchronous functions and methods,
+plus explicit generic kernel variants. The body ABI makes every receiver
+the first argument. An instance method passes its value receiver through
+the ordinary Go copy prologue, not a JavaScript bound call. For an implicit
+receiver or a non-exported wrapper the callable owner exposes only the
+private call signature as an exported function type: use the actual
+parameter and result nodes, the explicit receiver when needed, and the
+full detached generic parameter list. This erases at runtime and never
+makes a private Go callable public. Directly inspectable exports use their
+checked declaration. Both shapes use the same staged arity and two-way
+type comparison. A declaration may be visited through more than one internal
 representation. Before body replacement, the callable owner settles the
 contract-selected private target ABI once and reuses that decision across
 artifact reconstruction; a kernel selection requires a genuinely generic Go
@@ -2295,8 +2322,8 @@ the private helpers used by the implementation without reviving discarded
 algorithms or their kernel operations. A source-variant contract cannot suppress a kernel ABI
 required by retained ordinary TypeScript consumers or accepted neutral marker
 contracts.
-The final exact-consumption gate rejects an absent or second selected target. Instance
-value-receiver bodies and recovery-aware deferred
+The final exact-consumption gate rejects an absent or second selected target.
+Recovery-aware deferred
 entries remain unsupported until their private implementation ABI is specified
 and certified; they never fall back to a dynamic adapter. A package selected
 for atomic replacement cannot also own a callable-body replacement. Every

@@ -30,6 +30,7 @@ type Document struct {
 	Build                BuildDocument                   `json:"build"`
 	Compilation          CompilationDocument             `json:"compilation"`
 	SourceDigest         string                          `json:"sourceDigest"`
+	GoFile               string                          `json:"goFile,omitempty"`
 	Source               string                          `json:"source"`
 	Output               string                          `json:"output"`
 	CertificationSources []string                        `json:"certificationSources,omitempty"`
@@ -74,6 +75,7 @@ type Module struct {
 	packagePath          string
 	modulePath           string
 	moduleVersion        string
+	goFile               string
 	sourcePath           string
 	outputPath           string
 	sourceDigest         string

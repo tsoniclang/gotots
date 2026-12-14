@@ -1525,6 +1525,15 @@ Directory mutations verify a single batch of 1,000 replacements, rejection of
 unqualified or promoted receiver targets, duplicate owners, missing modules,
 stale source, and no lock edits during check or build. Tag names in JSDoc
 are not value references; an actual inferred dynamic value still fails.
+One file selection binds every function and method body to the original
+selected file, including non-exported Go names. Cross an equal signature
+from a sibling file, change the file's membership, name an excluded file,
+and duplicate an export across claims. Each must fail before publication.
+The sorted authored and generated export inventories are searched by index,
+never rescanned per claimant. Exercise a value method with an explicit first
+argument in the implementation, reject a different receiver under the same
+original method signature, and retain the package state shared with a
+sibling file. No runtime wrapper may be added for signature comparison.
 Configuration mutations select schema 4, schema 3, schema 2,
 `implementations.bundles`, and `--implementation-bundle`; all must fail with
 the current migration diagnostic.

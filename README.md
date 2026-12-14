@@ -48,6 +48,26 @@ private. For example, a method that retains a call to another Go method uses:
  */
 ```
 
+To replace **all function and method bodies in a Go file**, put one
+`@goFile` on the first export instead. For a file containing two functions:
+
+```ts
+/** @goFile example.org/app/flags#logic.go */
+export function Flip(value: boolean): boolean { return !value; }
+export function Keep(value: boolean): boolean { return value; }
+```
+
+The selector uses the exact selected package and filename, not a filesystem
+glob. Same-name exports identify package functions; use an explicit `@go`
+for methods, renamed functions and kernels. Include private Go functions
+too. A new or moved body fails the check instead of silently mixing in Go
+code. Use individual selectors if not all bodies are emitted in this build.
+Types, constants, globals and initialization stay in the generated package;
+to change their ownership, use a certified package implementation.
+An instance method receives a copy of its Go value receiver; pointer methods
+receive the original pointer. Recovery-aware deferred entries are not
+replaceable and fail explicitly.
+
 Append ` kernel` to the target for a generic kernel ABI. Supply marker
 declarations through the selected certification sources (the first example
 requires `bool` from `@tsonic/core/types.js`). Each module may have an

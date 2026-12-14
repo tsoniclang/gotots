@@ -472,7 +472,7 @@ func (s *programSession) planCallableImplementations() error {
 		return nil
 	}
 	implementations := s.callableImplementations.Implementations()
-	if len(s.callableImplementationTargets) != len(implementations) {
+	if len(s.callableImplementationTargets) > len(implementations) {
 		return &ScheduleError{
 			Reason: "not every selected callable implementation was consumed exactly once",
 		}
@@ -483,7 +483,7 @@ func (s *programSession) planCallableImplementations() error {
 		if !ok {
 			return &ScheduleError{
 				Object: implementation.SourceIdentity(),
-				Reason: "selected callable implementation was not consumed",
+				Reason: "not every selected callable implementation was consumed: this declaration has no emitted body",
 			}
 		}
 		variant := callableimplementation.VariantSource

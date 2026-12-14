@@ -292,6 +292,7 @@ func (c Context) genericSourceOwner() (types.Object, bool) {
 }
 
 const (
+	ImplementationSignatureSuffix      = "$implementation"
 	DeferredEntrySuffix                = "$deferred"
 	GenericKernelSuffix                = "$kernel"
 	DeferredRegistryRegisterName       = "register"

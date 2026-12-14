@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tsoniclang/gotots/internal/config"
 	"github.com/tsoniclang/gotots/internal/contracts/tsoniccore"
 	"github.com/tsoniclang/gotots/internal/emit/callableimplementation"
 )
@@ -112,6 +113,113 @@ func TestImplementationDirectory(t *testing.T) {
 	}
 	if !maps.Equal(published, readGeneratedTree(t, generated)) {
 		t.Fatal("failed override replaced the last published output")
+	}
+}
+
+func TestWholeFileImplementation(t *testing.T) {
+	root := overrideProject(t)
+	run := func(args ...string) error {
+		return Run(context.Background(), root, args, io.Discard, io.Discard)
+	}
+	update := func() error { return run("implementations", "update") }
+	dir := filepath.Join(root, "implementations")
+	path := filepath.Join(dir, "flip.ts")
+	const source = `package example
+type Flag struct{}
+const Enabled = true
+var ready bool
+func init() { ready = Enabled }
+func Flip(value bool) bool { return !value }
+func (flag Flag) Verify(value bool) bool { return value == false }
+func Keep(value bool) bool { return value }
+func hidden(value bool) bool { return !value }
+`
+	writeCommandFixture(t, filepath.Join(root, "source.go"), source)
+	writeCommandFixture(t, filepath.Join(root, "other.go"), "package example\nfunc Other(value bool) bool { return ready && hidden(value) }\nfunc Check(value bool) bool { return Flag{}.Verify(value) }\n")
+	writeCommandFixture(t, filepath.Join(root, "excluded.go"), "//go:build excluded\n\npackage example\nfunc Flip(value bool) bool {return value}\n")
+	const implementation = `import type { Flag } from "../modules/example.test/override/_root/source.js";
+/** @goFile example.test/override#source.go */
+export function Flip(value: boolean): boolean { return !value; }
+/** @go example.test/override#Flag.Verify */
+export function fastVerify(_receiver: Flag, value: boolean): boolean { return !value; }
+/** @go example.test/override#Keep */
+export function fastKeep(value: boolean): boolean { return value; }
+export function hidden(value: boolean): boolean { return !value; }
+`
+	writeCommandFixture(t, path, implementation)
+	if err := update(); err != nil {
+		t.Fatal(err)
+	}
+	original, err := callableimplementation.ReadLock(dir)
+	if err != nil || len(original.Modules) != 1 || len(original.Modules[0].Callables) != 4 || original.Modules[0].GoFile != "source.go" {
+		t.Fatalf("expected exactly the selected file: %v", err)
+	}
+	if err := run("build"); err != nil {
+		t.Fatal(err)
+	}
+	output := readGeneratedTypeScript(t, filepath.Join(root, "generated"))
+	for _, name := range []string{"fastKeep", "Flip", "Other", "$state.ready = Enabled", "hidden", "Flag.$copy(this)", "return fastVerify(flag, value)"} {
+		if !strings.Contains(output, name) {
+			t.Fatalf("missing generated or authored binding %s", name)
+		}
+	}
+	writeCommandFixture(t, path, strings.Replace(implementation, "_receiver: Flag", "_receiver: object", 1))
+	if err := update(); err != nil {
+		t.Fatal(err)
+	}
+	if err := run("build"); err == nil || !strings.Contains(err.Error(), "differs from implementation") {
+		t.Fatalf("broad instance receiver was not rejected: %v", err)
+	}
+	writeCommandFixture(t, path, implementation)
+	if err := update(); err != nil {
+		t.Fatal(err)
+	}
+	project, err := config.Load(config.Request{ConfigPath: filepath.Join(root, "gotots.json")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	program, err := loadProgram(context.Background(), project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, change := range []struct{ file, want string }{
+		{"other.go", "outside"},
+		{"missing.go", "selected"},
+	} {
+		wrong := original.Modules[0]
+		wrong.GoFile = change.file
+		prepared, err := callableimplementation.PrepareAll(callableimplementation.Config{
+			Root: dir, Documents: []callableimplementation.Document{wrong}, BuildProfile: program.BuildProfile(), Compilation: wrong.Compilation,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := prepared.Join(program); err == nil || !strings.Contains(err.Error(), change.want) {
+			t.Fatalf("accepted wrong file %s: %v", change.file, err)
+		}
+	}
+	for _, change := range []struct{ from, to, want string }{
+		{"#Keep", "#Other", "outside"},
+		{"#source.go", "#excluded.go", "selected"},
+		{"#source.go", "#../source.go", "basename"},
+		{"example.test/override#source.go", "source.go", "import path"},
+		{"@go example.test/override#Keep", "@goFile example.test/override#source.go", "@goFile"},
+		{"#Keep", "#Flip", "duplicate"},
+	} {
+		writeCommandFixture(t, path, strings.Replace(implementation, change.from, change.to, 1))
+		if err := update(); err == nil || !strings.Contains(err.Error(), change.want) {
+			t.Fatalf("file mutation %s: %v", change.to, err)
+		}
+	}
+	writeCommandFixture(t, path, implementation)
+	writeCommandFixture(t, filepath.Join(root, "source.go"), source+"func missing(value bool) bool { return value }\n")
+	for _, command := range [][]string{{"implementations", "update"}, {"implementations", "check"}, {"build"}} {
+		if err := run(command...); err == nil || !strings.Contains(err.Error(), "missing") {
+			t.Fatalf("%v failed to report new private declaration: %v", command, err)
+		}
+	}
+	if err := original.Check(dir); err != nil {
+		t.Fatal("failed selection overwrote the reviewed lock")
 	}
 }
 

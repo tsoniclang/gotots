@@ -18,36 +18,59 @@ type packageDeclarations struct {
 	pkg        *load.Package
 	byName     map[string]string
 	byIdentity map[string]sourceCallable
+	byFile     map[string][]string
 }
 
-func declarations(pkg *load.Package) (*packageDeclarations, error) {
-	callables, err := sourceCallables(pkg)
-	if err != nil {
-		return nil, err
+func selectorName(function *types.Func) string {
+	name := function.Name()
+	receiver := function.Signature().Recv()
+	if receiver == nil {
+		return name
 	}
-	names := make(map[string]string, len(callables))
-	for identity, callable := range callables {
-		function := callable.function
-		name := function.Name()
-		if receiver := function.Signature().Recv(); receiver != nil {
-			receiverType := types.Unalias(receiver.Type())
-			pointer, isPointer := receiverType.(*types.Pointer)
-			if isPointer {
-				receiverType = types.Unalias(pointer.Elem())
-			}
-			named, ok := receiverType.(*types.Named)
-			if !ok {
-				return nil, &Error{Operation: "author", Subject: identity, Reason: "receiver is not a named declaration"}
-			}
-			owner := named.Obj().Name()
-			if isPointer {
-				owner = "(*" + owner + ")"
-			}
-			name = owner + "." + name
+	receiverType := types.Unalias(receiver.Type())
+	pointer, isPointer := receiverType.(*types.Pointer)
+	if isPointer {
+		receiverType = types.Unalias(pointer.Elem())
+	}
+	named, ok := receiverType.(*types.Named)
+	if !ok {
+		return ""
+	}
+	owner := named.Obj().Name()
+	if isPointer {
+		owner = "(*" + owner + ")"
+	}
+	return owner + "." + name
+}
+
+func (decls *packageDeclarations) checkFile(name string, claims []CallableDocument) error {
+	if name == "" {
+		return nil
+	}
+	selected, ok := decls.byFile[name]
+	if !ok {
+		return fmt.Errorf("no selected Go file %s#%s", decls.pkg.Path(), name)
+	}
+	remaining := make(map[string]struct{}, len(selected))
+	for _, identity := range selected {
+		remaining[identity] = struct{}{}
+	}
+	for _, claim := range claims {
+		if _, ok := remaining[claim.SourceIdentity]; !ok {
+			return fmt.Errorf("duplicate or outside %s#%s: %s", decls.pkg.Path(), name, claim.SourceIdentity)
 		}
-		names[pkg.Path()+"#"+name] = identity
+		delete(remaining, claim.SourceIdentity)
 	}
-	return &packageDeclarations{pkg: pkg, byName: names, byIdentity: callables}, nil
+	var missing []string
+	for _, identity := range selected {
+		if _, ok := remaining[identity]; ok {
+			missing = append(missing, selectorName(decls.byIdentity[identity].function))
+		}
+	}
+	if len(missing) != 0 {
+		return fmt.Errorf("uncovered declarations in %s#%s: %s", decls.pkg.Path(), name, strings.Join(missing, ", "))
+	}
+	return nil
 }
 
 type moduleAuthor struct {
@@ -85,6 +108,19 @@ func (author moduleAuthor) module(doc *Document, functions []tsgo.DocumentedFunc
 		for _, tag := range function.Tags {
 			fields := strings.Fields(tag.Text)
 			switch tag.Name {
+			case "goFile":
+				if owner != nil || !function.Exported || len(fields) != 1 {
+					return fmt.Errorf("%s: one @goFile is allowed on the first exported function", function.Name)
+				}
+				decls, err := author.lookup(fields[0])
+				if err != nil {
+					return err
+				}
+				_, filename, _ := strings.Cut(fields[0], "#")
+				if filepath.Base(filename) != filename || strings.Contains(filename, "\\") || !strings.HasSuffix(filename, ".go") {
+					return fmt.Errorf("%s: @goFile needs a Go file basename", fields[0])
+				}
+				owner, doc.GoFile = decls, filename
 			case "go":
 				if selector != "" || len(fields) == 0 || len(fields) > 2 || len(fields) == 2 && fields[1] != "kernel" {
 					return fmt.Errorf("%s: expected one @go target and optional kernel", function.Name)
@@ -102,6 +138,9 @@ func (author moduleAuthor) module(doc *Document, functions []tsgo.DocumentedFunc
 		}
 		if !function.Exported && selector == "" && len(dependencies) == 0 {
 			continue
+		}
+		if function.Exported && selector == "" && doc.GoFile != "" {
+			selector = owner.pkg.Path() + "#" + function.Name
 		}
 		if !function.Exported || selector == "" {
 			return fmt.Errorf("%s: @go must annotate each named function export and no private helper", function.Name)
@@ -135,6 +174,9 @@ func (author moduleAuthor) module(doc *Document, functions []tsgo.DocumentedFunc
 	}
 	if owner == nil {
 		return fmt.Errorf("no @go implementations")
+	}
+	if err := owner.checkFile(doc.GoFile, doc.Callables); err != nil {
+		return err
 	}
 	pkg := owner.pkg
 	build := author.program.BuildProfile()

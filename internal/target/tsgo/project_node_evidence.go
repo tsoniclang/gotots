@@ -119,7 +119,7 @@ func (source projectSourceEvidence) functionDocumentation(file string) ([]Docume
 			case kindNodeList:
 				for _, part := range children[child] {
 					if source.nodes[part].kind != uint32(SyntaxKindJSDocText) {
-						if tag.Name == "go" || tag.Name == "goUses" {
+						if tag.Name == "go" || tag.Name == "goUses" || tag.Name == "goFile" {
 							return nil, fmt.Errorf("expected plain @%s text in %s", tag.Name, file)
 						}
 						continue
@@ -136,7 +136,7 @@ func (source projectSourceEvidence) functionDocumentation(file string) ([]Docume
 		doc := source.nodes[node.parent].parent
 		owner, ok := owners[source.nodes[doc].parent]
 		if !ok || source.nodes[doc].kind != uint32(SyntaxKindJSDoc) {
-			if tag.Name == "go" || tag.Name == "goUses" {
+			if tag.Name == "go" || tag.Name == "goUses" || tag.Name == "goFile" {
 				return nil, fmt.Errorf("misplaced @%s in %s", tag.Name, file)
 			}
 			continue
