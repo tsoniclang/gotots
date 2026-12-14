@@ -8,6 +8,7 @@ import (
 )
 
 const (
+	EmptyMember        = "empty"
 	FromTextMember     = "fromText"
 	FromRegionMember   = "fromRegion"
 	TextMember         = "text"
@@ -48,7 +49,7 @@ func (b builder) value(name string) tsgo.Statement {
 		b.binary(index, tsgo.BinaryOperatorGreaterThanEqualsToken, b.own("count")))
 	region := b.id("region")
 	return typescriptclass.Declaration(b.factory, []tsgo.ModifierLike{b.factory.ExportKeyword()}, b.id(name), nil, nil, []tsgo.ClassElement{
-		b.factory.PropertyDeclaration([]tsgo.ModifierLike{b.factory.StaticKeyword(), b.factory.ReadonlyKeyword()}, b.id("empty"), nil,
+		b.factory.PropertyDeclaration([]tsgo.ModifierLike{b.factory.StaticKeyword(), b.factory.ReadonlyKeyword()}, b.id(EmptyMember), nil,
 			stringType, newValue(b.text(""), b.number("0"), b.number("0"), b.undefined())),
 		b.factory.PropertyDeclaration([]tsgo.ModifierLike{b.factory.DeclareKeyword(), b.factory.PrivateKeyword()}, b.id("storage"),
 			b.factory.QuestionToken(), b.factory.ArrayTypeNode(byteType), nil),
@@ -58,7 +59,7 @@ func (b builder) value(name string) tsgo.Statement {
 		}, nil, b.factory.Block(nil, true)),
 		b.staticMethod(FromTextMember, []tsgo.ParameterDeclaration{b.parameter("value", b.textType())}, stringType,
 			b.factory.IfStatement(b.binary(b.member(b.id("value"), "length"), tsgo.BinaryOperatorEqualsEqualsEqualsToken, b.number("0")),
-				b.result(b.member(b.id(name), "empty")), nil),
+				b.result(b.member(b.id(name), EmptyMember)), nil),
 			b.result(newValue(b.id("value"), b.number("0"), b.member(b.id("value"), "length"), b.undefined()))),
 		b.staticMethod(FromRegionMember, []tsgo.ParameterDeclaration{
 			b.parameter("region", b.optional(memoryview.RegionType(b.factory, byteType))), b.parameter("length", b.integerType()),
@@ -66,7 +67,7 @@ func (b builder) value(name string) tsgo.Statement {
 			b.factory.IfStatement(b.binary(b.id("length"), tsgo.BinaryOperatorLessThanToken, b.number("0")), b.fail("unsafe string length is negative"), nil),
 			b.factory.IfStatement(b.binary(region, tsgo.BinaryOperatorEqualsEqualsEqualsToken, b.undefined()), b.factory.Block([]tsgo.Statement{
 				b.factory.IfStatement(b.binary(b.id("length"), tsgo.BinaryOperatorExclamationEqualsToken, b.number("0")), b.fail("unsafe string on nil pointer"), nil),
-				b.result(b.call(b.member(b.id(name), FromTextMember), b.text(""))),
+				b.result(b.member(b.id(name), EmptyMember)),
 			}, true), nil),
 			b.result(newValue(region, b.number("0"), b.id("length"), b.undefined()))),
 		b.method(SourceLengthMember, nil, b.integerType(), b.result(b.own("count"))),

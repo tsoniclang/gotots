@@ -681,6 +681,10 @@ it must not pass the byte-coded target string to a host Unicode API and thereby
 UTF-8-encode it again. Host-text conversion is explicit and may decode UTF-8;
 raw-byte conversion preserves NUL and invalid UTF-8.
 
+The zero string and empty string constants name the runtime's immutable
+empty value directly. A zero-length view of existing storage is not a
+zero literal: it retains its origin and byte offset.
+
 One Go string window carries either the native byte-coded string itself or
 the actual byte storage region supplied by the pointer operation. Neither
 source needs a backing adapter. A text window shares its root's byte address

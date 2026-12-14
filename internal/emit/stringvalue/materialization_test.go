@@ -122,6 +122,8 @@ for (const offset of [0, 3, 3n, 9007199254740991n, 9007199254740993n]) {
     check(panics(() => addressed.slice(offset, BigInt(offset) + 2n).text()));
     check(positions[positions.length - 1] === 9007199254740993n + BigInt(offset));
 }
+check(panics(() => addressed.slice(3n, 3n).data()));
+check(positions[positions.length - 1] === 9007199254740996n);
 const reads = positions.length;
 check(addressed.slice(9007199254740993n, 9007199254740993n).text() === "");
 check(addressed.slice(0, 0).text() === "");

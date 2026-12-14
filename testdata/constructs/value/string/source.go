@@ -13,6 +13,11 @@ func ASCII() string {
 	return "Go"
 }
 
+func EmptyConstant() string {
+	const empty = ""
+	return empty + ""
+}
+
 func UTF8() string {
 	return "é"
 }

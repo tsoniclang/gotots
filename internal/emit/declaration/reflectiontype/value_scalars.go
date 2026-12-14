@@ -25,17 +25,9 @@ func basicValueProperties(
 	if err != nil {
 		return nil, err
 	}
-	zero, err := scalarZeroExpression(operationContext, factory, basic)
+	zero, err := scalarZeroExpression(operationContext, scaffold, basic)
 	if err != nil || zero == nil {
 		return nil, err
-	}
-	if basic.Info()&types.IsString != 0 {
-		stringZero, stringErr := stringvalue.FromText(operationContext, api.DirectExpression(zero))
-		if stringErr != nil {
-			return nil, stringErr
-		}
-		zero = stringZero.Value()
-		scaffold.requests = append(scaffold.requests, stringZero.Requests()...)
 	}
 	payload, payloadRequests, err := projectedScalarPayload(
 		context,
@@ -186,9 +178,10 @@ func basicValueProperties(
 // yield no zero evidence rather than an approximate literal.
 func scalarZeroExpression(
 	context api.Context,
-	factory tsgo.Factory,
+	scaffold *locationScaffold,
 	basic *types.Basic,
 ) (tsgo.Expression, error) {
+	factory := scaffold.factory
 	info := basic.Info()
 	switch {
 	case basic.Kind() == types.UnsafePointer:
@@ -196,7 +189,12 @@ func scalarZeroExpression(
 	case info&types.IsBoolean != 0:
 		return factory.FalseLiteral(), nil
 	case info&types.IsString != 0:
-		return factory.StringLiteral("", tsgo.TokenFlagsNone), nil
+		zero, err := stringvalue.Empty(context)
+		if err != nil {
+			return nil, err
+		}
+		scaffold.requests = append(scaffold.requests, zero.Requests()...)
+		return zero.Value(), nil
 	case info&types.IsFloat != 0:
 		return factory.NumericLiteral("0", tsgo.TokenFlagsNone), nil
 	case info&types.IsInteger != 0:

@@ -19,7 +19,7 @@ export class GoString {
         if (region === void 0) {
             if (length != 0)
                 GoPanic.raiseRuntime("unsafe string on nil pointer");
-            return GoString.fromText("");
+            return GoString.empty;
         }
         return new GoString(region, 0, length, void 0);
     }
