@@ -108,7 +108,5 @@ const (
 	RuntimeRegionRead                 RuntimeSymbol = 1412
 	RuntimeRegionWrite                RuntimeSymbol = 1413
 	RuntimeRegionView                 RuntimeSymbol = 1414
-	RuntimeStringTextBacking          RuntimeSymbol = 1500
-	RuntimeStringPointerBacking       RuntimeSymbol = 1501
 	RuntimeStringValue                RuntimeSymbol = 1502
 )

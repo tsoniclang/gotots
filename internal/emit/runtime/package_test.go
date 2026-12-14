@@ -272,20 +272,18 @@ func TestDependencyClosureIncludesEveryTransitiveOwner(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[api.RuntimeSymbol]struct{}{
-		api.RuntimeArray:                {},
-		api.RuntimeIntegerDivide:        {},
-		api.RuntimePanic:                {},
-		api.RuntimePanicValue:           {},
-		api.RuntimeInterfaceValue:       {},
-		api.RuntimeErrorMethodToken:     {},
-		api.RuntimeRuntimeErrorToken:    {},
-		api.RuntimeStorageRegion:        {},
-		api.RuntimeRegionAddress:        {},
-		api.RuntimeRegionRead:           {},
-		api.RuntimeRegionWrite:          {},
-		api.RuntimeStringTextBacking:    {},
-		api.RuntimeStringPointerBacking: {},
-		api.RuntimeStringValue:          {},
+		api.RuntimeArray:             {},
+		api.RuntimeIntegerDivide:     {},
+		api.RuntimePanic:             {},
+		api.RuntimePanicValue:        {},
+		api.RuntimeInterfaceValue:    {},
+		api.RuntimeErrorMethodToken:  {},
+		api.RuntimeRuntimeErrorToken: {},
+		api.RuntimeStorageRegion:     {},
+		api.RuntimeRegionAddress:     {},
+		api.RuntimeRegionRead:        {},
+		api.RuntimeRegionWrite:       {},
+		api.RuntimeStringValue:       {},
 	}
 	if len(closure) != len(want) {
 		t.Fatalf("runtime closure = %v, want %v", closure, want)

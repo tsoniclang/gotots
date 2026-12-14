@@ -25,10 +25,6 @@ func Build(factory tsgo.Factory, symbol api.RuntimeSymbol) (tsgo.Statement, erro
 	}
 	target := builder{factory: factory}
 	switch symbol {
-	case api.RuntimeStringTextBacking:
-		return target.textBacking(contract.ExportedName()), nil
-	case api.RuntimeStringPointerBacking:
-		return target.pointerBacking(contract.ExportedName()), nil
 	case api.RuntimeStringValue:
 		return target.value(contract.ExportedName()), nil
 	default:
@@ -39,9 +35,9 @@ func Build(factory tsgo.Factory, symbol api.RuntimeSymbol) (tsgo.Statement, erro
 func (b builder) value(name string) tsgo.Statement {
 	byteType := b.reference("uint8")
 	stringType := b.reference(name)
-	backingType := b.factory.UnionTypeNode([]tsgo.TypeNode{b.reference("GoStringTextBacking"), b.reference("GoStringPointerBacking")})
-	newValue := func(backing, offset, length tsgo.Expression) tsgo.Expression {
-		return b.factory.NewExpression(b.id(name), nil, []tsgo.Expression{backing, offset, length})
+	backingType := b.factory.UnionTypeNode([]tsgo.TypeNode{b.textType(), memoryview.RegionType(b.factory, byteType)})
+	newValue := func(backing, offset, length, root tsgo.Expression) tsgo.Expression {
+		return b.factory.NewExpression(b.id(name), nil, []tsgo.Expression{backing, offset, length, root})
 	}
 	start, end := b.id("start"), b.id("end")
 	invalidSlice := b.binary(b.binary(start, tsgo.BinaryOperatorLessThanToken, b.number("0")), tsgo.BinaryOperatorBarBarToken,
@@ -53,14 +49,17 @@ func (b builder) value(name string) tsgo.Statement {
 	region := b.id("region")
 	return typescriptclass.Declaration(b.factory, []tsgo.ModifierLike{b.factory.ExportKeyword()}, b.id(name), nil, nil, []tsgo.ClassElement{
 		b.factory.PropertyDeclaration([]tsgo.ModifierLike{b.factory.StaticKeyword(), b.factory.ReadonlyKeyword()}, b.id("empty"), nil,
-			stringType, newValue(b.factory.NewExpression(b.id("GoStringTextBacking"), nil, []tsgo.Expression{b.text("")}), b.number("0"), b.number("0"))),
+			stringType, newValue(b.text(""), b.number("0"), b.number("0"), b.undefined())),
+		b.factory.PropertyDeclaration([]tsgo.ModifierLike{b.factory.DeclareKeyword(), b.factory.PrivateKeyword()}, b.id("storage"),
+			b.factory.QuestionToken(), b.factory.ArrayTypeNode(byteType), nil),
 		b.factory.ConstructorDeclaration([]tsgo.ModifierLike{b.factory.PrivateKeyword()}, nil, []tsgo.ParameterDeclaration{
 			b.fieldParameter("backing", backingType), b.fieldParameter("offset", b.integerType()), b.fieldParameter("count", b.integerType()),
+			b.fieldParameter("root", b.optional(stringType)),
 		}, nil, b.factory.Block(nil, true)),
 		b.staticMethod(FromTextMember, []tsgo.ParameterDeclaration{b.parameter("value", b.textType())}, stringType,
 			b.factory.IfStatement(b.binary(b.member(b.id("value"), "length"), tsgo.BinaryOperatorEqualsEqualsEqualsToken, b.number("0")),
 				b.result(b.member(b.id(name), "empty")), nil),
-			b.result(newValue(b.factory.NewExpression(b.id("GoStringTextBacking"), nil, []tsgo.Expression{b.id("value")}), b.number("0"), b.member(b.id("value"), "length")))),
+			b.result(newValue(b.id("value"), b.number("0"), b.member(b.id("value"), "length"), b.undefined()))),
 		b.staticMethod(FromRegionMember, []tsgo.ParameterDeclaration{
 			b.parameter("region", b.optional(memoryview.RegionType(b.factory, byteType))), b.parameter("length", b.integerType()),
 		}, stringType,
@@ -69,21 +68,28 @@ func (b builder) value(name string) tsgo.Statement {
 				b.factory.IfStatement(b.binary(b.id("length"), tsgo.BinaryOperatorExclamationEqualsToken, b.number("0")), b.fail("unsafe string on nil pointer"), nil),
 				b.result(b.call(b.member(b.id(name), FromTextMember), b.text(""))),
 			}, true), nil),
-			b.result(newValue(b.factory.NewExpression(b.id("GoStringPointerBacking"), nil, []tsgo.Expression{region}), b.number("0"), b.id("length")))),
+			b.result(newValue(region, b.number("0"), b.id("length"), b.undefined()))),
 		b.method(SourceLengthMember, nil, b.integerType(), b.result(b.own("count"))),
 		b.equal(stringType),
-		b.method(TextMember, nil, b.textType(), b.result(b.call(b.member(b.own("backing"), TextMember), b.own("offset"), b.own("count")))),
-		b.method(DataMember, nil, b.optional(b.reference("Pointer", byteType)), b.result(b.call(b.member(b.own("backing"), "address"), b.own("offset")))),
+		b.textContent(name),
+		b.regionText(),
+		b.dataAddress(),
 		b.method(ReadMember, []tsgo.ParameterDeclaration{b.parameter("index", b.integerType())}, byteType,
 			b.factory.IfStatement(invalidIndex, b.fail("Go string index out of range"), nil),
-			b.result(b.call(b.member(b.own("backing"), ReadMember), b.exactArithmetic(b.own("offset"), tsgo.BinaryOperatorPlusToken, index)))),
+			b.factory.IfStatement(b.nativeText(b.own("backing")),
+				b.result(b.factory.AsExpression(b.call(b.member(b.own("backing"), "charCodeAt"),
+					b.binary(b.call(b.id("Number"), b.own("offset")), tsgo.BinaryOperatorPlusToken, b.call(b.id("Number"), index))), byteType)), nil),
+			b.result(b.factory.CallExpression(b.id("goRegionRead"), nil, []tsgo.TypeNode{byteType}, []tsgo.Expression{
+				b.own("backing"), b.exactArithmetic(b.own("offset"), tsgo.BinaryOperatorPlusToken, index),
+			}, tsgo.NodeFlagsNone))),
 		b.method(SliceMember, []tsgo.ParameterDeclaration{b.parameter("low", b.integerType()),
 			b.factory.ParameterDeclaration(nil, nil, b.id("high"), b.factory.QuestionToken(), b.integerType(), nil)}, stringType,
 			b.variable("start", b.id("low")),
 			b.variable("end", b.binary(b.id("high"), tsgo.BinaryOperatorQuestionQuestionToken, b.own("count"))),
 			b.factory.IfStatement(invalidSlice, b.fail("Go string slice bounds out of range"), nil),
 			b.result(newValue(b.own("backing"), b.exactArithmetic(b.own("offset"), tsgo.BinaryOperatorPlusToken, start),
-				b.exactArithmetic(end, tsgo.BinaryOperatorMinusToken, start)))),
+				b.exactArithmetic(end, tsgo.BinaryOperatorMinusToken, start),
+				b.factory.ConditionalExpression(b.nativeText(b.own("backing")), b.factory.QuestionToken(), b.textRoot(), b.factory.ColonToken(), b.undefined())))),
 	})
 }
 
@@ -94,7 +100,7 @@ func (b builder) equal(stringType tsgo.TypeNode) tsgo.MethodDeclaration {
 	differentLength := b.binary(b.binary(count, tsgo.BinaryOperatorLessThanToken, otherCount),
 		tsgo.BinaryOperatorBarBarToken, b.binary(count, tsgo.BinaryOperatorGreaterThanToken, otherCount))
 	isText := func(value tsgo.Expression) tsgo.Expression {
-		return b.binary(b.member(value, "backing"), tsgo.BinaryOperatorInstanceOfKeyword, b.id("GoStringTextBacking"))
+		return b.nativeText(b.member(value, "backing"))
 	}
 	receiver := b.factory.ThisExpression()
 	index := b.id("index")

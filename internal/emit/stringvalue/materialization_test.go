@@ -13,6 +13,11 @@ func TestPointerStringMaterializationRetainsExactIndexDomains(t *testing.T) {
 	emission := compileStringFixture(t)
 	directory := t.TempDir()
 	paths, _, printed := materializeStringProgram(t, directory, emission)
+	for _, removed := range []string{"GoStringTextBacking", "GoStringPointerBacking"} {
+		if strings.Contains(printed, removed) {
+			t.Fatalf("string still allocates a %s adapter", removed)
+		}
+	}
 	for _, required := range []string{
 		"Number.isSafeInteger(numericStart)",
 		"Number.isSafeInteger(numericLength)",
@@ -31,12 +36,12 @@ func TestPointerStringMaterializationRetainsExactIndexDomains(t *testing.T) {
 	var body tsgo.Block
 	for _, statement := range valueFile.Statements() {
 		class, ok := statement.(tsgo.ClassDeclaration)
-		if !ok || class.Name().Text() != "GoStringPointerBacking" {
+		if !ok || class.Name().Text() != "GoString" {
 			continue
 		}
 		for _, member := range class.Members() {
 			method, ok := member.(tsgo.MethodDeclaration)
-			if ok && method.Name().(tsgo.Identifier).Text() == "text" {
+			if ok && method.Name().(tsgo.Identifier).Text() == "regionText" {
 				body = method.Body().(tsgo.Block)
 			}
 		}
@@ -58,61 +63,68 @@ func TestPointerStringMaterializationRetainsExactIndexDomains(t *testing.T) {
 		t.Fatal("unconditional BigInt-loop mutation passed")
 	}
 	runner := filepath.Join(directory, "materialization.ts")
-	writeFile(t, runner, `import { GoStringPointerBacking } from "./runtime/string-value.js";
+	writeFile(t, runner, `import { GoString } from "./runtime/string-value.js";
 import type { uint8 } from "@tsonic/core/types.js";
 
 function check(value: boolean): void { if (!value) throw new Error("materialization mismatch"); }
 function panics(operation: () => void): boolean {
     try { operation(); return false; } catch { return true; }
 }
+const text = "\0\x80\xffA";
+const root = GoString.fromText(text);
+const nested = root.slice(1n).slice(1, 3n);
+check(root.text() === text && nested.text() === "\xffA" && nested.read(0n) === 255);
+check(nested.slice(2).text() === "" && nested.slice(2).data() === undefined);
+check(panics(() => nested.read(2)) && panics(() => nested.slice(-1)));
 const values: uint8[] = [9, 0, 128, 255, 65, 10];
-const backing = new GoStringPointerBacking({ kind: "indexed", values, offset: 1 });
+const backing = GoString.fromRegion({ kind: "indexed", values, offset: 1 }, 4);
 for (let low = 0; low <= 4; low++) {
     for (let length = 0; length <= 4 - low; length++) {
         const expected = String.fromCharCode(...values.slice(1 + low, 1 + low + length));
         for (const start of [low, BigInt(low)]) {
             for (const count of [length, BigInt(length)]) {
-                check(backing.text(start, count) === expected);
+                const end = typeof count === "bigint" ? BigInt(start) + count : Number(start) + count;
+                check(backing.slice(start, end).text() === expected);
             }
         }
     }
 }
 values[2] = 42;
-check(backing.text(1, 1) === "*");
-check(backing.text(1n, 1n) === "*");
-check(panics(() => backing.text(0.5, 0)));
+check(backing.slice(1, 2).text() === "*");
+check(backing.slice(1n, 2n).text() === "*");
+check(panics(() => backing.slice(0.5, 0.5).text()));
 delete values[2];
-check(panics(() => backing.text(0, 3)));
-check(panics(() => backing.text(0n, 3n)));
+check(panics(() => backing.slice(0, 3).text()));
+check(panics(() => backing.slice(0n, 3n).text()));
 
 const many: uint8[] = Array.from({ length: 8195 }, (_, index) => (index % 256) as uint8);
-const large = new GoStringPointerBacking({ kind: "indexed", values: many, offset: 1 });
+const large = GoString.fromRegion({ kind: "indexed", values: many, offset: 1 }, many.length - 1);
 for (const length of [0, 1, 4095, 4096, 4097, 8192, 8193]) {
     const expected = String.fromCharCode(...many.slice(1, 1 + length));
-    check(large.text(0, length) === expected);
-    check(large.text(0n, BigInt(length)) === expected);
+    check(large.slice(0, length).text() === expected);
+    check(large.slice(0n, BigInt(length)).text() === expected);
 }
 many[4097] = 33;
-check(large.text(4096, 1) === "!");
+check(large.slice(4096, 4097).text() === "!");
 delete many[4097];
-check(panics(() => large.text(0, 4097)));
+check(panics(() => large.slice(0, 4097).text()));
 
 const positions: bigint[] = [];
-const addressed = new GoStringPointerBacking({
+const addressed = GoString.fromRegion({
     kind: "pointer", offset: 9007199254740993n,
     at(index: number | bigint): never {
         check(typeof index === "bigint");
         positions.push(BigInt(index));
         throw new Error("observed exact position before load");
     },
-});
+}, 9007199254740995n);
 for (const offset of [0, 3, 3n, 9007199254740991n, 9007199254740993n]) {
-    check(panics(() => addressed.text(offset, 2)));
+    check(panics(() => addressed.slice(offset, BigInt(offset) + 2n).text()));
     check(positions[positions.length - 1] === 9007199254740993n + BigInt(offset));
 }
 const reads = positions.length;
-check(addressed.text(9007199254740993n, 0n) === "");
-check(addressed.text(0, 0) === "");
+check(addressed.slice(9007199254740993n, 9007199254740993n).text() === "");
+check(addressed.slice(0, 0).text() === "");
 check(positions.length === reads);
 console.log("materialization exact");
 `)

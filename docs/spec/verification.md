@@ -441,6 +441,11 @@ Each type/value family has focused differentials and mutations:
 | strings | bytes/runes, indexing, range, slicing, conversions, host text/raw-byte boundaries |
 | defined types | identity, native fixed-width numerics with value/pointer methods, projection/wrap, method calls/expressions/values, interfaces, nil-capable families |
 
+String proof requires a single descriptor over native byte text or a region.
+Reject extra backing constructors. Exercise mixed index widths, large
+offsets, invalid bytes, address identity through nested text slices before
+and after the root is addressed, and the original live region after slicing.
+
 Large-static-array proof includes a keyed sparse literal above the 4096-entry
 readable-AST ceiling with negative and unsigned values, zero-filled holes, and
 both integer profiles. Artifact inspection requires one string payload and no

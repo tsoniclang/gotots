@@ -681,6 +681,14 @@ it must not pass the byte-coded target string to a host Unicode API and thereby
 UTF-8-encode it again. Host-text conversion is explicit and may decode UTF-8;
 raw-byte conversion preserves NUL and invalid UTF-8.
 
+One Go string window carries either the native byte-coded string itself or
+the actual byte storage region supplied by the pointer operation. Neither
+source needs a backing adapter. A text window shares its root's byte address
+storage, allocated only on the first address request. Its native text, length,
+byte indexing and slicing never require that storage. Region views preserve
+the reached original address, offset and length even beyond the exact host
+number domain. Equality need not materialize a region to compare bytes.
+
 Defined-value representation is selected once from the complete `go/types`
 declaration, never from a use site. Every non-generic source-owned defined
 fixed-width integer uses a plain named TypeScript alias over its selected

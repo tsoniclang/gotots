@@ -15,7 +15,13 @@ func EmptyString() bool {
 func RetainedStringLocation() bool {
 	bytes := []byte{0xff, 65}
 	text := unsafe.String(&bytes[0], len(bytes))
-	return unsafe.StringData(text) == &bytes[0] && unsafe.StringData(text[1:]) == &bytes[1]
+	native := string([]byte{0, 0xff, 65, 66})
+	nested := native[1:][1:3]
+	first := unsafe.StringData(nested)
+	root := unsafe.Slice(unsafe.StringData(native), len(native))
+	return unsafe.StringData(text) == &bytes[0] && unsafe.StringData(text[1:]) == &bytes[1] &&
+		first == &root[2] && unsafe.StringData(native[2:]) == first &&
+		unsafe.StringData(nested[1:]) == &root[3] && root[1] == 0xff && *first == 65
 }
 
 func EmptyPointerView() bool {
