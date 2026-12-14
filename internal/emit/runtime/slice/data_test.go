@@ -27,7 +27,7 @@ func AggregateData(values [][2]Record) *[2]Record { return unsafe.SliceData(valu
 	for _, required := range []string{
 		"goSliceData<uint32>",
 		"goSliceData<Pointer<uint32> | undefined>",
-		"projectPointer<Record$Storage, Record>",
+		"goSliceData<Record$Storage>",
 		"projectPointer<typeof GoComplex128Storage, GoComplex128>",
 	} {
 		if !strings.Contains(printed.source, required) {
@@ -46,7 +46,7 @@ func AggregateData(values [][2]Record) *[2]Record { return unsafe.SliceData(valu
 		!regexp.MustCompile(`if \(this.capacity === 0\)\s*(?:\{\s*)?return allocatePointer<T>\(zero\(\)\);`).MatchString(printed.runtime) {
 		test.Fatal("zero construction is not confined to the unspecified empty address")
 	}
-	for _, forbidden := range []string{"memoryLayout", "toRawPointer", " as any", " as unknown"} {
+	for _, forbidden := range []string{"projectPointer<Record$Storage, Record>", "memoryLayout", "toRawPointer", " as any", " as unknown"} {
 		if strings.Contains(printed.source+printed.runtime, forbidden) {
 			test.Fatalf("slice data required %q", forbidden)
 		}

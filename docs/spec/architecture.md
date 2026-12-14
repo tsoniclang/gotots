@@ -103,6 +103,14 @@ a static operation and does not add instance state. External provider and
 physical memory contracts remain independent. Do not infer eligibility from
 printed shape, cache per-address wrappers or suppress an actual conversion.
 
+For an ordinary address of a stored concrete named record with this exact
+identity layout, the storage location is the logical location. For example,
+`&pair.Left` with `Left Counter` returns the field address, not a projection
+calling two identity functions. This includes the forward address of an
+embedded prefix: registration still precedes returning the original address.
+For a nonidentity record keep the bidirectional view. This decision does not
+change raw-memory layout or the semantics of conversion between Go types.
+
 Zero, copy,
 equality, hash, conversion, storage, and assignment members are reconstructed
 only when an exact use demands that member. Positional `$make` is not a general

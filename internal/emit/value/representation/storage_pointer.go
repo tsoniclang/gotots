@@ -8,6 +8,7 @@ import (
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	memorymarker "github.com/tsoniclang/gotots/internal/emit/marker/memory"
 	pointermarker "github.com/tsoniclang/gotots/internal/emit/marker/pointer"
+	"github.com/tsoniclang/gotots/internal/emit/value/namedstructstorage"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
@@ -56,6 +57,17 @@ func (owner Owner) projectStoredPointer(context api.Context, source ast.Node, so
 	)
 	if err != nil {
 		return api.ExpressionEmission{}, err
+	}
+	if _, _, named := namedStruct(sourceType); named && !physical {
+		direct, err := namedstructstorage.Identity(context, sourceType)
+		if err != nil {
+			return api.ExpressionEmission{}, err
+		}
+		if direct {
+			return api.NewExpressionEmission(pointer.Before(), pointer.Value(), api.CombineRequests(
+				pointer.Requests(), logicalType.Requests(), storageType.Requests(),
+			))
+		}
 	}
 	storageName, err := context.Names().Temporary(api.TemporaryConversionOperand)
 	if err != nil {
