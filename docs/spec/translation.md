@@ -1718,6 +1718,12 @@ new seeds are process-local random nonzero values and a zero seed panics.
 Hash results are unsigned 64-bit values, not a stable cross-process format.
 Within a process the same seed and bytes select the same result. Seed bits
 are private; there is no user-provided integer seed or host string encoding.
+The seeded byte hash keeps both 32-bit halves in the block loop. Multiplying
+two unsigned words and folding their 128-bit product by XOR uses base-65536
+partial products. Each column has at most four 16-bit products and a carry,
+so it is an exact integer below 2^35. Only the exported result and seed
+representation require a 64-bit integer conversion. Neither the 128-byte
+block boundaries nor the order of byte-window reads may change.
 
 Every environment-owned standard-library or toolchain reference selects exactly one
 implementation route—provider binding, compiler intrinsic, generated runtime

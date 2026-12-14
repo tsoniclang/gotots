@@ -564,6 +564,12 @@ subsequent control flow. Adding a runtime wrapper or coercion, restoring the
 former empty-method-set restriction, or restoring a class-member method route
 fails the same family gate.
 
+For seeded string hashing compare the high/low XOR fold against a full
+unsigned 128-bit product, including maximal carries and alternating high
+bits. Exercise seed assignment, zero rejection and every byte of sliced
+inputs across block boundaries. Check the public result with identical
+process keys on both sides of a change to the arithmetic kernel.
+
 Unsafe-pointer proof separates identity, writable storage, and physical native
 addresses. Fixtures convert typed locations to raw pointers and back, perform
 byte-offset accesses, cover nil, copies, equality, hashing, and map keys, and
