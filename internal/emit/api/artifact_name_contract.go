@@ -323,6 +323,8 @@ func TemporaryPrefix(kind TemporaryKind) (string, error) {
 		return "selectCase", nil
 	case TemporaryRangeReturn:
 		return "rangeResult", nil
+	case TemporaryGenericOperation:
+		return "op", nil
 	default:
 		return "", &NameError{
 			Reason: fmt.Sprintf("temporary kind %d is invalid", kind),

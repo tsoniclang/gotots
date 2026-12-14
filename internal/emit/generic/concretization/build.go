@@ -12,13 +12,22 @@ import (
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
+type Definition struct {
+	Facades    []tsgo.Statement
+	Operations []tsgo.Statement
+}
+
+func (definition *Definition) Statements() []tsgo.Statement {
+	return append(definition.Facades, definition.Operations...)
+}
+
 func Build(
 	context api.Context,
 	children api.ChildEmitter,
 	artifact *api.GeneratedArtifact,
 	modifiers []tsgo.ModifierLike,
 	deferred bool,
-) ([]tsgo.Statement, []api.RootRequest, error) {
+) (*Definition, []api.RootRequest, error) {
 	concretization, ok := artifact.GenericConcretization()
 	if !ok || artifact.TargetName() == "" {
 		return nil, nil, &api.InvariantError{
@@ -95,6 +104,7 @@ func Build(
 		call                   api.ExpressionEmission
 		deferredCall           api.ExpressionEmission
 		typeRequests           []api.RootRequest
+		operations             []tsgo.Statement
 		providerKernelBoundary bool
 	)
 	if declaration.Recv() == nil {
@@ -128,6 +138,10 @@ func Build(
 		)
 		if joinErr != nil {
 			return nil, nil, joinErr
+		}
+		operations, err = declareOperations(context, mechanics)
+		if err != nil {
+			return nil, nil, err
 		}
 		kernelArguments := sourceArguments
 		var kernelBefore []tsgo.Statement
@@ -236,6 +250,10 @@ func Build(
 		if joinErr != nil {
 			return nil, nil, joinErr
 		}
+		operations, err = declareOperations(context, mechanics[:len(capabilities)])
+		if err != nil {
+			return nil, nil, err
+		}
 		selectedCall, callRequests, callErr := callable.SelectedMethodCall(
 			context,
 			owner,
@@ -336,7 +354,7 @@ func Build(
 			),
 		)
 	}
-	return statements, api.CombineRequests(
+	return &Definition{Facades: statements, Operations: operations}, api.CombineRequests(
 		targetSignature.Requests(),
 		capabilityRequests,
 		typeRequests,
@@ -344,6 +362,40 @@ func Build(
 		deferredCall.Requests(),
 		recoveryRequests,
 	), nil
+}
+
+func declareOperations(context api.Context, arguments []tsgo.Expression) ([]tsgo.Statement, error) {
+	factory := context.Factory()
+	var declarations []tsgo.Statement
+	for index, argument := range arguments {
+		if _, named := argument.(tsgo.Identifier); named {
+			continue
+		}
+		operation, ok := argument.(tsgo.ArrowFunction)
+		if !ok || len(operation.Modifiers()) != 0 || operation.Type() == nil {
+			return nil, &api.InvariantError{
+				Role:   context.Role(),
+				Reason: "concrete kernel operation lacks a typed synchronous implementation",
+			}
+		}
+		body, ok := operation.Body().(tsgo.Block)
+		if !ok {
+			return nil, &api.InvariantError{
+				Role:   context.Role(),
+				Reason: "concrete kernel operation lacks its statement body",
+			}
+		}
+		name, err := context.Names().Temporary(api.TemporaryGenericOperation)
+		if err != nil {
+			return nil, err
+		}
+		declarations = append(declarations, factory.FunctionDeclaration(
+			nil, nil, factory.Identifier(name), operation.TypeParameters(),
+			operation.Parameters(), operation.Type(), body,
+		))
+		arguments[index] = factory.Identifier(name)
+	}
+	return declarations, nil
 }
 
 func ExactRequirement(

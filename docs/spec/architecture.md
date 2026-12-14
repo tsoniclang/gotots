@@ -1382,16 +1382,17 @@ first-class operation bag, or runtime selection. Kernel, facade, and operation
 identities derive from Go declaration identity plus exact type arguments, not
 source position or target spelling.
 
-An exact concrete operation is emitted as one typed inline arrow at that facade
-call when no separately shared semantic owner is required. It does not create a
-standalone capability declaration or module. Constraint-method dispatch and a
-transported deferred-callable registry remain named only when their independent
-effect or registry contract is itself the shared owner. Thus `Add[int32]` calls
-its kernel with `(left, right) => left + right`; it does not import a generated
-`$goCapability_*` function. The child-emission boundary owns this operation
-construction for every call, value, method, provider, and nested-generic path;
-the generated-artifact builder rejects an ordinary concrete operation rather
-than recreating the removed standalone route.
+Each closed facade binds its exact operations once in its own scope. A typed
+private function next to the facade supplies each ordinary operation, including
+to the deferred entry when present. Function declarations are available during
+cyclic module evaluation. They belong to the same artifact, are not exported,
+and do not enter the facade's observable contract. Operations for a local type
+stay beside its lexical facade. Only the function is shared: its body,
+including any allocation, panic or conversion, runs on each kernel request.
+Open forwarding retains the enclosing operation parameters and lexical scope.
+Constraint methods and deferred registries retain their own required shared
+identities. The child-emission boundary constructs the exact operation once;
+no standalone ordinary capability artifact or import is permitted.
 
 Concretization and operation display names are semantic and source-derived. A
 function uses its declaration name, a method also uses its receiver, concrete

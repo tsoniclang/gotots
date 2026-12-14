@@ -1395,11 +1395,17 @@ function Add$kernel<T>(
 }
 
 function Add$int(left: int, right: int): int {
-  return Add$kernel((a, b) => a + b, left, right);
+  return Add$kernel(addInt, left, right);
+}
+function addInt(a: int, b: int): int {
+  return a + b;
 }
 
 function Add$string(left: gostring, right: gostring): gostring {
-  return Add$kernel((a, b) => a + b, left, right);
+  return Add$kernel(addString, left, right);
+}
+function addString(a: gostring, b: gostring): gostring {
+  return GoString.fromText(a.text() + b.text());
 }
 ```
 

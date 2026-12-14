@@ -421,7 +421,8 @@ func TestGenericReceiverMethodWithoutRecoverDefersThroughOrdinaryEntry(t *testin
 				"export class Box<T>",
 				"static store$kernel<T>(",
 				"export function Box$store$int32",
-				"$kernel<int32>($argument0, ($argument0: int32, $argument1: int32): int32 =>",
+				"$kernel<int32>($argument0, op, op2, op3)",
+				"\nfunction op($argument0: int32, $argument1: int32): int32 {",
 				"deferredCall",
 				"$go$recovery",
 			} {
@@ -436,6 +437,7 @@ func TestGenericReceiverMethodWithoutRecoverDefersThroughOrdinaryEntry(t *testin
 			for _, forbidden := range []string{
 				"deferredCalls",
 				"export function Box_store(",
+				"$kernel<int32>($argument0, (",
 				"$kernel$deferred",
 				"$deferred($go$recovery",
 				"GoDeferredRegistry",
