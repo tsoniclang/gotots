@@ -1552,6 +1552,12 @@ source `break` plus the enclosing source loop's `continue`. Switches outside
 that exact class use the general conditional-selection route before the same
 ordered execution owner.
 
+Both native selection forms compare strings by byte content. A checked string
+constant in a case label becomes a native literal with one code unit per Go
+byte, including when folded or of defined string type. Do not materialize a
+string descriptor to immediately read its content. Dynamic cases retain their
+own reached evaluation, projection and order.
+
 An expressionless Go switch whose case expressions have no prerequisites and
 whose clauses do not fall through emits an ordered `if`/`else if` chain inside
 that break label. It never emits `switch (true)`: TypeScript may incorrectly
@@ -1712,6 +1718,12 @@ new seeds are process-local random nonzero values and a zero seed panics.
 Hash results are unsigned 64-bit values, not a stable cross-process format.
 Within a process the same seed and bytes select the same result. Seed bits
 are private; there is no user-provided integer seed or host string encoding.
+The seeded byte hash keeps both 32-bit halves in the block loop. Multiplying
+two unsigned words and folding their 128-bit product by XOR uses base-65536
+partial products. Each column has at most four 16-bit products and a carry,
+so it is an exact integer below 2^35. Only the exported result and seed
+representation require a 64-bit integer conversion. Neither the 128-byte
+block boundaries nor the order of byte-window reads may change.
 
 Every environment-owned standard-library or toolchain reference selects exactly one
 implementation route—provider binding, compiler intrinsic, generated runtime

@@ -2,14 +2,9 @@ package runtimecontract
 
 func descriptorRuntimeContract(symbol RuntimeSymbol) (RuntimeSymbolContract, bool) {
 	switch symbol {
-	case RuntimeStringTextBacking:
-		return runtimeContract(RuntimeModuleStringValue, "runtime/string-value.ts", "GoStringTextBacking", true), true
-	case RuntimeStringPointerBacking:
-		return runtimeContract(RuntimeModuleStringValue, "runtime/string-value.ts", "GoStringPointerBacking", true,
-			RuntimeStorageRegion, RuntimeRegionAddress, RuntimeRegionRead), true
 	case RuntimeStringValue:
 		return runtimeContract(RuntimeModuleStringValue, "runtime/string-value.ts", "GoString", true,
-			RuntimeStringTextBacking, RuntimeStringPointerBacking, RuntimeStorageRegion, RuntimePanic), true
+			RuntimeStorageRegion, RuntimeRegionAddress, RuntimeRegionRead, RuntimeRegionView, RuntimePanic), true
 	case RuntimeStorageRegion:
 		contract := runtimeContract(RuntimeModuleMemoryView, "runtime/memory-view.ts", "GoStorageRegion", true)
 		contract.typeOnly = true

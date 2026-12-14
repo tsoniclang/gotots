@@ -82,7 +82,28 @@ captures only the source expressions needed before declaration-order argument
 placement. When exact demand selects canonical storage, source construction
 uses the class's public `$fromStorage` operation with the one already-required
 named storage object, including `{}` for an empty struct; it never reaches
-through a constructor whose implementation may be private. Zero, copy,
+through a constructor whose implementation may be private.
+
+When a concrete nonempty record has exactly its storage fields as its whole
+instance surface, the storage object **is** the logical value. For example,
+`type Counter struct { Count int32 }` needs no wrapper to read through a
+pointer. Both typed storage projections return their input; declared fields
+require no JavaScript accessors. A fresh construction or Go value copy still
+creates fresh storage. Distinct named records remain incompatible through an
+erased private brand; the storage shape itself is deliberately assignable.
+Eligibility is decided from the complete concrete declaration. Check embedded
+and other by-value record fields by the same rule, sharing the decision for
+repeated types. A pointer field is a leaf, not permission to follow the
+pointee. An identity projection inside another record needs no conversion.
+Demand for an associated storage type does not itself add instance state:
+the two identity cases below use the logical type. Open or instantiated
+generic layouts, opaque layouts, extra instance contracts, value methods,
+blank slots and actual nonidentity fields preclude a direct view. A pointer receiver is
+a static operation and does not add instance state. External provider and
+physical memory contracts remain independent. Do not infer eligibility from
+printed shape, cache per-address wrappers or suppress an actual conversion.
+
+Zero, copy,
 equality, hash, conversion, storage, and assignment members are reconstructed
 only when an exact use demands that member. Positional `$make` is not a general
 struct-construction route; it is permitted only as the exact callable facet of
@@ -99,6 +120,14 @@ after addressability selects canonical storage, both the class and `value`'s
 owning function are transactionally rebuilt to `Record.$fromStorage({ Value:
 4 })`.
 No encounter-order flag or second representation registry is retained.
+
+Local named record bindings carry their Go type independently of the
+construction surface. A zero field does not narrow a writable pointer to
+`undefined` when an identity projection disappears. Both forms of aggregate
+append bind the original receiver with the runtime slice type of the selected
+storage element. The loop-carried result must not determine its own input type
+through a write back to the same field. These are erased type annotations, not
+extra copies or surviving identity calls.
 
 ## Source Selection
 
@@ -665,6 +694,18 @@ it must not pass the byte-coded target string to a host Unicode API and thereby
 UTF-8-encode it again. Host-text conversion is explicit and may decode UTF-8;
 raw-byte conversion preserves NUL and invalid UTF-8.
 
+The zero string and empty string constants name the runtime's immutable
+empty value directly. A zero-length view of existing storage is not a
+zero literal: it retains its origin and byte offset.
+
+One Go string window carries either the native byte-coded string itself or
+the actual byte storage region supplied by the pointer operation. Neither
+source needs a backing adapter. A text window shares its root's byte address
+storage, allocated only on the first address request. Its native text, length,
+byte indexing and slicing never require that storage. Region views preserve
+the reached original address, offset and length even beyond the exact host
+number domain. Equality need not materialize a region to compare bytes.
+
 Defined-value representation is selected once from the complete `go/types`
 declaration, never from a use site. Every non-generic source-owned defined
 fixed-width integer uses a plain named TypeScript alias over its selected
@@ -772,15 +813,22 @@ An open type argument selects this operation only at its concrete binding.
 
 Each selected concrete enclosing declaration owns the inverse of its field
 address projection. Explicit addresses and promoted pointer receivers retain
-the original typed parent location against the stable, unwrapped storage of
-the actual child. The association is weak, never copied with Go values, and
-only required where the inverse is demanded. One module-private constant
+the original typed parent location against the innermost unwrapped storage
+along that same nonempty inline prefix. Both ends select this key using the
+same field identities and sizes; do not enter opaque provider storage.
+For `Outer{Layer{Header}}`, the addresses of both `Layer` and `Header` identify
+the same `Header` storage, even when starting at the intermediate field.
+Assignment preserves this storage; a copy has separate storage. The association
+is weak, never copied with Go values, and only required where the inverse is
+demanded. One module-private constant
 holds the weak map for that declaration. The file's name owner reserves its
 binding against source, import and generated names. It is not a static class property:
 location bookkeeping must not expose mutable class state or prevent direct
 reuse of the stateless storage conversions. It contains no second cell,
-layout or address identity. Recovery walks the exact relationships in reverse
-and preserves nil. A missing relationship fails before access; it cannot
+layout or address identity. Recovery evaluates the operand once, preserves
+nil without loading it, and queries only the requested enclosing declaration.
+Intermediate declarations require no tables merely to reach that declaration.
+A missing relationship fails before access; it cannot
 manufacture a parent. No content test, kind tag, type assertion or byte view
 can substitute for the original location. Storage members outside the path
 need no physical encoding. Ordinary raw-pointer values and byte operations
@@ -861,6 +909,14 @@ The inverse setter preserves aggregate locations and commits descriptor
 replacement, while an earlier copied string/slice view retains its original
 backing and extent. The obsolete whole-window array-storage accessor is not
 a second physical conversion route.
+
+An immediate `unsafe.StringData` or `unsafe.SliceData` operand of
+`unsafe.String` or `unsafe.Slice` selects the original typed storage
+region, just as an indexed slice address does. Use the checked builtin
+identity. A data origin, unlike an element selection, needs no element
+index and permits a zero-length window. Evaluate the receiver and length
+once in source order. A standalone pointer selects the start address;
+an arbitrary pointer's layout cannot establish a longer allocation.
 
 Physical record conversions retain field addresses explicitly. The layout owner
 captures each `memoryField` declaration once and reuses that exact descriptor

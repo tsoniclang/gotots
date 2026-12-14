@@ -37,10 +37,10 @@ func construct(
 	fields []field,
 	constructionTypes []tsgo.TypeNode,
 	arguments []tsgo.Expression,
-	canonicalStorage bool,
-) tsgo.NewExpression {
+	layout recordLayout,
+) tsgo.Expression {
 	constructorArguments := arguments
-	if canonicalStorage {
+	if layout != positionalRecord {
 		properties := make([]tsgo.ObjectLiteralElementLike, 0, len(fields))
 		for index, selected := range fields {
 			properties = append(properties, context.Factory().PropertyAssignment(
@@ -51,9 +51,11 @@ func construct(
 				arguments[index],
 			))
 		}
-		constructorArguments = []tsgo.Expression{
-			context.Factory().ObjectLiteralExpression(properties, true),
+		record := context.Factory().ObjectLiteralExpression(properties, true)
+		if layout == directStorage {
+			return record
 		}
+		constructorArguments = []tsgo.Expression{record}
 	}
 	return context.Factory().NewExpression(
 		context.Factory().Identifier(className),

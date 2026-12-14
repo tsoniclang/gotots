@@ -107,12 +107,7 @@ func AppendAggregate(
 	statements = append(statements, storageBefore...)
 	statements = append(
 		statements,
-		sliceVariable(
-			context,
-			tsgo.NodeFlagsConst,
-			receiverName,
-			operands[0],
-		),
+		appendReceiver(context, receiverName, runtime.Name(), targetElement.Value(), operands[0]),
 		sliceVariable(
 			context,
 			tsgo.NodeFlagsConst,

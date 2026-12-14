@@ -168,8 +168,6 @@ func TestEmptyStructRuntimeHasOneExactNominalOwner(t *testing.T) {
 
 func TestStringValueRuntimeExactJoinsDefinitions(t *testing.T) {
 	symbols := []api.RuntimeSymbol{
-		api.RuntimeStringTextBacking,
-		api.RuntimeStringPointerBacking,
 		api.RuntimeStringValue,
 	}
 	definitions, err := Build(

@@ -9,6 +9,7 @@ import (
 	constantvalue "github.com/tsoniclang/gotots/internal/emit/constant"
 	unsafeoperation "github.com/tsoniclang/gotots/internal/emit/expression/builtin/unsafeoperation"
 	genericoperation "github.com/tsoniclang/gotots/internal/emit/generic/operation"
+	runtimestring "github.com/tsoniclang/gotots/internal/emit/runtime/stringvalue"
 	slicevalue "github.com/tsoniclang/gotots/internal/emit/value/slice"
 )
 
@@ -57,7 +58,7 @@ func emitUnsafeBuiltin(
 			return target, true, err
 		}
 		if kind == unsafeoperation.StringData {
-			target, err := emitUnsafeStringData(context, children, source)
+			target, err := emitUnsafeStringData(context, children, source, runtimestring.DataMember)
 			return target, true, err
 		}
 		return api.ExpressionEmission{}, true, api.Unsupported(

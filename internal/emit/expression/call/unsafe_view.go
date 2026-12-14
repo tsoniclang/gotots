@@ -6,6 +6,7 @@ import (
 	"go/types"
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	builtinexpression "github.com/tsoniclang/gotots/internal/emit/expression/builtin"
 	unsafeoperation "github.com/tsoniclang/gotots/internal/emit/expression/builtin/unsafeoperation"
 	expressionoperands "github.com/tsoniclang/gotots/internal/emit/expression/operands"
 	memorymarker "github.com/tsoniclang/gotots/internal/emit/marker/memory"
@@ -62,7 +63,7 @@ func emitUnsafeView(context api.Context, children api.ChildEmitter, source *ast.
 	return api.NewExpressionEmission(append(ordered.Before(), result.Before()...), result.Value(), api.CombineRequests(ordered.Requests(), result.Requests()))
 }
 
-func emitUnsafeStringData(context api.Context, children api.ChildEmitter, source *ast.CallExpr) (api.ExpressionEmission, error) {
+func emitUnsafeStringData(context api.Context, children api.ChildEmitter, source *ast.CallExpr, member string) (api.ExpressionEmission, error) {
 	if len(source.Args) != 1 || source.Ellipsis != token.NoPos {
 		return api.ExpressionEmission{}, api.Unsupported(context, api.CategoryExpression, source)
 	}
@@ -77,7 +78,7 @@ func emitUnsafeStringData(context api.Context, children api.ChildEmitter, source
 			return api.ExpressionEmission{}, err
 		}
 	}
-	return stringvalue.Member(context, runtimestring.DataMember, value)
+	return stringvalue.Member(context, member, value)
 }
 
 func emitUnsafeViewRegion(context api.Context, children api.ChildEmitter, source *ast.CallExpr, pointer *types.Pointer) (api.ExpressionEmission, api.ExpressionEmission, error) {
@@ -85,7 +86,24 @@ func emitUnsafeViewRegion(context api.Context, children api.ChildEmitter, source
 		if indexed, ok := ast.Unparen(address.X).(*ast.IndexExpr); ok {
 			sourceType := context.TypesInfo().TypeOf(indexed.X)
 			if _, element, ok := slicevalue.Source(sourceType); ok && types.Identical(element, pointer.Elem()) {
-				return emitSliceElementRegion(context, children, indexed, source.Args[1], sourceType, element)
+				return emitSliceElementRegion(context, children, indexed.X, indexed.Index, source.Args[1], element)
+			}
+		}
+	}
+	if origin, ok := ast.Unparen(source.Args[0]).(*ast.CallExpr); ok && len(origin.Args) == 1 && origin.Ellipsis == token.NoPos {
+		if builtin, ok := builtinexpression.Object(context.TypesInfo(), ast.Unparen(origin.Fun)); ok {
+			switch unsafeoperation.Classify(builtin) {
+			case unsafeoperation.StringData:
+				region, err := emitUnsafeStringData(context, children, origin, runtimestring.DataRegionMember)
+				if err != nil {
+					return api.ExpressionEmission{}, api.ExpressionEmission{}, err
+				}
+				length, err := integeroperand.Emit(context.WithRole(api.RoleCallArgument), children, source.Args[1])
+				return region, length, err
+			case unsafeoperation.SliceData:
+				if _, element, ok := slicevalue.Source(context.TypesInfo().TypeOf(origin.Args[0])); ok && types.Identical(element, pointer.Elem()) {
+					return emitSliceElementRegion(context, children, origin.Args[0], nil, source.Args[1], element)
+				}
 			}
 		}
 	}
@@ -101,8 +119,9 @@ func emitUnsafeViewRegion(context api.Context, children api.ChildEmitter, source
 	return region, length, err
 }
 
-func emitSliceElementRegion(context api.Context, children api.ChildEmitter, source *ast.IndexExpr, sourceLength ast.Expr, sourceType, element types.Type) (api.ExpressionEmission, api.ExpressionEmission, error) {
-	receiver, err := children.Expression(context.WithRole(api.RoleCallArgument).WithExpectedType(sourceType), source.X)
+func emitSliceElementRegion(context api.Context, children api.ChildEmitter, source, sourceIndex, sourceLength ast.Expr, element types.Type) (api.ExpressionEmission, api.ExpressionEmission, error) {
+	sourceType := context.TypesInfo().TypeOf(source)
+	receiver, err := children.Expression(context.WithRole(api.RoleCallArgument).WithExpectedType(sourceType), source)
 	if err != nil {
 		return api.ExpressionEmission{}, api.ExpressionEmission{}, err
 	}
@@ -110,9 +129,13 @@ func emitSliceElementRegion(context api.Context, children api.ChildEmitter, sour
 	if err != nil {
 		return api.ExpressionEmission{}, api.ExpressionEmission{}, err
 	}
-	index, err := integeroperand.Emit(context.WithRole(api.RoleCallArgument), children, source.Index)
-	if err != nil {
-		return api.ExpressionEmission{}, api.ExpressionEmission{}, err
+	index := expressionoperands.Omitted(context.Factory().VoidExpression(context.Factory().NumericLiteral("0", tsgo.TokenFlagsNone)))
+	if sourceIndex != nil {
+		selected, err := integeroperand.Emit(context.WithRole(api.RoleCallArgument), children, sourceIndex)
+		if err != nil {
+			return api.ExpressionEmission{}, api.ExpressionEmission{}, err
+		}
+		index = expressionoperands.Present(selected)
 	}
 	length, err := integeroperand.Emit(context.WithRole(api.RoleCallArgument), children, sourceLength)
 	if err != nil {
@@ -125,7 +148,7 @@ func emitSliceElementRegion(context api.Context, children api.ChildEmitter, sour
 		}
 	}
 	ordered, err := expressionoperands.Preserve(context, api.TemporaryAddressOperand,
-		expressionoperands.Present(receiver), expressionoperands.Present(index), expressionoperands.Present(length))
+		expressionoperands.Present(receiver), index, expressionoperands.Present(length))
 	if err != nil {
 		return api.ExpressionEmission{}, api.ExpressionEmission{}, err
 	}

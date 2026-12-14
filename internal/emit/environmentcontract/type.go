@@ -317,7 +317,7 @@ func structDeclaration(
 		typeName.Type(),
 		storageType,
 		representationFacets,
-		true,
+		typefacet.Ambient,
 	)
 	if err != nil {
 		return api.DeclarationEmission{}, err

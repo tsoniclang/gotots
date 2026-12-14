@@ -25,12 +25,15 @@ func EmitConstant(
 		return api.ExpressionEmission{},
 			api.Unsupported(context, api.CategoryExpression, source)
 	}
-	return FromText(context, api.DirectExpression(
-		context.Factory().StringLiteral(
-			byteCodeUnits(constant.StringVal(value)),
-			tsgo.TokenFlagsNone,
-		),
-	))
+	bytes := constant.StringVal(value)
+	if len(bytes) == 0 {
+		return Empty(context)
+	}
+	return FromText(context, api.DirectExpression(ByteLiteral(context, bytes)))
+}
+
+func ByteLiteral(context api.Context, value string) tsgo.StringLiteral {
+	return context.Factory().StringLiteral(byteCodeUnits(value), tsgo.TokenFlagsNone)
 }
 
 func byteCodeUnits(value string) string {

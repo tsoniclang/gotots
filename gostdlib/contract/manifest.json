@@ -13,7 +13,7 @@
     "noasm"
   ],
   "runtimeDigest": "49901b19ebbd819543a90eabb0cf115c03688cf14527f5b250765b243bc77545",
-  "providerDigest": "bfc97f587085c985d1285d29aa71f3f7a6ae7bb47d802fac4d2d34fe8a3a1e1e",
+  "providerDigest": "56ed58e85afc8be9771848d75a356818d9dd112740b6a5e297b7626b14bba135",
   "modules": [
     {
       "goImportPath": "bufio",
@@ -2482,8 +2482,11 @@
           "implementationOwner": "src/internal/portable/hash/maphash.ts",
           "targetFingerprint": "cd9e81e89794b57594e2b91aa1d7b90596292542b022a6831279cce72af82d96",
           "disposition": "implemented",
+          "dependencies": [
+            "src/internal/portable/hash/maphash.ts#zero@95"
+          ],
           "implementationSites": [
-            "src/internal/portable/hash/maphash.ts#Seed@93"
+            "src/internal/portable/hash/maphash.ts#Seed@147"
           ]
         },
         {
@@ -2498,12 +2501,13 @@
           "targetFingerprint": "f19bf9fe805c257d08f58d7086a6ac507a8bd4487936238cbb3be16d778274df",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/hash/maphash.ts#Seed@93",
-            "src/internal/portable/hash/maphash.ts#assignBits@80",
+            "src/internal/portable/hash/maphash.ts#Seed@147",
+            "src/internal/portable/hash/maphash.ts#assignBits@131",
+            "src/internal/portable/hash/word.ts#splitWord@21",
             "src/internal/portable/math/random.ts#Uint64@19"
           ],
           "implementationSites": [
-            "src/internal/portable/hash/maphash.ts#MakeSeed@181"
+            "src/internal/portable/hash/maphash.ts#MakeSeed@236"
           ]
         },
         {
@@ -2518,12 +2522,13 @@
           "targetFingerprint": "cf3897b1940e8e78c8185c7f0667c5f2236a676f0970ca7392e50d04409ade44",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/hash/maphash.ts#blockSize@61",
-            "src/internal/portable/hash/maphash.ts#hashBlock@452",
-            "src/internal/portable/hash/maphash.ts#seedBits@67"
+            "src/internal/portable/hash/maphash.ts#blockSize@109",
+            "src/internal/portable/hash/maphash.ts#hashBlock@538",
+            "src/internal/portable/hash/maphash.ts#seedBits@115",
+            "src/internal/portable/hash/word.ts#packWord@61"
           ],
           "implementationSites": [
-            "src/internal/portable/hash/maphash.ts#String@226"
+            "src/internal/portable/hash/maphash.ts#String@284"
           ]
         }
       ]
@@ -10268,7 +10273,7 @@
           "sourceValue": "\"amd64\"",
           "sourceLocation": "runtime/extern.go:390:7",
           "implementationOwner": "src/runtime.ts",
-          "targetFingerprint": "767e59e1e36c2d159ce5aa8aec63932d9fbbd31abf3a87b8f9135b255f523f35"
+          "targetFingerprint": "6741e09906068dc90e956276cb5cd3bcf8c3e7490dda96cb54210f5245188509"
         },
         {
           "identity": "runtime|kind=1|receiver=|name=GOOS",
@@ -10279,7 +10284,7 @@
           "sourceValue": "\"linux\"",
           "sourceLocation": "runtime/extern.go:386:7",
           "implementationOwner": "src/runtime.ts",
-          "targetFingerprint": "10bffff321b688238bb3cb04a997019161a164a204fb4a362a6a93ec14d8eec4"
+          "targetFingerprint": "3b09c66b0c44ed72dbe64d742f7512839ea29319e357eb335753bb243e598e76"
         },
         {
           "identity": "runtime|kind=2|receiver=|name=MemStats",
@@ -28708,9 +28713,9 @@
       "identity": "src/internal/facets/named-hash-maphash.ts#SeedOperations@27",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/hash/maphash.ts#Seed@93",
-        "src/internal/portable/hash/maphash.ts#seedRepresentation@138",
-        "src/internal/portable/hash/maphash.ts#seedRepresentationAssign@156"
+        "src/internal/portable/hash/maphash.ts#Seed@147",
+        "src/internal/portable/hash/maphash.ts#seedRepresentation@190",
+        "src/internal/portable/hash/maphash.ts#seedRepresentationAssign@211"
       ]
     },
     {
@@ -32916,87 +32921,131 @@
       ]
     },
     {
-      "identity": "src/internal/portable/hash/maphash.ts#assignBits@80",
+      "identity": "src/internal/portable/hash/maphash.ts#assignBits@131",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/portable/hash/maphash.ts#blockSize@61",
+      "identity": "src/internal/portable/hash/maphash.ts#blockSize@109",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/portable/hash/maphash.ts#firstKey@29",
+      "identity": "src/internal/portable/hash/maphash.ts#firstKey@42",
       "disposition": "implemented",
       "dependencies": [
+        "src/internal/portable/hash/word.ts#splitWord@21",
         "src/internal/portable/math/random.ts#Uint64@19"
       ]
     },
     {
-      "identity": "src/internal/portable/hash/maphash.ts#fourthKey@53",
+      "identity": "src/internal/portable/hash/maphash.ts#fourthKey@75",
       "disposition": "implemented",
       "dependencies": [
+        "src/internal/portable/hash/word.ts#splitWord@21",
         "src/internal/portable/math/random.ts#Uint64@19"
       ]
     },
     {
-      "identity": "src/internal/portable/hash/maphash.ts#hashBlock@452",
+      "identity": "src/internal/portable/hash/maphash.ts#hashBlock@538",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/hash/maphash.ts#firstKey@29",
-        "src/internal/portable/hash/maphash.ts#fourthKey@53",
-        "src/internal/portable/hash/maphash.ts#mix@416",
-        "src/internal/portable/hash/maphash.ts#read32@315",
-        "src/internal/portable/hash/maphash.ts#read64@384",
-        "src/internal/portable/hash/maphash.ts#secondKey@37",
-        "src/internal/portable/hash/maphash.ts#thirdKey@45"
+        "src/internal/portable/hash/maphash.ts#firstKey@42",
+        "src/internal/portable/hash/maphash.ts#fourthKey@75",
+        "src/internal/portable/hash/maphash.ts#lengthKey@86",
+        "src/internal/portable/hash/maphash.ts#mixBlock@460",
+        "src/internal/portable/hash/maphash.ts#read32@398",
+        "src/internal/portable/hash/maphash.ts#secondKey@53",
+        "src/internal/portable/hash/maphash.ts#thirdKey@64",
+        "src/internal/portable/hash/word.ts#foldProduct@117"
       ]
     },
     {
-      "identity": "src/internal/portable/hash/maphash.ts#mix@416",
-      "disposition": "implemented"
-    },
-    {
-      "identity": "src/internal/portable/hash/maphash.ts#read32@315",
-      "disposition": "implemented"
-    },
-    {
-      "identity": "src/internal/portable/hash/maphash.ts#read64@384",
+      "identity": "src/internal/portable/hash/maphash.ts#lengthKey@86",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/hash/maphash.ts#read32@315"
+        "src/internal/portable/hash/word.ts#splitWord@21"
       ]
     },
     {
-      "identity": "src/internal/portable/hash/maphash.ts#secondKey@37",
+      "identity": "src/internal/portable/hash/maphash.ts#mixBlock@460",
       "disposition": "implemented",
       "dependencies": [
+        "src/internal/portable/hash/maphash.ts#read32@398",
+        "src/internal/portable/hash/word.ts#foldProduct@117"
+      ]
+    },
+    {
+      "identity": "src/internal/portable/hash/maphash.ts#read32@398",
+      "disposition": "implemented"
+    },
+    {
+      "identity": "src/internal/portable/hash/maphash.ts#secondKey@53",
+      "disposition": "implemented",
+      "dependencies": [
+        "src/internal/portable/hash/word.ts#splitWord@21",
         "src/internal/portable/math/random.ts#Uint64@19"
       ]
     },
     {
-      "identity": "src/internal/portable/hash/maphash.ts#seedBits@67",
+      "identity": "src/internal/portable/hash/maphash.ts#seedBits@115",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/portable/hash/maphash.ts#seedRepresentation@138",
+      "identity": "src/internal/portable/hash/maphash.ts#seedRepresentation@190",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/hash/maphash.ts#seedBits@67"
+        "src/internal/portable/hash/maphash.ts#seedBits@115",
+        "src/internal/portable/hash/word.ts#packWord@61"
       ]
     },
     {
-      "identity": "src/internal/portable/hash/maphash.ts#seedRepresentationAssign@156",
+      "identity": "src/internal/portable/hash/maphash.ts#seedRepresentationAssign@211",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/hash/maphash.ts#assignBits@80",
-        "src/internal/portable/hash/maphash.ts#seedBits@67"
+        "src/internal/portable/hash/maphash.ts#assignBits@131",
+        "src/internal/portable/hash/maphash.ts#seedBits@115"
       ]
     },
     {
-      "identity": "src/internal/portable/hash/maphash.ts#thirdKey@45",
+      "identity": "src/internal/portable/hash/maphash.ts#thirdKey@64",
       "disposition": "implemented",
       "dependencies": [
+        "src/internal/portable/hash/word.ts#splitWord@21",
         "src/internal/portable/math/random.ts#Uint64@19"
       ]
+    },
+    {
+      "identity": "src/internal/portable/hash/maphash.ts#zero@95",
+      "disposition": "implemented",
+      "dependencies": [
+        "src/internal/portable/hash/word.ts#splitWord@21"
+      ]
+    },
+    {
+      "identity": "src/internal/portable/hash/word.ts#base@105",
+      "disposition": "implemented"
+    },
+    {
+      "identity": "src/internal/portable/hash/word.ts#foldProduct@117",
+      "disposition": "implemented",
+      "dependencies": [
+        "src/internal/portable/hash/word.ts#base@105",
+        "src/internal/portable/hash/word.ts#mask@111"
+      ]
+    },
+    {
+      "identity": "src/internal/portable/hash/word.ts#mask@111",
+      "disposition": "implemented",
+      "dependencies": [
+        "src/internal/portable/hash/word.ts#base@105"
+      ]
+    },
+    {
+      "identity": "src/internal/portable/hash/word.ts#packWord@61",
+      "disposition": "implemented"
+    },
+    {
+      "identity": "src/internal/portable/hash/word.ts#splitWord@21",
+      "disposition": "implemented"
     },
     {
       "identity": "src/internal/portable/io/buffer.ts#BufferedReaderState@73",
@@ -37411,5 +37460,5 @@
       "disposition": "implemented"
     }
   ],
-  "manifestDigest": "716b928317291ae7e915163b8708bb0a714f04d1a3a7a35f3f5bf709115831cc"
+  "manifestDigest": "2ad506d0a45b4da0e33a72f3c2249b1484f7fb207a2fa74ad17d37be056e68e7"
 }

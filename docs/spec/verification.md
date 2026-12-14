@@ -441,6 +441,18 @@ Each type/value family has focused differentials and mutations:
 | strings | bytes/runes, indexing, range, slicing, conversions, host text/raw-byte boundaries |
 | defined types | identity, native fixed-width numerics with value/pointer methods, projection/wrap, method calls/expressions/values, interfaces, nil-capable families |
 
+Exercise immediate data-to-view operations on strings and slices, including
+named receivers, a nil slice, a zero-length window into a nonempty array,
+receiver replacement by the length expression, nested offsets, and a live
+write through a slice. None may round-trip through a scalar raw pointer.
+Check that zero initialization and constant empty text require no dynamic
+construction, while empty slices inside an addressable string keep their
+original byte location. String proof requires a single descriptor over
+native byte text or a region.
+Reject extra backing constructors. Exercise mixed index widths, large
+offsets, invalid bytes, address identity through nested text slices before
+and after the root is addressed, and the original live region after slicing.
+
 Large-static-array proof includes a keyed sparse literal above the 4096-entry
 readable-AST ceiling with negative and unsigned values, zero-filled holes, and
 both integer profiles. Artifact inspection requires one string payload and no
@@ -564,6 +576,20 @@ subsequent control flow. Adding a runtime wrapper or coercion, restoring the
 former empty-method-set restriction, or restoring a class-member method route
 fails the same family gate.
 
+For seeded string hashing compare the high/low XOR fold against a full
+unsigned 128-bit product, including maximal carries and alternating high
+bits. Exercise seed assignment, zero rejection and every byte of sliced
+inputs across block boundaries. Check the public result with identical
+process keys on both sides of a change to the arithmetic kernel.
+
+For embedded offset-zero recovery use a nested Header, Layer and Outer,
+including a leading zero-size field, a nonzero-offset negative, promoted
+receivers and a converted header pointer. Verify a single destination lookup
+from header and middle addresses, no incidental intermediate inverse,
+nil and a side-effecting operand. Compare Go and target identity and
+mutation on separate copies, after replacement in place and through a
+concretely bound generic conversion. Reject unregistered locations.
+
 Unsafe-pointer proof separates identity, writable storage, and physical native
 addresses. Fixtures convert typed locations to raw pointers and back, perform
 byte-offset accesses, cover nil, copies, equality, hashing, and map keys, and
@@ -637,6 +663,20 @@ allocate no argument object, and prove preserve-Go calls capture reordered
 effects exactly once before declaration-order arguments. Canonical-storage
 fixtures must instead call the class's public `$fromStorage` operation with one
 named storage object; the empty-struct case must pass `{}` and strict-typecheck.
+Check canonical records with direct scalar and nested record fields through
+construction, pointer loads, independent copying and mutation. Exercise
+repeated children, aliases, embedding and a recursive pointer. A concrete
+identity element passed through an open generic container needs no marker;
+an element requiring a value method still needs its marker and its view.
+Require identity in both storage
+projections, no per-read allocation or accessors, strict rejection between
+distinct named records and ordinary views for real instance methods and
+nonidentity field conversions. Include a later address demand and check the
+final constructed declaration, not an intermediate emission.
+Check mutable named records from both short and explicit zero declarations,
+including a later nonnil field write. Inspect the storage element annotations
+on field receivers of both single and spread aggregate append; strict-check
+the resulting program and the lowered compiler after identity elimination.
 Generic canonical storage fixtures retain their one required named storage
 object. The complete named-struct operation enum is mutation-tested one member
 at a time: demanding
@@ -920,6 +960,11 @@ The inverse nesting matrix also covers a loop inside a fallthrough-lowered
 switch and a switch inside a labeled loop. Mutations that retain the outer
 break target when entering either inner construct must fail before product
 execution.
+
+Direct and fallthrough string selectors print native constant labels. Compare
+the generated execution with Go for folded and defined constants, NUL,
+non-ASCII and invalid UTF-8, including a later case call that must run only
+when reached during selection, never on fallthrough.
 
 Signature inspection proves ordinary callable/function/interface/provider
 contracts contain no recovery parameter. Private deferred entries are present

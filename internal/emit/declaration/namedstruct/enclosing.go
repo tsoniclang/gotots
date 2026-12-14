@@ -31,7 +31,16 @@ func enclosingMembers(context api.Context, source ast.Node, sourceType types.Typ
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	arguments := []tsgo.TypeNode{field.storageType, parentPointer.Value()}
+	selected := property(context, "$record", field.field.name)
+	anchor, key, err := namedstructstorage.StorageAnchor(context, head.Type(), selected)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	keyType, err := context.Values().StorageType(context, source, anchor)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	arguments := []tsgo.TypeNode{keyType.Value(), parentPointer.Value()}
 	table, err := context.Names().Temporary(api.TemporaryEnclosingLocations)
 	if err != nil {
 		return nil, nil, nil, err
@@ -53,7 +62,6 @@ func enclosingMembers(context api.Context, source ast.Node, sourceType types.Typ
 	capture := factory.VariableStatement(nil, factory.VariableDeclarationList([]tsgo.VariableDeclaration{
 		factory.VariableDeclaration(factory.Identifier("$record"), nil, layout.storageType, storage),
 	}, tsgo.NodeFlagsConst))
-	selected := property(context, "$record", field.field.name)
 	address, err := pointermarker.Operation(context, tsoniccore.SymbolAddressOf, []api.TypeEmission{api.DirectType(field.storageType)}, []api.ExpressionEmission{api.DirectExpression(selected)})
 	if err != nil {
 		return nil, nil, nil, err
@@ -62,44 +70,27 @@ func enclosingMembers(context api.Context, source ast.Node, sourceType types.Typ
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	body := []tsgo.Statement{capture, factory.ExpressionStatement(lookup("set", selected, original))}
+	body := []tsgo.Statement{capture, factory.ExpressionStatement(lookup("set", key, original))}
 	body = append(body, address.Before()...)
 	body = append(body, factory.ReturnStatement(address.Value()))
 	forward := operationMethod(context, namedstructstorage.PrefixMember, []tsgo.ParameterDeclaration{
 		parameter(context, original.Text(), parentPointer.Value()),
 	}, childPointer.Value(), body, nil, nil)
-	input := factory.Identifier("$child")
-	key, err := pointermarker.Operation(context, tsoniccore.SymbolLoadPointer, []api.TypeEmission{child}, []api.ExpressionEmission{api.DirectExpression(input)})
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	key, err = context.Values().ToStorage(context, source, head.Type(), key)
-	if err != nil {
-		return nil, nil, nil, err
-	}
+	input := factory.Identifier("$key")
 	failure, err := context.Names().Runtime(api.RuntimePanic, api.ImportPhaseValue)
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	absent := factory.KeywordTypeNode(tsgo.KeywordTypeSyntaxKindUndefinedKeyword)
-	nullable := func(pointer api.TypeEmission) tsgo.TypeNode {
-		return factory.UnionTypeNode([]tsgo.TypeNode{pointer.Value(), absent})
-	}
-	result := factory.BinaryExpression(nil, lookup("get", key.Value()), nil, factory.BinaryOperatorToken(tsgo.BinaryOperatorQuestionQuestionToken),
+	result := factory.BinaryExpression(nil, lookup("get", input), nil, factory.BinaryOperatorToken(tsgo.BinaryOperatorQuestionQuestionToken),
 		panicruntime.Call(factory, failure.Name(), factory.StringLiteral("pointer has no enclosing record", tsgo.TokenFlagsNone)))
-	body = []tsgo.Statement{factory.IfStatement(
-		factory.BinaryExpression(nil, input, nil, factory.BinaryOperatorToken(tsgo.BinaryOperatorEqualsEqualsEqualsToken), factory.Identifier("undefined")),
-		factory.ReturnStatement(factory.Identifier("undefined")), nil)}
-	body = append(body, key.Before()...)
-	body = append(body, factory.ReturnStatement(result))
 	member, err := api.NamedStructOperationMemberName(api.NamedStructOperationEnclosing)
 	if err != nil {
 		return nil, nil, nil, err
 	}
 	inverse := operationMethod(context, member, []tsgo.ParameterDeclaration{
-		parameter(context, input.Text(), nullable(childPointer)),
-	}, nullable(parentPointer), body, nil, nil)
+		parameter(context, input.Text(), keyType.Value()),
+	}, parentPointer.Value(), []tsgo.Statement{factory.ReturnStatement(result)}, nil, nil)
 	return locations, []tsgo.ClassElement{forward, inverse}, api.CombineRequests(
-		parentPointer.Requests(), childPointer.Requests(), loaded.Requests(), address.Requests(), key.Requests(), failure.Requests(),
+		parentPointer.Requests(), childPointer.Requests(), loaded.Requests(), address.Requests(), keyType.Requests(), failure.Requests(),
 	), nil
 }

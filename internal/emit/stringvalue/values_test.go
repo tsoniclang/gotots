@@ -21,6 +21,11 @@ func TestStringFamilyCreatesExactTargetTrees(t *testing.T) {
 	emission := compileStringFixture(t)
 	source := targetFile(t, emission, emit.TargetFileSource)
 
+	empty, ok := returnExpression(t, source, "EmptyConstant").(tsgo.PropertyAccessExpression)
+	if !ok || empty.Name().(tsgo.Identifier).Text() != "empty" {
+		t.Fatal("empty checked constant did not select the canonical empty value")
+	}
+
 	assertByteLiteral(
 		t,
 		returnExpression(t, source, "UTF8"),
@@ -110,6 +115,7 @@ func TestStringFamilyPrintsTypechecksAndExecutesDifferentially(t *testing.T) {
 		"unknown",
 		".charAt(",
 		".charCodeAt(index)",
+		`GoString.fromText("")`,
 		"value[index]",
 	} {
 		if strings.Contains(printed, forbidden) {
@@ -127,6 +133,7 @@ func TestStringFamilyPrintsTypechecksAndExecutesDifferentially(t *testing.T) {
     Constants,
     DefinedBounds,
     DefinedWindow,
+    EmptyConstant,
     Equal,
     Greater,
     GreaterEqual,
@@ -150,6 +157,14 @@ func TestStringFamilyPrintsTypechecksAndExecutesDifferentially(t *testing.T) {
 import "./program.js";
 import { GoString } from "./runtime/string-value.js";
 import type { uint8 } from "@tsonic/core/types.js";
+
+if (EmptyConstant() !== GoString.empty || Zero() !== GoString.empty || PackageZero() !== GoString.empty) {
+    throw new Error("static string zeros did not use the canonical empty value");
+}
+const original = GoString.fromText("ab");
+if (original.slice(1, 1) === GoString.empty) {
+    throw new Error("empty view lost its original byte location");
+}
 
 function bytes(value: GoString): string {
     return Array.from(value.text(), value => value.charCodeAt(0).toString(16).padStart(2, "0")).join("");

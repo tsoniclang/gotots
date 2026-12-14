@@ -17,7 +17,7 @@ func conversionMethod(
 	capabilities []tsgo.ParameterDeclaration,
 	typeParameters []tsgo.TypeParameterDeclaration,
 	typeArguments []tsgo.TypeNode,
-	canonicalStorage bool,
+	layout recordLayout,
 ) (tsgo.MethodDeclaration, []api.RootRequest, error) {
 	sourceMembers := make([]tsgo.TypeElement, 0, len(fields))
 	values := make([]api.ExpressionEmission, 0, len(fields))
@@ -74,7 +74,7 @@ func conversionMethod(
 			field.source,
 			field,
 			copied,
-			canonicalStorage,
+			layout == projectedStorage,
 		)
 		if err != nil {
 			return nil, nil, err
@@ -102,7 +102,7 @@ func conversionMethod(
 				fields,
 				constructionTypes,
 				arguments,
-				canonicalStorage,
+				layout,
 			),
 		)),
 		capabilities,

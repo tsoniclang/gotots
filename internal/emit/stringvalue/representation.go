@@ -7,6 +7,17 @@ import (
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
+func Empty(context api.Context) (api.ExpressionEmission, error) {
+	reference, err := context.Names().Runtime(api.RuntimeStringValue, api.ImportPhaseValue)
+	if err != nil {
+		return api.ExpressionEmission{}, err
+	}
+	factory := context.Factory()
+	return api.DirectExpression(factory.PropertyAccessExpression(
+		reference.Expression(factory), nil, factory.Identifier(runtimestring.EmptyMember), tsgo.NodeFlagsNone,
+	), reference.Requests()...), nil
+}
+
 func FromText(context api.Context, value api.ExpressionEmission) (api.ExpressionEmission, error) {
 	return Construct(context, runtimestring.FromTextMember, value)
 }

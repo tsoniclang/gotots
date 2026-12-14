@@ -19,8 +19,6 @@ const (
 	RuntimeArray                      = runtimecontract.RuntimeArray
 	RuntimeArrayAllocate              = runtimecontract.RuntimeArrayAllocate
 	RuntimeArrayLocation              = runtimecontract.RuntimeArrayLocation
-	RuntimeStringTextBacking          = runtimecontract.RuntimeStringTextBacking
-	RuntimeStringPointerBacking       = runtimecontract.RuntimeStringPointerBacking
 	RuntimeStringValue                = runtimecontract.RuntimeStringValue
 	RuntimeArrayFromRegion            = runtimecontract.RuntimeArrayFromRegion
 	RuntimeArrayPacked                = runtimecontract.RuntimeArrayPacked

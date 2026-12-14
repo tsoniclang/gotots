@@ -92,8 +92,41 @@ func ArraySwitch(value [1]int) int {
 	}
 }
 
-func Audit() (int, int, int, int, int) {
-	return LoopInsideSwitch(0), SwitchInsideLoop(), ExplicitBreak(0), ContinueThroughSwitch(), ArraySwitch([1]int{0})
+type Key string
+const first Key = "first"
+var calls int
+
+func later() Key { calls++; return "next" }
+
+func StringSwitch(value string) int {
+	switch value {
+	case "M" + "ap":
+		return 1
+	case "\xff\x00":
+		return 2
+	case "é😀":
+		return 3
+	default:
+		return 4
+	}
+}
+
+func KeySwitch(value Key) int {
+	calls = 0
+	switch value {
+	case first:
+		fallthrough
+	case later():
+		return calls + 1
+	default:
+		return calls + 2
+	}
+}
+
+func Audit() (int, int, int, int, int, int, int) {
+	strings := StringSwitch("Map")*1000 + StringSwitch("\xff\x00")*100 + StringSwitch("é😀")*10 + StringSwitch("é")
+	keys := KeySwitch("first")*100 + KeySwitch("next")*10 + KeySwitch("other")
+	return LoopInsideSwitch(0), SwitchInsideLoop(), ExplicitBreak(0), ContinueThroughSwitch(), ArraySwitch([1]int{0}), strings, keys
 }
 `)
 
@@ -116,6 +149,12 @@ func Audit() (int, int, int, int, int) {
 	}
 	workingDirectory := t.TempDir()
 	artifacts := materializeArtifacts(t, emission, workingDirectory)
+	for name, label := range map[string]string{"StringSwitch": "Map", "KeySwitch": "first"} {
+		target := targetFunctionText(t, artifacts.printed, name)
+		if !strings.Contains(target, "case \""+label+"\":") || strings.Contains(target, "case GoString.fromText(") {
+			t.Fatalf("%s must compare constant labels as native bytes:\n%s", name, target)
+		}
+	}
 	fallthroughTarget := targetFunctionText(
 		t,
 		artifacts.printed,
@@ -191,8 +230,8 @@ import (
 )
 
 func main() {
-	loopInside, switchInside, explicitBreak, continued, arraySwitch := nestedcontrol.Audit()
-	fmt.Printf("%d,%d,%d,%d,%d\n", loopInside, switchInside, explicitBreak, continued, arraySwitch)
+	loopInside, switchInside, explicitBreak, continued, arraySwitch, strings, keys := nestedcontrol.Audit()
+	fmt.Printf("%d,%d,%d,%d,%d,%d,%d\n", loopInside, switchInside, explicitBreak, continued, arraySwitch, strings, keys)
 }
 `)
 	goOutput := runProgram(

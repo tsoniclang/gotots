@@ -11,15 +11,21 @@ func BuildElementRegion(factory tsgo.Factory, functionName, sliceName, panicName
 	index := target.id("index")
 	value := target.id("value")
 	location := target.id("location")
+	absent := factory.KeywordTypeNode(tsgo.KeywordTypeSyntaxKindUndefinedKeyword)
+	origin := func() tsgo.Expression {
+		return target.call(value, MemberName(MemberArrayLocation), target.number("0"))
+	}
 	invalid := target.binary(target.binary(index, tsgo.BinaryOperatorLessThanToken, target.number("0")),
 		tsgo.BinaryOperatorBarBarToken, target.binary(index, tsgo.BinaryOperatorGreaterThanEqualsToken,
 			target.call(value, MemberName(MemberSourceLength))))
 	return factory.FunctionDeclaration([]tsgo.ModifierLike{factory.ExportKeyword()}, nil, target.id(functionName),
 		[]tsgo.TypeParameterDeclaration{target.typeParameter()}, []tsgo.ParameterDeclaration{
-			target.parameter("value", target.sliceType()), target.parameter("index", target.integerInputType()),
-		}, memoryview.RegionType(factory, target.typeT()), factory.Block([]tsgo.Statement{
+			target.parameter("value", target.sliceType()), target.parameter("index", factory.UnionTypeNode([]tsgo.TypeNode{target.integerInputType(), absent})),
+		}, factory.UnionTypeNode([]tsgo.TypeNode{memoryview.RegionType(factory, target.typeT()), absent}), factory.Block([]tsgo.Statement{
+			factory.IfStatement(target.binary(index, tsgo.BinaryOperatorEqualsEqualsEqualsToken, factory.VoidExpression(target.number("0"))),
+				target.returnStatement(origin()), nil),
 			factory.IfStatement(invalid, target.throwBounds(), nil),
-			target.variable(tsgo.NodeFlagsConst, "location", target.call(value, MemberName(MemberArrayLocation), target.number("0"))),
+			target.variable(tsgo.NodeFlagsConst, "location", origin()),
 			factory.IfStatement(target.binary(location, tsgo.BinaryOperatorEqualsEqualsEqualsToken, factory.VoidExpression(target.number("0"))),
 				target.throwBounds(), nil),
 			target.returnStatement(factory.CallExpression(target.id("goRegionView"), nil, []tsgo.TypeNode{target.typeT()},

@@ -92,6 +92,9 @@ func (Owner) RequiresExplicitType(
 	if defined, ok := definedtype.Resolve(sourceType); ok {
 		return defined.NilCapable()
 	}
+	if _, _, ok := namedStruct(sourceType); ok {
+		return true
+	}
 	return pointerValue(sourceType) || rawPointerValue(sourceType) ||
 		isScalarSlice(context, sourceType) || callableValue(sourceType) ||
 		channelValue(sourceType)
@@ -201,7 +204,7 @@ func (owner Owner) Zero(
 		case api.PrimitiveBool:
 			literal = context.Factory().FalseLiteral()
 		case api.PrimitiveString:
-			return stringvalue.FromText(context, api.DirectExpression(context.Factory().StringLiteral("", tsgo.TokenFlagsNone)))
+			return stringvalue.Empty(context)
 		case api.PrimitiveFloat32, api.PrimitiveFloat64:
 			literal = context.Factory().NumericLiteral("0", tsgo.TokenFlagsNone)
 		default:

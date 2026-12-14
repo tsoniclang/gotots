@@ -8,20 +8,15 @@ export const Cell$Storage: {
 });
 export type Cell$Storage = typeof Cell$Storage;
 export class Cell {
-    declare private readonly $goType: void;
-    public constructor(private readonly $storage: Cell$Storage) {
+    declare private readonly $goType?: void;
+    private constructor() {
     }
+    declare Value: int32;
     public static $storageOf($source: Cell): Cell$Storage {
-        return $source.$storage;
+        return $source;
     }
     public static $fromStorage($source: Cell$Storage): Cell {
-        return new Cell($source);
-    }
-    public get Value(): int32 {
-        return this.$storage.Value;
-    }
-    public set Value($value: int32) {
-        this.$storage.Value = $value;
+        return $source;
     }
     static $zeroStorage(): Cell$Storage {
         return {

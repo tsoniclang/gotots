@@ -188,7 +188,7 @@ func Emit(
 			model.Type(),
 			storage.Value(),
 			representationFacets,
-			false,
+			typefacet.Concrete,
 		)
 		if err != nil {
 			return api.DeclarationEmission{}, true, err
