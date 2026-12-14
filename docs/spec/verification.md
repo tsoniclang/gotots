@@ -927,6 +927,11 @@ switch and a switch inside a labeled loop. Mutations that retain the outer
 break target when entering either inner construct must fail before product
 execution.
 
+Direct and fallthrough string selectors print native constant labels. Compare
+the generated execution with Go for folded and defined constants, NUL,
+non-ASCII and invalid UTF-8, including a later case call that must run only
+when reached during selection, never on fallthrough.
+
 Signature inspection proves ordinary callable/function/interface/provider
 contracts contain no recovery parameter. Private deferred entries are present
 only for recover-capable callables. Typed registries exist only for demanded

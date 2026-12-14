@@ -1,6 +1,7 @@
 package switchstatement
 
 import (
+	"go/constant"
 	"go/types"
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
@@ -176,6 +177,12 @@ func directCaseTarget(
 	expression api.ExpressionEmission,
 	nativeNumeric bool,
 ) (tsgo.Expression, []api.RootRequest, error) {
+	if stringSwitch(tag) {
+		facts, ok := context.TypesInfo().TypeAndValue(clause.source.List[index])
+		if ok && facts.Value != nil && facts.Value.Kind() == constant.String {
+			return stringvalue.ByteLiteral(context, constant.StringVal(facts.Value)), nil, nil
+		}
+	}
 	value, requests, err := directCaseValue(context, operationContext, tag, clause, index, expression, nativeNumeric)
 	if err != nil || !stringSwitch(tag) {
 		return value, requests, err

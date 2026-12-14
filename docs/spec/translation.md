@@ -1552,6 +1552,12 @@ source `break` plus the enclosing source loop's `continue`. Switches outside
 that exact class use the general conditional-selection route before the same
 ordered execution owner.
 
+Both native selection forms compare strings by byte content. A checked string
+constant in a case label becomes a native literal with one code unit per Go
+byte, including when folded or of defined string type. Do not materialize a
+string descriptor to immediately read its content. Dynamic cases retain their
+own reached evaluation, projection and order.
+
 An expressionless Go switch whose case expressions have no prerequisites and
 whose clauses do not fall through emits an ordered `if`/`else if` chain inside
 that break label. It never emits `switch (true)`: TypeScript may incorrectly
