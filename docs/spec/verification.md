@@ -582,6 +582,14 @@ bits. Exercise seed assignment, zero rejection and every byte of sliced
 inputs across block boundaries. Check the public result with identical
 process keys on both sides of a change to the arithmetic kernel.
 
+For embedded offset-zero recovery use a nested Header, Layer and Outer,
+including a leading zero-size field, a nonzero-offset negative, promoted
+receivers and a converted header pointer. Verify a single destination lookup
+from header and middle addresses, no incidental intermediate inverse,
+nil and a side-effecting operand. Compare Go and target identity and
+mutation on separate copies, after replacement in place and through a
+concretely bound generic conversion. Reject unregistered locations.
+
 Unsafe-pointer proof separates identity, writable storage, and physical native
 addresses. Fixtures convert typed locations to raw pointers and back, perform
 byte-offset accesses, cover nil, copies, equality, hashing, and map keys, and

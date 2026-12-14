@@ -808,15 +808,22 @@ An open type argument selects this operation only at its concrete binding.
 
 Each selected concrete enclosing declaration owns the inverse of its field
 address projection. Explicit addresses and promoted pointer receivers retain
-the original typed parent location against the stable, unwrapped storage of
-the actual child. The association is weak, never copied with Go values, and
-only required where the inverse is demanded. One module-private constant
+the original typed parent location against the innermost unwrapped storage
+along that same nonempty inline prefix. Both ends select this key using the
+same field identities and sizes; do not enter opaque provider storage.
+For `Outer{Layer{Header}}`, the addresses of both `Layer` and `Header` identify
+the same `Header` storage, even when starting at the intermediate field.
+Assignment preserves this storage; a copy has separate storage. The association
+is weak, never copied with Go values, and only required where the inverse is
+demanded. One module-private constant
 holds the weak map for that declaration. The file's name owner reserves its
 binding against source, import and generated names. It is not a static class property:
 location bookkeeping must not expose mutable class state or prevent direct
 reuse of the stateless storage conversions. It contains no second cell,
-layout or address identity. Recovery walks the exact relationships in reverse
-and preserves nil. A missing relationship fails before access; it cannot
+layout or address identity. Recovery evaluates the operand once, preserves
+nil without loading it, and queries only the requested enclosing declaration.
+Intermediate declarations require no tables merely to reach that declaration.
+A missing relationship fails before access; it cannot
 manufacture a parent. No content test, kind tag, type assertion or byte view
 can substitute for the original location. Storage members outside the path
 need no physical encoding. Ordinary raw-pointer values and byte operations

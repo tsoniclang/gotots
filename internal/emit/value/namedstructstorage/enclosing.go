@@ -75,7 +75,29 @@ func EnclosingPath(context api.Context, from, to types.Type) []*types.Named {
 	return path
 }
 
-func LocationProjection(context api.Context, owner *types.Named, pointer api.ExpressionEmission, forward bool) (api.ExpressionEmission, error) {
+func StorageAnchor(context api.Context, sourceType types.Type, storage tsgo.Expression) (types.Type, tsgo.Expression, error) {
+	for {
+		owner, head, ok := Prefix(context, sourceType)
+		if !ok {
+			return sourceType, storage, nil
+		}
+		provider, err := context.Names().ProviderOwnedDeclaration(owner.Obj())
+		if err != nil {
+			return nil, nil, err
+		}
+		if provider {
+			return sourceType, storage, nil
+		}
+		name, err := context.Names().Member(head)
+		if err != nil {
+			return nil, nil, err
+		}
+		storage = context.Factory().PropertyAccessExpression(storage, nil, context.Factory().Identifier(name), tsgo.NodeFlagsNone)
+		sourceType = head.Type()
+	}
+}
+
+func LocationProjection(context api.Context, owner *types.Named, input api.ExpressionEmission, forward bool) (api.ExpressionEmission, error) {
 	reference, err := context.Names().NamedStructOperation(owner.Obj(), api.NamedStructOperationEnclosing)
 	if err != nil {
 		return api.ExpressionEmission{}, err
@@ -88,8 +110,8 @@ func LocationProjection(context api.Context, owner *types.Named, pointer api.Exp
 		member = PrefixMember
 	}
 	factory := context.Factory()
-	return api.NewExpressionEmission(pointer.Before(), factory.CallExpression(
+	return api.NewExpressionEmission(input.Before(), factory.CallExpression(
 		factory.PropertyAccessExpression(reference.Expression(factory), nil, factory.Identifier(member), tsgo.NodeFlagsNone),
-		nil, nil, []tsgo.Expression{pointer.Value()}, tsgo.NodeFlagsNone,
-	), api.CombineRequests(reference.Requests(), pointer.Requests()))
+		nil, nil, []tsgo.Expression{input.Value()}, tsgo.NodeFlagsNone,
+	), api.CombineRequests(reference.Requests(), input.Requests()))
 }
