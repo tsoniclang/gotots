@@ -499,6 +499,16 @@ shape gate; neither descriptor identity nor byte behavior may change. Character
 materialization uses bounded batches, with exact tests across complete and
 partial batch boundaries, all 256 byte values and missing elements in later
 batches. No mutable backing cache or host text decoder may replace byte reads.
+Search a live, offset pointer-backed window for a byte, a multi-byte delimiter
+and a line ending in both directions. A nearby match must not visit the far
+end. Count and split must not re-materialize the source per occurrence.
+Exercise overlapping patterns, empty separators and subsequent backing edits.
+Check both file reading surfaces with exact and underestimated sizes, short
+reads, an unavailable size, data with EOF and a non-EOF failure. Assert the
+actual tail window and retained backing, not just decoded output.
+For zero arrays with one shared zero operand, require dense initialization
+at the known extent rather than repeated growth. Preserve independent mutable
+elements on the separate per-element construction path.
 Passing the canonical Go string to
 Node's string-writing overload must fail this gate by double-encoding the
 multibyte bytes; conversion by decoded host text must fail the invalid-UTF-8
@@ -1469,6 +1479,12 @@ implementations. Required mutations change the Go parameter, authored pointer
 type, nil shape, method/callback adapter, or signature dependency; each fails at
 the TSTS join or strict target consumer. A body-only authored change changes the
 implementation digest without changing generated callers.
+
+Author a replacement contract from a real selected Go function. Build it,
+observe the single authored call, then change the Go source or TypeScript
+signature and require rejection without replacing the last valid output.
+Exercise a declared method with explicit dependencies, a promoted method
+opposite, an unknown selector and a pre-existing contract.
 
 Callable-body implementation proof uses a source package containing ordinary,
 pointer-receiver, generic-kernel, and adversarial same-spelled declarations.

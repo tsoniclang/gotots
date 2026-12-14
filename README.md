@@ -20,6 +20,39 @@ strict ESM TypeScript
 There is no custom semantic IR, planning IR, lowering IR, or text emitter.
 The governing contract is [`docs/spec/`](docs/spec/README.md).
 
+## Replace one Go function in TypeScript
+
+Keep the Go declaration and callers. For `func Flip(value bool) bool`, write
+`implementations/flip.ts` in the project containing `gotots.json`:
+
+```ts
+export function Flip(value: boolean): boolean {
+  return !value;
+}
+```
+
+Run `gotots override Flip implementations/flip.ts`. This writes
+`implementations/flip.json` with the selected Go identity, signature, body
+digest, source snapshot and profiles. It never overwrites a file. Review the
+equivalence claim, add the JSON path to `implementations.callables`, and
+run `gotots build`. Keep the project's shared marker declarations in
+`implementations.certificationSources` (this example needs the declaration
+of `bool` from `@tsonic/core/types.js`). For a one-off build in a new project:
+
+```sh
+gotots build --callable-implementation implementations/flip.json \
+  --implementation-certification-source core.d.ts
+```
+
+For a pointer receiver use `Box.Flip`; the receiver is the first parameter.
+Use `Box.Flip=fastFlip` to rename the TypeScript export, `--from example.org/lib`
+for an imported Go package, and one `--uses Box.read` per retained source
+dependency. Use `--kernel` only for a generic kernel with its complete ABI.
+The generated declaration shows the required types. Keep helper functions
+private. The normal build checks the authored module and exact signature;
+it does not prove the algorithm equivalent. Check observable results against
+Go. If selected Go source changes, review it before regenerating the contract.
+
 Implementation advances capability by capability from focused failing
 construct tests. Each accepted case builds typed TS-Go AST, passes strict
 TypeScript checks, and proves behavior before neighboring cases are admitted.

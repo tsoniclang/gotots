@@ -57,7 +57,7 @@ export class DirectPathError<Failure extends ProviderErrorInterface> {
     left: DirectPathError<Failure>,
     right: DirectPathError<Failure>,
   ): boolean {
-    return left.Op.text() === right.Op.text() && left.Path.text() === right.Path.text() &&
+    return left.Op.equals(right.Op) && left.Path.equals(right.Path) &&
       goInterfaceEqual(left.Err, right.Err);
   }
 

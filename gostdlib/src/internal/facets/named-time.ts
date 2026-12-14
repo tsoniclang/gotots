@@ -115,11 +115,11 @@ export class TimeParseErrorOperations {
 
   static $equal(left: ParseError, right: ParseError): boolean {
     return (
-      left.Layout.text() === right.Layout.text() &&
-      left.Value.text() === right.Value.text() &&
-      left.LayoutElem.text() === right.LayoutElem.text() &&
-      left.ValueElem.text() === right.ValueElem.text() &&
-      left.Message.text() === right.Message.text()
+      left.Layout.equals(right.Layout) &&
+      left.Value.equals(right.Value) &&
+      left.LayoutElem.equals(right.LayoutElem) &&
+      left.ValueElem.equals(right.ValueElem) &&
+      left.Message.equals(right.Message)
     );
   }
 

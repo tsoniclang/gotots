@@ -178,7 +178,7 @@ function validEncoding(text: string, mode: EscapeMode): boolean {
 
 export function decodedMatches(rawPath: GoString, path: GoString, mode: EscapeMode): boolean {
   try {
-    return decode(rawPath, mode).text() === path.text();
+    return decode(rawPath, mode).equals(path);
   } catch (reason) {
     if (!(reason instanceof URIError)) {
       throw reason;

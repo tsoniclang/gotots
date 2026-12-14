@@ -262,7 +262,7 @@ func TestArrayRuntimeAssemblyRejectsMissingDuplicateAndWrongDefinitions(
 	if _, err := Build(
 		factory,
 		api.RuntimeModuleArray,
-		[]api.RuntimeSymbol{api.RuntimeStringIndex},
+		[]api.RuntimeSymbol{api.RuntimeStringMax},
 	); err == nil {
 		t.Fatal("wrong-module runtime symbol passed array assembly")
 	}

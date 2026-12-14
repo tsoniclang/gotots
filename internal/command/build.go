@@ -61,7 +61,7 @@ func Build(ctx context.Context, project config.Project) (Report, error) {
 			if writeErr != nil {
 				return 0, writeErr
 			}
-			if verifyErr := project.GoTool().VerifyComplete(); verifyErr != nil {
+			if verifyErr := verifyPublication(project); verifyErr != nil {
 				return 0, verifyErr
 			}
 			return written, nil
@@ -75,6 +75,10 @@ func Build(ctx context.Context, project config.Project) (Report, error) {
 		semanticDigest: semanticDigest,
 		output:         project.OutputDirectory(),
 	}, nil
+}
+
+func verifyPublication(project config.Project) error {
+	return project.GoTool().VerifyComplete()
 }
 
 func prepareBuild(
@@ -106,12 +110,7 @@ func prepareBuild(
 	if err != nil {
 		return printPlan{}, "", err
 	}
-	program, err := load.Load(ctx, load.Request{
-		Directory:    project.SourceRoot(),
-		Pattern:      project.PackagePattern(),
-		BuildProfile: project.BuildProfile(),
-		GoTool:       project.GoTool(),
-	})
+	program, err := loadProgram(ctx, project)
 	if err != nil {
 		return printPlan{}, "", err
 	}
@@ -170,6 +169,22 @@ func prepareBuild(
 	return plan, semanticDigest, nil
 }
 
+func loadProgram(ctx context.Context, project config.Project) (*load.Program, error) {
+	return load.Load(ctx, load.Request{
+		Directory:    project.SourceRoot(),
+		Pattern:      project.PackagePattern(),
+		BuildProfile: project.BuildProfile(),
+		GoTool:       project.GoTool(),
+	})
+}
+
+func callableProfile(project config.Project) callableimplementation.CompilationDocument {
+	return callableimplementation.CompilationDocument{
+		Integers:        project.IntegerRepresentation().String(),
+		EvaluationOrder: project.EvaluationOrder().String(),
+	}
+}
+
 func prepareCallableImplementations(
 	project config.Project,
 	certificationSources []implementationcontract.CertificationSource,
@@ -182,10 +197,7 @@ func prepareCallableImplementations(
 		ContractPaths:        contracts,
 		CertificationSources: certificationSources,
 		BuildProfile:         project.BuildProfile(),
-		Compilation: callableimplementation.CompilationDocument{
-			Integers:        project.IntegerRepresentation().String(),
-			EvaluationOrder: project.EvaluationOrder().String(),
-		},
+		Compilation:          callableProfile(project),
 	})
 }
 

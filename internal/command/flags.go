@@ -16,6 +16,7 @@ type Invocation struct {
 	configPath    string
 	overrides     config.Overrides
 	printResolved bool
+	author        *overrideRequest
 }
 
 func (i Invocation) ConfigPath() string { return i.configPath }
@@ -46,8 +47,8 @@ func ParseArguments(workingDirectory string, arguments []string) (Invocation, er
 	if err != nil {
 		return Invocation{}, commandError("parse arguments", err.Error())
 	}
-	if len(arguments) == 0 || arguments[0] != "build" {
-		return Invocation{}, commandError("parse arguments", "expected build subcommand")
+	if len(arguments) == 0 || arguments[0] != "build" && arguments[0] != "override" {
+		return Invocation{}, commandError("parse arguments", "expected build or override subcommand")
 	}
 	if removed := removedImplementationFlag(arguments[1:]); removed != "" {
 		return Invocation{}, commandError(
@@ -58,7 +59,7 @@ func ParseArguments(workingDirectory string, arguments []string) (Invocation, er
 	invocation := Invocation{
 		configPath: filepath.Join(absoluteWorkingDirectory, "gotots.json"),
 	}
-	flags := flag.NewFlagSet("gotots build", flag.ContinueOnError)
+	flags := flag.NewFlagSet("gotots "+arguments[0], flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	configSelection := singlePathValue{
 		base:   absoluteWorkingDirectory,
@@ -71,16 +72,20 @@ func ParseArguments(workingDirectory string, arguments []string) (Invocation, er
 			return Invocation{}, err
 		}
 	}
-	flags.BoolVar(
-		&invocation.printResolved,
-		"print-resolved-config",
-		false,
-		"print the canonical resolved project",
-	)
+	if arguments[0] == "override" {
+		invocation.author = &overrideRequest{}
+		invocation.author.bind(flags)
+	} else {
+		flags.BoolVar(&invocation.printResolved, "print-resolved-config", false, "print the canonical resolved project")
+	}
 	if err := flags.Parse(arguments[1:]); err != nil {
 		return Invocation{}, commandError("parse arguments", err.Error())
 	}
-	if flags.NArg() != 0 {
+	if invocation.author != nil {
+		if err := invocation.author.parse(flags.Args()); err != nil {
+			return Invocation{}, err
+		}
+	} else if flags.NArg() != 0 {
 		return Invocation{}, commandError(
 			"parse arguments",
 			fmt.Sprintf("unexpected arguments %v", flags.Args()),

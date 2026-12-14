@@ -14,11 +14,10 @@ import { ProviderError } from "../runtime/error.js";
 import { PathError, type FileMode } from "../../io/fs.js";
 import { Join as JoinPath } from "../../path.js";
 import type { Time } from "../../time.js";
-import { hostInteger } from "../host-integer.js";
-import { DirectoryFile } from "../portable/io/filesystem.js";
+import { DirectoryFile, readOpenedFile } from "../portable/io/filesystem.js";
 import { ProviderInterfaceValue } from "../portable/io/value.js";
 import { goInterfaceEqual } from "../runtime/interface.js";
-import { byteSlice, sliceValues } from "../runtime/slice.js";
+import { sliceValues } from "../runtime/slice.js";
 import type { ProviderErrorInterface } from "./provider-error.js";
 import type {
   InterfaceContract,
@@ -159,25 +158,7 @@ export function IoFsReadFileDirect(
   if (openFailure !== undefined || file === undefined) {
     return [RuntimeSlice.nil<uint8>(), openFailure];
   }
-  try {
-    const values: number[] = [];
-    for (;;) {
-      const buffer = RuntimeSlice.make<uint8>(32 * 1024, 32 * 1024, 0);
-      const [count, readFailure] = file.Read(buffer);
-      const hostCount = hostInteger(count);
-      for (let index = 0; index < hostCount; index += 1) {
-        values.push(buffer.get(index));
-      }
-      if (readFailure !== undefined) {
-        return [
-          byteSlice(values),
-          goInterfaceEqual(readFailure, eof) ? undefined : readFailure,
-        ];
-      }
-    }
-  } finally {
-    file.Close();
-  }
+  return readOpenedFile(file, eof);
 }
 
 export function IoFsStatDirect(

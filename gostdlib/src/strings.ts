@@ -3,6 +3,7 @@ import { GoString } from "@gotots/runtime/string-value.js";
 import type { gostring } from "@gotots/gostdlib/internal/scalars.js";
 
 import { Seq } from "./iter.js";
+import { findByte } from "./internal/portable/strings/byte-search.js";
 
 export { Builder } from "./internal/portable/strings/builder.js";
 export { NewReader, Reader } from "./internal/portable/strings/reader.js";
@@ -60,7 +61,7 @@ export function Lines(text: gostring): Seq<gostring> {
       }
       let remaining = text;
       while (remaining.sourceLength() > 0) {
-        const newline = remaining.text().indexOf("\n");
+        const newline = findByte(remaining, 10, 0);
         const line = newline < 0 ? remaining : remaining.slice(0, newline + 1);
         remaining = newline < 0 ? GoString.empty : remaining.slice(newline + 1);
         if (!yieldValue(line)) {

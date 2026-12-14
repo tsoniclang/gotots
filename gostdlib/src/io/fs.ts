@@ -24,13 +24,10 @@ import {
   permission,
 } from "../internal/portable/errors/sentinel.js";
 import { WrappedProviderError } from "../internal/portable/errors/tree.js";
-import { DirectoryFile } from "../internal/portable/io/filesystem.js";
+import { DirectoryFile, readOpenedFile } from "../internal/portable/io/filesystem.js";
 import { ProviderInterfaceValue } from "../internal/portable/io/value.js";
 import { goInterfaceEqual } from "../internal/runtime/interface.js";
-import {
-  byteSlice,
-  sliceValues,
-} from "../internal/runtime/slice.js";
+import { sliceValues } from "../internal/runtime/slice.js";
 import { state as ioState } from "../io.js";
 import type { Time } from "../time.js";
 
@@ -145,8 +142,8 @@ export class PathError extends WrappedProviderError {
   }
 
   static $equal(left: PathError, right: PathError): boolean {
-    return left.Op.text() === right.Op.text() &&
-      left.Path.text() === right.Path.text() &&
+    return left.Op.equals(right.Op) &&
+      left.Path.equals(right.Path) &&
       goInterfaceEqual(left.Err, right.Err);
   }
 
@@ -284,27 +281,7 @@ export function ReadFile(
     return [RuntimeSlice.nil<uint8>(), openFailure];
   }
 
-  const values: number[] = [];
-  let failure: GoError | undefined;
-  for (;;) {
-    const buffer = RuntimeSlice.make<uint8>(32 * 1024, 32 * 1024, 0);
-    const [count, readFailure] = file.Read(buffer);
-    for (let index = 0; index < count; index += 1) {
-      values.push(buffer.get(index));
-    }
-    if (readFailure !== undefined) {
-      if (readFailure !== ioState.EOF) {
-        failure = readFailure;
-      }
-      break;
-    }
-    if (count === 0n) {
-      failure = ProviderError.fromText("multiple Read calls return no data or error");
-      break;
-    }
-  }
-  const closeFailure = file.Close();
-  return [byteSlice(values), failure ?? closeFailure];
+  return readOpenedFile(file, ioState.EOF);
 }
 
 export function Stat(

@@ -69,6 +69,45 @@ import {
 } from "../src/strings.js";
 import { state as ioState } from "../src/io.js";
 
+test("byte searches stop at a match and observe the current backing window", () => {
+  const values = [0, 255, 42, 47, 0, 42, 47, 10, 0];
+  const text = GoString.fromRegion({ kind: "indexed", values, offset: 1 }, 7n);
+  let middleReads = 0;
+  Object.defineProperty(values, 4, { get: () => { middleReads++; return 0; } });
+  const delimiter = GoString.fromText("*/");
+  assert.equal(Index(text, delimiter), 1n);
+  assert.equal(LastIndex(text, delimiter), 4n);
+  assert.equal(IndexByte(text, 255), 0n);
+  assert.equal(LastIndexByte(text, 10), 6n);
+  assert.equal(HasPrefix(text, GoString.fromText("\xff")), true);
+  assert.equal(HasSuffix(text, GoString.fromText("\n")), true);
+  assert.equal(CutPrefix(text, GoString.fromText("\xff"))[1], true);
+  assert.equal(CutSuffix(text, GoString.fromText("\n"))[1], true);
+  const unmatched = GoString.fromText("absent");
+  assert.equal(Replace(unmatched, delimiter, text, -1n), unmatched);
+  assert.equal(middleReads, 0);
+  assert.equal(Count(text, delimiter), 2n);
+  assert.equal(middleReads, 1);
+  assert.equal(Split(text, delimiter).sourceLength(), 3);
+  assert.equal(middleReads, 2);
+  values[2] = 0;
+  assert.equal(Index(text, delimiter), 4n);
+  assert.equal(Count(text, delimiter), 1n);
+});
+
+test("byte search preserves overlaps, reverse offsets and non-overlapping counts", () => {
+  for (const source of ["", "ab", "ababa", "ababbabbaba", "\xff\0a", "a".repeat(300) + "b"]) {
+    const text = GoString.fromText("!" + source + "!").slice(1, source.length + 1);
+    for (const pattern of ["", "a", "aa", "aba", "bab", "abba", "ababb", "\xff", "\0a", "a".repeat(200) + "b"]) {
+      const needle = GoString.fromText(pattern);
+      assert.equal(Index(text, needle), BigInt(source.indexOf(pattern)));
+      assert.equal(LastIndex(text, needle), BigInt(source.lastIndexOf(pattern)));
+      assert.equal(Contains(text, needle), source.includes(pattern));
+      assert.equal(Count(text, needle), BigInt(pattern ? source.split(pattern).length - 1 : source.length + 1));
+    }
+  }
+});
+
 test("strings operate on Go UTF-8 bytes rather than JavaScript UTF-16 indexes", () => {
   const text = goText("AéΣ");
   assert.equal(text.length, 5);

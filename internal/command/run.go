@@ -31,6 +31,9 @@ func Run(
 	if err != nil {
 		return err
 	}
+	if invocation.author != nil {
+		return invocation.author.write(ctx, project, stdout)
+	}
 	if invocation.PrintResolvedConfig() {
 		payload, err := project.CanonicalJSON()
 		if err != nil {

@@ -67,15 +67,7 @@ func Build(
 		}
 	}
 	if module == api.RuntimeModuleString {
-		panicContract, err := api.RuntimeContract(api.RuntimePanic)
-		if err != nil {
-			return nil, err
-		}
-		statements, err := stringruntime.Build(
-			factory,
-			symbols,
-			panicContract.ExportedName(),
-		)
+		statements, err := stringruntime.Build(factory, symbols)
 		if err != nil {
 			return nil, err
 		}

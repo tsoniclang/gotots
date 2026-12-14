@@ -16,7 +16,7 @@ func TestAssemblePackageOwnsExactGeneratedRuntimeSurface(t *testing.T) {
 		tsgo.NewFactory(),
 		testScalarABI(t, api.IntegerRepresentationNumber),
 		map[api.RuntimeSymbol]struct{}{
-			api.RuntimeStringIndex: {},
+			api.RuntimeStringMax: {},
 		},
 		[]api.PrimitiveAlias{api.PrimitiveInt32},
 	)
@@ -216,36 +216,36 @@ func testScalarABI(
 
 func TestDefinitionsExactJoinRequestedSymbols(t *testing.T) {
 	factory := tsgo.NewFactory()
-	index := runtimeDefinition(t, factory, api.RuntimeStringIndex)
-	slice := runtimeDefinition(t, factory, api.RuntimeStringSlice)
+	maximum := runtimeDefinition(t, factory, api.RuntimeStringMax)
+	minimum := runtimeDefinition(t, factory, api.RuntimeStringMin)
 	statements, err := exactDefinitions(
 		api.RuntimeModuleString,
-		[]api.RuntimeSymbol{api.RuntimeStringIndex, api.RuntimeStringSlice},
-		[]Definition{slice, index},
+		[]api.RuntimeSymbol{api.RuntimeStringMax, api.RuntimeStringMin},
+		[]Definition{minimum, maximum},
 	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(statements) != 2 ||
-		statements[0] != index.Statement() ||
-		statements[1] != slice.Statement() {
+		statements[0] != maximum.Statement() ||
+		statements[1] != minimum.Statement() {
 		t.Fatalf("runtime statements = %#v", statements)
 	}
 }
 
 func TestDefinitionsRejectJoinMutations(t *testing.T) {
 	factory := tsgo.NewFactory()
-	index := runtimeDefinition(t, factory, api.RuntimeStringIndex)
-	slice := runtimeDefinition(t, factory, api.RuntimeStringSlice)
+	maximum := runtimeDefinition(t, factory, api.RuntimeStringMax)
+	minimum := runtimeDefinition(t, factory, api.RuntimeStringMin)
 	array := runtimeDefinition(t, factory, api.RuntimeArray)
 	tests := []struct {
 		name        string
 		requested   []api.RuntimeSymbol
 		definitions []Definition
 	}{
-		{"missing", []api.RuntimeSymbol{api.RuntimeStringIndex, api.RuntimeStringSlice}, []Definition{index}},
-		{"duplicate", []api.RuntimeSymbol{api.RuntimeStringIndex}, []Definition{index, index}},
-		{"extra", []api.RuntimeSymbol{api.RuntimeStringIndex}, []Definition{index, slice}},
+		{"missing", []api.RuntimeSymbol{api.RuntimeStringMax, api.RuntimeStringMin}, []Definition{maximum}},
+		{"duplicate", []api.RuntimeSymbol{api.RuntimeStringMax}, []Definition{maximum, maximum}},
+		{"extra", []api.RuntimeSymbol{api.RuntimeStringMax}, []Definition{maximum, minimum}},
 		{"wrong module", []api.RuntimeSymbol{api.RuntimeArray}, []Definition{array}},
 	}
 	for _, test := range tests {

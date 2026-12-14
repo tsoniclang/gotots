@@ -4,14 +4,12 @@ import (
 	"fmt"
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
-	panicruntime "github.com/tsoniclang/gotots/internal/emit/runtime/panic"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
 func Build(
 	factory tsgo.Factory,
 	symbols []api.RuntimeSymbol,
-	panicName string,
 ) ([]tsgo.Statement, error) {
 	if len(symbols) == 0 {
 		return nil, &BuildError{}
@@ -29,18 +27,6 @@ func Build(
 		}
 		var statement tsgo.Statement
 		switch symbol {
-		case api.RuntimeStringIndex:
-			statement = stringIndex(
-				factory,
-				contract.ExportedName(),
-				panicName,
-			)
-		case api.RuntimeStringSlice:
-			statement = stringSlice(
-				factory,
-				contract.ExportedName(),
-				panicName,
-			)
 		case api.RuntimeStringMax:
 			statement = orderedString(
 				factory,
@@ -95,40 +81,6 @@ func orderedString(
 	)
 }
 
-func stringIndex(
-	factory tsgo.Factory,
-	exportedName string,
-	panicName string,
-) tsgo.FunctionDeclaration {
-	value := factory.Identifier("value")
-	index := factory.Identifier("index")
-	return factory.FunctionDeclaration([]tsgo.ModifierLike{factory.ExportKeyword()}, nil,
-		factory.Identifier(exportedName), nil, []tsgo.ParameterDeclaration{
-			parameter(factory, value, stringValueType(factory), false),
-			parameter(factory, index, indexType(factory), false),
-		}, numberType(factory), factory.Block([]tsgo.Statement{
-			factory.ReturnStatement(methodCall(factory, value, "read", []tsgo.Expression{index})),
-		}, true))
-}
-
-func stringSlice(
-	factory tsgo.Factory,
-	exportedName string,
-	panicName string,
-) tsgo.FunctionDeclaration {
-	value := factory.Identifier("value")
-	low := factory.Identifier("low")
-	high := factory.Identifier("high")
-	return factory.FunctionDeclaration([]tsgo.ModifierLike{factory.ExportKeyword()}, nil,
-		factory.Identifier(exportedName), nil, []tsgo.ParameterDeclaration{
-			parameter(factory, value, stringValueType(factory), false),
-			parameter(factory, low, indexType(factory), false),
-			parameter(factory, high, indexType(factory), true),
-		}, stringValueType(factory), factory.Block([]tsgo.Statement{
-			factory.ReturnStatement(methodCall(factory, value, "slice", []tsgo.Expression{low, high})),
-		}, true))
-}
-
 func stringValueType(factory tsgo.Factory) tsgo.TypeReferenceNode {
 	return factory.TypeReferenceNode(factory.Identifier("GoString"), nil)
 }
@@ -158,111 +110,6 @@ func indexType(factory tsgo.Factory) tsgo.UnionTypeNode {
 		numberType(factory),
 		factory.KeywordTypeNode(tsgo.KeywordTypeSyntaxKindBigIntKeyword),
 	})
-}
-
-func constNumber(
-	factory tsgo.Factory,
-	target tsgo.Identifier,
-	source tsgo.Identifier,
-) tsgo.VariableStatement {
-	return factory.VariableStatement(
-		nil,
-		factory.VariableDeclarationList(
-			[]tsgo.VariableDeclaration{
-				factory.VariableDeclaration(
-					target,
-					nil,
-					nil,
-					factory.CallExpression(
-						api.TargetIntrinsicNumber.Expression(factory),
-						nil,
-						nil,
-						[]tsgo.Expression{source},
-						tsgo.NodeFlagsNone,
-					),
-				),
-			},
-			tsgo.NodeFlagsConst,
-		),
-	)
-}
-
-func constSliceHigh(
-	factory tsgo.Factory,
-	target tsgo.Identifier,
-	source tsgo.Identifier,
-	value tsgo.Identifier,
-) tsgo.VariableStatement {
-	condition := binary(
-		factory,
-		source,
-		tsgo.BinaryOperatorEqualsEqualsEqualsToken,
-		factory.Identifier("undefined"),
-	)
-	selected := factory.ConditionalExpression(
-		condition,
-		factory.QuestionToken(),
-		length(factory, value),
-		factory.ColonToken(),
-		factory.CallExpression(
-			api.TargetIntrinsicNumber.Expression(factory),
-			nil,
-			nil,
-			[]tsgo.Expression{source},
-			tsgo.NodeFlagsNone,
-		),
-	)
-	return factory.VariableStatement(
-		nil,
-		factory.VariableDeclarationList(
-			[]tsgo.VariableDeclaration{
-				factory.VariableDeclaration(target, nil, nil, selected),
-			},
-			tsgo.NodeFlagsConst,
-		),
-	)
-}
-
-func boundsCheck(
-	factory tsgo.Factory,
-	panicName string,
-	condition tsgo.Expression,
-	message string,
-) tsgo.IfStatement {
-	return factory.IfStatement(
-		condition,
-		factory.Block(
-			[]tsgo.Statement{
-				factory.ExpressionStatement(
-					panicruntime.Call(
-						factory,
-						panicName,
-						factory.StringLiteral(
-							message,
-							tsgo.TokenFlagsNone,
-						),
-					),
-				),
-			},
-			true,
-		),
-		nil,
-	)
-}
-
-func notSafeInteger(
-	factory tsgo.Factory,
-	value tsgo.Expression,
-) tsgo.PrefixUnaryExpression {
-	return factory.PrefixUnaryExpression(
-		tsgo.PrefixUnaryExpressionOperatorKindExclamationToken,
-		methodCall(
-			factory,
-			api.TargetIntrinsicNumber.Expression(factory),
-			"isSafeInteger",
-			[]tsgo.Expression{value},
-		),
-	)
 }
 
 func length(

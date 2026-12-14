@@ -198,29 +198,19 @@ func assertFreshZeroConstruction(
 ) {
 	t.Helper()
 	statements := method.Body().(tsgo.Block).Statements()
-	if len(statements) < 2 {
-		t.Fatal("RuntimeArray.zero has no local storage construction")
+	if len(statements) != 1 {
+		t.Fatal("RuntimeArray.zero must fill one fixed allocation")
 	}
-	variable, ok := statements[0].(tsgo.VariableStatement)
-	if !ok {
-		t.Fatalf("RuntimeArray.zero first statement = %T", statements[0])
-	}
-	declarations := variable.DeclarationList().Declarations()
-	if len(declarations) != 1 {
-		t.Fatalf("RuntimeArray.zero locals = %d", len(declarations))
-	}
-	if _, ok := declarations[0].Initializer().(tsgo.ArrayLiteralExpression); !ok {
-		t.Fatalf(
-			"RuntimeArray.zero storage = %T, want fresh array literal",
-			declarations[0].Initializer(),
-		)
-	}
-	result, ok := statements[len(statements)-1].(tsgo.ReturnStatement)
-	if !ok {
-		t.Fatalf("RuntimeArray.zero result = %T", statements[len(statements)-1])
-	}
-	if _, ok := result.Expression().(tsgo.NewExpression); !ok {
-		t.Fatalf("RuntimeArray.zero return = %T, want fresh construction", result.Expression())
+	result := statements[0].(tsgo.ReturnStatement).Expression().(tsgo.NewExpression)
+	region := result.Arguments()[0].(tsgo.ObjectLiteralExpression)
+	fill := region.Properties()[1].(tsgo.PropertyAssignment).Initializer().(tsgo.CallExpression)
+	member := fill.Expression().(tsgo.PropertyAccessExpression)
+	allocation := member.Expression().(tsgo.NewExpression)
+	extent := allocation.Arguments()[0].(tsgo.CallExpression)
+	if allocation.Expression().(tsgo.Identifier).Text() != "Array" ||
+		extent.Arguments()[0].(tsgo.Identifier).Text() != "length" ||
+		member.Name().(tsgo.Identifier).Text() != "fill" || fill.Arguments()[0].(tsgo.Identifier).Text() != "zero" {
+		t.Fatal("RuntimeArray.zero lost the fresh backing, extent or zero operand")
 	}
 }
 

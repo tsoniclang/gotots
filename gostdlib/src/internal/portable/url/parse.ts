@@ -235,12 +235,12 @@ function parseAuthority(scheme: string, authority: gostring): readonly [ParsedUs
 
 function setPath(result: ParsedURL, encodedPath: gostring): void {
   result.Path = decode(encodedPath, EscapeMode.Path);
-  result.RawPath = escapePath(result.Path).text() === encodedPath.text() ? GoString.empty : encodedPath;
+  result.RawPath = escapePath(result.Path).equals(encodedPath) ? GoString.empty : encodedPath;
 }
 
 function setFragment(result: ParsedURL, encodedFragment: gostring): void {
   result.Fragment = decode(encodedFragment, EscapeMode.Fragment);
-  result.RawFragment = escapeFragment(result.Fragment).text() === encodedFragment.text() ? GoString.empty : encodedFragment;
+  result.RawFragment = escapeFragment(result.Fragment).equals(encodedFragment) ? GoString.empty : encodedFragment;
 }
 
 function parseWithoutFragment(rawURL: gostring): ParsedURL {

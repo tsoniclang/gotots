@@ -231,10 +231,11 @@ func emitStructClass(
 
 	for _, operation := range valueOperations {
 		if operation.operation == api.NamedStructOperationEnclosing {
-			locations, locationRequests, err := enclosingMembers(context, source, sourceType, className, classType, layout)
+			parents, locations, locationRequests, err := enclosingMembers(context, source, sourceType, className, classType, layout)
 			if err != nil {
 				return api.DeclarationEmission{}, err
 			}
+			layout.declarations = append(layout.declarations, parents)
 			members = append(members, locations...)
 			requests = append(requests, locationRequests...)
 			continue

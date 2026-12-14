@@ -50,7 +50,7 @@ func TestMixedValueFamiliesNumberProfileTypechecksAndExecutes(
 	assertRuntimeGraph(
 		t,
 		artifacts,
-		"runtime/string.ts",
+		"runtime/string-value.ts",
 		"runtime/array.ts",
 		"runtime/slice.ts",
 		"runtime/map.ts",

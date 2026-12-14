@@ -233,6 +233,8 @@ func TemporaryPrefix(kind TemporaryKind) (string, error) {
 		return "fieldValue", nil
 	case TemporaryStructSource:
 		return "structValue", nil
+	case TemporaryEnclosingLocations:
+		return "enclosingLocations", nil
 	case TemporaryReceiverValue:
 		return "receiver", nil
 	case TemporaryCallArgument:

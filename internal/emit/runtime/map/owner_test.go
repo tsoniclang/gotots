@@ -278,7 +278,7 @@ func TestRuntimeMapMutationGuardsOwnMissingAndNilWriteSemantics(t *testing.T) {
 func TestBuildRejectsSiblingRuntimeSymbols(t *testing.T) {
 	for _, symbol := range []api.RuntimeSymbol{
 		api.RuntimeInvalid,
-		api.RuntimeStringIndex,
+		api.RuntimeStringMax,
 		api.RuntimeArray,
 		api.RuntimeSlice,
 	} {

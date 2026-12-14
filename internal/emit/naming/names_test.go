@@ -499,21 +499,21 @@ func TestRuntimeImportAvoidsSourceNamesAndRemainsOneTypedOwner(t *testing.T) {
 	reservedExport := types.NewVar(
 		token.Pos(1),
 		sourcePackage,
-		"goStringIndex",
+		"goStringMax",
 		types.Typ[types.Int],
 	)
 	reservedAlias := types.NewVar(
 		token.Pos(2),
 		sourcePackage,
-		"goStringIndex__from_gotots_runtime",
+		"goStringMax__from_gotots_runtime",
 		types.Typ[types.Int],
 	)
 	packageScope.Insert(reservedExport)
 	packageScope.Insert(reservedAlias)
 	owner := newNameOwner(packageScope, &types.Info{
 		Defs: map[*ast.Ident]types.Object{
-			{Name: "goStringIndex"}:                      reservedExport,
-			{Name: "goStringIndex__from_gotots_runtime"}: reservedAlias,
+			{Name: "goStringMax"}:                      reservedExport,
+			{Name: "goStringMax__from_gotots_runtime"}: reservedAlias,
 		},
 	})
 	names := testFileNames(
@@ -526,27 +526,27 @@ func TestRuntimeImportAvoidsSourceNamesAndRemainsOneTypedOwner(t *testing.T) {
 		nil,
 	)
 
-	first, err := names.Runtime(api.RuntimeStringIndex, api.ImportPhaseValue)
+	first, err := names.Runtime(api.RuntimeStringMax, api.ImportPhaseValue)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := names.Runtime(api.RuntimeStringIndex, api.ImportPhaseValue)
+	second, err := names.Runtime(api.RuntimeStringMax, api.ImportPhaseValue)
 	if err != nil {
 		t.Fatal(err)
 	}
-	const expectedLocal = "goStringIndex__from_gotots_runtime_1"
+	const expectedLocal = "goStringMax__from_gotots_runtime_1"
 	if first.Name() != expectedLocal || second.Name() != expectedLocal {
 		t.Fatalf("runtime names = %q, %q; want %q", first.Name(), second.Name(), expectedLocal)
 	}
 	requests := first.Requests()
 	if len(requests) != 1 ||
-		requests[0].ExportedName() != "goStringIndex" ||
+		requests[0].ExportedName() != "goStringMax" ||
 		requests[0].LocalName() != expectedLocal ||
 		requests[0].ModulePath() != "@gotots/runtime/string.js" {
 		t.Fatalf("runtime request = %#v", requests)
 	}
 	symbol, ok := requests[0].RuntimeSymbol()
-	if !ok || symbol != api.RuntimeStringIndex {
+	if !ok || symbol != api.RuntimeStringMax {
 		t.Fatalf("runtime owner = %d, %v; want string-index, true", symbol, ok)
 	}
 }
@@ -556,9 +556,9 @@ func TestPlacementRuntimeSymbolsAreExactAndSorted(t *testing.T) {
 	placement := targetplacement.New()
 	for _, symbol := range []api.RuntimeSymbol{
 		api.RuntimeArray,
-		api.RuntimeStringSlice,
-		api.RuntimeStringIndex,
-		api.RuntimeStringSlice,
+		api.RuntimeStringMin,
+		api.RuntimeStringMax,
+		api.RuntimeStringMin,
 	} {
 		contract, err := api.RuntimeContract(symbol)
 		if err != nil {
@@ -580,8 +580,8 @@ func TestPlacementRuntimeSymbolsAreExactAndSorted(t *testing.T) {
 	}
 	actual := placement.RuntimeSymbols()
 	expected := []api.RuntimeSymbol{
-		api.RuntimeStringIndex,
-		api.RuntimeStringSlice,
+		api.RuntimeStringMax,
+		api.RuntimeStringMin,
 		api.RuntimeArray,
 	}
 	if !slices.Equal(actual, expected) {

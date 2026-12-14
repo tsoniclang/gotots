@@ -5,6 +5,7 @@ import (
 	"go/types"
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	runtimestring "github.com/tsoniclang/gotots/internal/emit/runtime/stringvalue"
 	"github.com/tsoniclang/gotots/internal/emit/stringvalue"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
@@ -22,6 +23,17 @@ func Apply(
 	}
 	basic := types.Unalias(sourceType).(*types.Basic)
 	if basic.Info()&types.IsString != 0 {
+		if operator == token.EQL || operator == token.NEQ {
+			equal, err := stringvalue.Member(context, runtimestring.EqualMember, left, right.Value())
+			if err != nil {
+				return api.ExpressionEmission{}, true, err
+			}
+			value := equal.Value()
+			if operator == token.NEQ {
+				value = context.Factory().PrefixUnaryExpression(tsgo.PrefixUnaryExpressionOperatorKindExclamationToken, value)
+			}
+			return api.DirectExpression(value, api.CombineRequests(equal.Requests(), right.Requests())...), true, nil
+		}
 		var err error
 		left, err = stringvalue.Text(context, left)
 		if err != nil {

@@ -28,6 +28,7 @@ const (
 	TemporaryMultipleResults
 	TemporaryCompositeField
 	TemporaryStructSource
+	TemporaryEnclosingLocations
 	TemporaryReceiverValue
 	TemporaryCallArgument
 	TemporaryCallCallee

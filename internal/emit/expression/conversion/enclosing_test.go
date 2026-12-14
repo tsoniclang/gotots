@@ -19,7 +19,7 @@ type Empty struct{}
 type Peer struct { Empty; Base; Visit func() int; Entries map[int]int }
 type Other struct { Value int; Record }
 func (header *Header) Head() *Header { return header }
-func Address(record *Record) *Header { return &record.Base.Header }
+func Address(enclosingLocations *Record) *Header { return &enclosingLocations.Base.Header }
 func Local(record Record) *Header { return record.Head() }
 func Promoted(other *Other) *Header { return other.Head() }
 func Recover(header *Header) *Record { return (*Record)(unsafe.Pointer(header)) }
@@ -42,9 +42,19 @@ func Same(record *Record) bool {
 	}
 	strictTypecheckEmission(test, emission)
 	_, _, printed := printConversions(test, test.TempDir(), emission)
-	for _, owner := range []string{"Base", "Record", "Peer"} {
+	if strings.Count(printed, "const enclosingLocations") != 3 ||
+		strings.Contains(printed, "const enclosingLocations:") || strings.Contains(printed, "export const enclosingLocations") ||
+		strings.Contains(printed, ".$parents") {
+		test.Fatal("enclosing records must reserve distinct private names without shadowing the Go parameter")
+	}
+	for _, declaration := range strings.Split(printed, "const enclosingLocations")[1:] {
+		suffix, _, found := strings.Cut(declaration, ": WeakMap<")
+		if !found {
+			test.Fatal("missing typed enclosing table")
+		}
+		owner := "enclosingLocations" + suffix
 		for _, operation := range []string{"get", "set"} {
-			if !strings.Contains(printed, owner+".$parents."+operation+"(") {
+			if strings.Count(printed, owner+"."+operation+"(") != 1 {
 				test.Fatalf("%s is missing the exact %s relationship", owner, operation)
 			}
 		}
