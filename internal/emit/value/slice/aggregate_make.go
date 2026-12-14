@@ -93,10 +93,33 @@ func MakeAggregate(
 	)
 }
 
+func appendReceiver(
+	context api.Context,
+	name, sliceName string,
+	element tsgo.TypeNode,
+	value tsgo.Expression,
+) tsgo.VariableStatement {
+	sliceType := context.Factory().TypeReferenceNode(
+		context.Factory().Identifier(sliceName),
+		[]tsgo.TypeNode{element},
+	)
+	return sliceBinding(context, tsgo.NodeFlagsConst, name, sliceType, value)
+}
+
 func sliceVariable(
 	context api.Context,
 	flags tsgo.NodeFlags,
 	name string,
+	value tsgo.Expression,
+) tsgo.VariableStatement {
+	return sliceBinding(context, flags, name, nil, value)
+}
+
+func sliceBinding(
+	context api.Context,
+	flags tsgo.NodeFlags,
+	name string,
+	targetType tsgo.TypeNode,
 	value tsgo.Expression,
 ) tsgo.VariableStatement {
 	return context.Factory().VariableStatement(
@@ -105,7 +128,7 @@ func sliceVariable(
 			[]tsgo.VariableDeclaration{context.Factory().VariableDeclaration(
 				context.Factory().Identifier(name),
 				nil,
-				nil,
+				targetType,
 				value,
 			)},
 			flags,

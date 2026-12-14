@@ -116,6 +116,14 @@ owning function are transactionally rebuilt to `Record.$fromStorage({ Value:
 4 })`.
 No encounter-order flag or second representation registry is retained.
 
+Local named record bindings carry their Go type independently of the
+construction surface. A zero field does not narrow a writable pointer to
+`undefined` when an identity projection disappears. Both forms of aggregate
+append bind the original receiver with the runtime slice type of the selected
+storage element. The loop-carried result must not determine its own input type
+through a write back to the same field. These are erased type annotations, not
+extra copies or surviving identity calls.
+
 ## Source Selection
 
 Every compilation records an immutable Go build profile:

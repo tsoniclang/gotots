@@ -86,25 +86,25 @@ export function Snapshot(value: Pointer<Box> | undefined): Point {
     return Point.$copy(loadPointer<Box>((value ?? GoPanic.raiseRuntime("invalid memory address or nil pointer dereference"))).Point);
 }
 export function ReturnSnapshotResult(): int32 {
-    let value = NewBox(1);
-    let snapshot = Snapshot(addressOf<Box>(value));
+    let value: Box = NewBox(1);
+    let snapshot: Point = Snapshot(addressOf<Box>(value));
     value.Point.X = 2;
     return globalThis.Math.imul(snapshot.X, 10) + value.Point.X | 0;
 }
 export function ZeroIsFresh(): bool {
-    let left = Box.$zero();
-    let right = Box.$zero();
+    let left: Box = Box.$zero();
+    let right: Box = Box.$zero();
     left.Point.X = 7;
     let logicalResult: boolean = right.Point.X === 0;
     return logicalResult;
 }
 export function CopyIsolated(value: Box): int32 {
-    let copy = Box.$copy(value);
+    let copy: Box = Box.$copy(value);
     copy.Point.X = copy.Point.X + 1 | 0;
     return globalThis.Math.imul(value.Point.X, 10) + copy.Point.X | 0;
 }
 export function AssignIsolated(value: Box): int32 {
-    let target = Box.$zero();
+    let target: Box = Box.$zero();
     Box.$assign(target, Box.$copy(value));
     target.Point.X = target.Point.X + 2 | 0;
     return globalThis.Math.imul(value.Point.X, 10) + target.Point.X | 0;
@@ -114,7 +114,7 @@ export function MutateParameter(value: Box): Box {
     return Box.$copy(value);
 }
 export function ParameterIsolated(value: Box): int32 {
-    let changed = MutateParameter(Box.$copy(value));
+    let changed: Box = MutateParameter(Box.$copy(value));
     return globalThis.Math.imul(value.Point.X, 10) + changed.Point.X | 0;
 }
 export function Equal(left: Box, right: Box): bool {
@@ -139,12 +139,12 @@ export function EqualDifferentResult(): bool {
     return Equal(NewBox(4), NewBox(5));
 }
 export function MethodResult(): int32 {
-    let first = NewBox(4);
-    let changed = Invoke(Box.$copy(first), 9);
+    let first: Box = NewBox(4);
+    let changed: Box = Invoke(Box.$copy(first), 9);
     return globalThis.Math.imul(changed.Point.X, 10) + first.Point.X | 0;
 }
 export function ReservedValue(): int32 {
-    let value = new Reserved(7);
+    let value: Reserved = new Reserved(7);
     return value.__go_constructor;
 }
 export function PrimitiveZero(): bool {
@@ -160,8 +160,8 @@ export function Duplicate(value: Box): [
 }
 export function MultipleResultIsolated(): int32 {
     const results = Duplicate(NewBox(4));
-    let left = results[0];
-    let right = results[1];
+    let left: Box = results[0];
+    let right: Box = results[1];
     left.Point.X = 8;
     return globalThis.Math.imul(left.Point.X, 10) + right.Point.X | 0;
 }
@@ -208,11 +208,11 @@ export function CompositeCalls(): int32 {
     return new Point(fieldValue18, fieldValue17).X;
 }
 export function PositionalComposite(): int32 {
-    let value = new Point(8, true);
+    let value: Point = new Point(8, true);
     return value.X;
 }
 export function OmittedComposite(): bool {
-    let value = new Point(5, false);
+    let value: Point = new Point(5, false);
     let logicalResult2: boolean = value.X === 5;
     let logicalResult4: boolean = logicalResult2;
     if (logicalResult4) {
@@ -225,7 +225,7 @@ export function NotEqual(): bool {
     return !Box.$equal(NewBox(4), NewBox(5));
 }
 export function ExplicitVarCopy(value: Box): int32 {
-    let copied = Box.$copy(value);
+    let copied: Box = Box.$copy(value);
     copied.Point.X = 6;
     return globalThis.Math.imul(value.Point.X, 10) + copied.Point.X | 0;
 }
@@ -233,8 +233,8 @@ export function ExplicitVarCopyResult(): int32 {
     return ExplicitVarCopy(NewBox(4));
 }
 export function ParallelAssignment(): int32 {
-    let left = NewBox(4);
-    let right = NewBox(9);
+    let left: Box = NewBox(4);
+    let right: Box = NewBox(9);
     const storeTarget = left;
     const storeTarget2 = right;
     const assignmentValue = Box.$copy(right);
@@ -245,10 +245,10 @@ export function ParallelAssignment(): int32 {
     return globalThis.Math.imul(left.Point.X, 10) + right.Point.X | 0;
 }
 export function GroupedResult(): int32 {
-    let value = new Grouped(1, 2);
+    let value: Grouped = new Grouped(1, 2);
     return globalThis.Math.imul(value.Left, 10) + value.Right | 0;
 }
 export function EmptyEqual(): bool {
-    let left = Empty.$zero();
+    let left: Empty = Empty.$zero();
     return Empty.$equal(left, new Empty);
 }

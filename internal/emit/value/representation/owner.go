@@ -92,6 +92,9 @@ func (Owner) RequiresExplicitType(
 	if defined, ok := definedtype.Resolve(sourceType); ok {
 		return defined.NilCapable()
 	}
+	if _, _, ok := namedStruct(sourceType); ok {
+		return true
+	}
 	return pointerValue(sourceType) || rawPointerValue(sourceType) ||
 		isScalarSlice(context, sourceType) || callableValue(sourceType) ||
 		channelValue(sourceType)

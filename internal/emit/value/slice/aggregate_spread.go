@@ -63,12 +63,7 @@ func AppendSpreadAggregate(
 	statements := append([]tsgo.Statement(nil), before...)
 	statements = append(
 		statements,
-		sliceVariable(
-			context,
-			tsgo.NodeFlagsConst,
-			names.receiver,
-			operands[0],
-		),
+		appendReceiver(context, names.receiver, runtime.Name(), targetElement.Value(), operands[0]),
 		sliceVariable(
 			context,
 			tsgo.NodeFlagsConst,

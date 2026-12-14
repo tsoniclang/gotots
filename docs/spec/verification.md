@@ -661,6 +661,10 @@ projections, no per-read allocation or accessors, strict rejection between
 distinct named records and ordinary views for real instance methods and
 nonidentity field conversions. Include a later address demand and check the
 final constructed declaration, not an intermediate emission.
+Check mutable named records from both short and explicit zero declarations,
+including a later nonnil field write. Inspect the storage element annotations
+on field receivers of both single and spread aggregate append; strict-check
+the resulting program and the lowered compiler after identity elimination.
 Generic canonical storage fixtures retain their one required named storage
 object. The complete named-struct operation enum is mutation-tested one member
 at a time: demanding

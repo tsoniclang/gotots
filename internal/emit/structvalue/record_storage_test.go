@@ -9,6 +9,67 @@ import (
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
+func TestMutableRecordAndAggregateAppendTypes(t *testing.T) {
+	emission, err := compileTemporaryStructProgram(t, `package boundary
+type Record struct { Next *Record }
+type List struct { Items []Record }
+func Link(next *Record) Record {
+    item := Record{}
+    item.Next = next
+    return item
+}
+func Declare(next *Record) Record {
+    var item Record
+    item.Next = next
+    return item
+}
+func Extend(list *List, item Record, items []Record) {
+    list.Items = append(list.Items, item)
+    list.Items = append(list.Items, items...)
+}
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := structTargetSource(t, emission)
+	for _, name := range []string{"Link", "Declare"} {
+		body := targetFunction(t, source, name).Body().(tsgo.Block)
+		local := body.Statements()[0].(tsgo.VariableStatement).DeclarationList().Declarations()[0]
+		reference, ok := local.Type().(tsgo.TypeReferenceNode)
+		if !ok || targetName(reference.TypeName()) != "Record" {
+			t.Errorf("%s infers a mutable Go record from its initial field values", name)
+		}
+	}
+	receivers := 0
+	for _, statement := range targetFunction(t, source, "Extend").Body().(tsgo.Block).Statements() {
+		variable, ok := statement.(tsgo.VariableStatement)
+		if !ok {
+			continue
+		}
+		local := variable.DeclarationList().Declarations()[0]
+		_, field := targetProperty(local.Initializer())
+		if field != "Items" {
+			continue
+		}
+		receivers++
+		reference, ok := local.Type().(tsgo.TypeReferenceNode)
+		if !ok || len(reference.TypeArguments()) != 1 {
+			t.Errorf("aggregate receiver %d lacks its slice type", receivers)
+			continue
+		}
+		element, ok := reference.TypeArguments()[0].(tsgo.TypeReferenceNode)
+		if !ok || targetName(element.TypeName()) != "Record$Storage" {
+			t.Errorf("aggregate receiver %d lost its canonical element type", receivers)
+		}
+	}
+	if receivers != 2 {
+		t.Fatalf("got %d field receivers, want single and spread append", receivers)
+	}
+	dir := t.TempDir()
+	paths, _ := materializeStructProgramWithGolden(t, dir, emission, false)
+	compileStructTypeScript(t, dir, paths)
+}
+
 func TestDirectRecordStorage(t *testing.T) {
 	emission, err := compileTemporaryStructProgram(t, `package boundary
 type Flags uint32
