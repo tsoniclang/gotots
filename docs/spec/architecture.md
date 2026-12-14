@@ -2086,9 +2086,8 @@ Implementation contracts may live in the consuming project, a sibling checkout,
 or any explicitly selected absolute location. Their location conveys no
 semantic ownership: each contract owns source paths relative to its own
 directory and is selected only by canonical package, module/version, build,
-and compilation evidence. Repeated `--package-implementation` or
-`--callable-implementation` values replace their respective configured sets as
-two deterministic CLI overrides.
+and compilation evidence. Repeated `--package-implementation` values replace the configured package set.
+`--implementation-root` selects the single callable source directory.
 
 The resolved project is split before compilation into immutable loader,
 compilation, implementation, and output contracts. Emitters receive only the
@@ -2159,30 +2158,15 @@ Real path/name collisions add the shortest deterministic source-derived
 qualifier. This layout uses no runtime registry, dynamic import, bundler
 dependency, erased lookup, digest-sharded fallback, or hash-named support path.
 
-Schema version 4 has the closed top-level sections `distribution`, `source`,
-`go`, `semantics`, `providers`, `implementations`, `output`, and `tools`.
-`distribution.root` identifies the installed GoToTS distribution that owns the
-default pinned TS-Go module context and checked providers; it is operational
-path evidence and is excluded from semantic identity. `tools.go`,
-`tools.tsgo`, and `tools.cache` select the operational tools and cache root.
-`source` selects one package pattern and root mode.
-`implementations.certificationSources` contains the sorted project-selected
-declaration-only TypeScript snapshots shared by every selected implementation
-verifier. `implementations.packages` contains exact package-contract paths and
-`implementations.callables` contains exact callable-body-contract paths. Every
-field except `schemaVersion` has one registered CLI counterpart, including
-repeatable `--tag`, `--implementation-certification-source`,
-`--package-implementation`, and `--callable-implementation` flags. The two
-implementation classes are never inferred from a document's spelling or
-filesystem location.
-
-Schema 4 is a one-way replacement of schema 3. Schema 3 and the removed
-`implementations.bundles` field and `--implementation-bundle` flag have no
-alias, compatibility decoder, or automatic rewrite. A schema-2 document or
-schema-3 document fails at configuration ownership with a migration diagnostic;
-only `implementations.certificationSources`, `implementations.packages`,
-`implementations.callables`, `--implementation-certification-source`,
-`--package-implementation`, and `--callable-implementation` are current.
+Project schema 5 selects distribution, source, go, semantics, providers,
+implementations, output and tools. The distribution root and tool paths are
+operational, not semantic. One source pattern and root mode select the Go
+program. Shared declaration inputs (implementations.certificationSources)
+and whole-package contracts (implementations.packages) are exact path lists.
+The optional implementations.root (--implementation-root) selects a dedicated
+callable source directory, never a list of contracts. Prior project schemas,
+implementations.bundles, implementations.callables, their flags, and the
+single-function override command are errors.
 
 The loader owns one immutable selected-source snapshot before emission starts.
 Its canonical digest covers every translated source package's stable package
@@ -2194,23 +2178,52 @@ contracts retain their existing independent fingerprints. The command layer
 consumes the loader digest for output identity and never rereads source or
 constructs a second approximation.
 
-`gotots override [--from import/path] [--uses Name] [--kernel] Name[=export] implementations/file.ts`
-authors a single exact callable contract. It takes the same project and Go
-selection flags as build. The path is relative to the project configuration
-directory. The named file must already exist. Its output uses that same path.
-Write a new adjacent `file.json` exclusively, never the TypeScript, project
-configuration or generated tree. The user selects it in
-`implementations.callables`. No build discovers or renews contracts.
+In that directory each .ts module targets one exact source package.
+Output mirrors its relative path below implementations/. By default a directly
+exported, named function with a body has one attached JSDoc @go tag. The selector
+is the full import path, # and Func, Type.Method or (*Type).Method, matching
+the declared receiver (not alias or promotion). A trailing kernel selects
+the generic kernel ABI. Each @goUses tag names one fully qualified retained
+dependency declared by that same package. Example:
 
-Resolve the declaration in the selected root package or exact source import
-path. `Type.Method` selects a declared method of the named type, not an
-inherited method, alias or spelling match in another package. The authored
-export defaults to the declaration name. Repeated `--uses` names designate
-the same-package dependencies the implementation still calls. Use the
-ordinary source ABI unless the author requests the generic kernel ABI.
-Use exactly the declarations, digests and profiles of the build join below.
-The author asserts exact equivalence; contract creation is not certification.
-An intentional relaxation needs explicit evidence in the contract.
+    /** @go example.org/project/core#(*Arena).New kernel */
+    export function arenaNew<T>(...) { ... }
+
+For a whole Go file's callable bodies, put one @goFile on the first exported
+function. Its selector is the full Go import path, #, and the exact basename
+of a file in the package's selected Go inputs. An unannotated export now
+declares the identically named package function in that file. Methods,
+renames and kernel ABIs use the same explicit @go selector as above.
+
+    /** @goFile example.org/project/core#logic.go */
+    export function And(left: boolean, right: boolean): boolean { return left && right; }
+    export function Not(value: boolean): boolean { return !value; }
+
+File selection is a closed set, not a glob or a new emission path. Authoring
+and independent source binding must agree on every named function and
+method body in that selected file, including private ones. Missing, extra,
+duplicate, moved or excluded declarations fail. An initializer is not a
+callable: package startup, state, constants and type ownership remain with
+Go. The package contract is required to replace those. Every selected body
+must still have an actual generated declaration; the selector never forces
+dead declarations into the program.
+
+Only the selected Microsoft parser supplies attached tags and export names.
+Private helpers need no annotations. A module is exact by default. A different
+equivalence claim must be explicit in the adjacent <stem>.envelope.json.
+An optional adjacent <stem>.d.ts supplies local certification evidence.
+Symlinks, orphans, malformed selectors, unresolved targets, duplicate
+ownership, or unclaimed function exports fail. No implementation executes
+to discover replacements.
+
+gotots implementations update binds all selected declarations in one load,
+reports changes and atomically writes implementations.lock.json under the
+root. Review changes before committing. gotots implementations check is
+read-only. The lock records sorted modules and claims, exact implementation
+digests, build and source evidence. Build cannot renew a stale lock, admit
+additional or missing files or substitute a different declaration. Selection
+does not prove behavioral equivalence; staged verification and independent
+comparison with Go remain necessary.
 
 A certified source-callable implementation replaces only the executable body
 of one exact source declaration. Its contract joins the load-owned selected
@@ -2279,16 +2292,24 @@ result or a referenced standard type's broad default cannot be mistaken for an
 authored escape, while storing, passing, returning, or consuming such a value
 inside the implementation still fails at the executable owner.
 
-The initial callable contract admits only ordinary synchronous variants that
-emit as module functions or static class methods, plus explicit generic
-kernel variants. A declaration may be visited through more than one internal
+The callable contract admits ordinary synchronous functions and methods,
+plus explicit generic kernel variants. The body ABI makes every receiver
+the first argument. An instance method passes its value receiver through
+the ordinary Go copy prologue, not a JavaScript bound call. For an implicit
+receiver or a non-exported wrapper the callable owner exposes only the
+private call signature as an exported function type: use the actual
+parameter and result nodes, the explicit receiver when needed, and the
+full detached generic parameter list. This erases at runtime and never
+makes a private Go callable public. Directly inspectable exports use their
+checked declaration. Both shapes use the same staged arity and two-way
+type comparison. A declaration may be visited through more than one internal
 representation. Before body replacement, the callable owner settles the
 contract-selected private target ABI once and reuses that decision across
 artifact reconstruction; a kernel selection requires a genuinely generic Go
 declaration. Removing the translated body therefore cannot flip source versus
 kernel ABI. Generated callers and the staged exact type join certify the
 selected private ABI while the source-facing declaration remains unchanged.
-Callable contract schema 4 requires an ordered, duplicate-free
+Callable lock module schema 5 requires an ordered, duplicate-free
 `sourceDependencies` array per replacement. Each entry is a canonical
 identity of another callable in the same selected package. An empty array
 means the replacement needs no source callees. The contract join resolves
@@ -2301,8 +2322,8 @@ the private helpers used by the implementation without reviving discarded
 algorithms or their kernel operations. A source-variant contract cannot suppress a kernel ABI
 required by retained ordinary TypeScript consumers or accepted neutral marker
 contracts.
-The final exact-consumption gate rejects an absent or second selected target. Instance
-value-receiver bodies and recovery-aware deferred
+The final exact-consumption gate rejects an absent or second selected target.
+Recovery-aware deferred
 entries remain unsupported until their private implementation ABI is specified
 and certified; they never fall back to a dynamic adapter. A package selected
 for atomic replacement cannot also own a callable-body replacement. Every

@@ -219,6 +219,10 @@ func decodeOfficialSourceText(
 		return "", fmt.Errorf("official AST source text evidence is outside extended data")
 	}
 	textIndex := int(binary.LittleEndian.Uint32(raw[extendedOffset:]))
+	return officialString(raw, stringOffsets, stringData, extendedData, textIndex)
+}
+
+func officialString(raw []byte, stringOffsets, stringData, extendedData, textIndex int) (string, error) {
 	offsetEntry := stringOffsets + textIndex*4
 	if offsetEntry < stringOffsets || offsetEntry+8 > stringData {
 		return "", fmt.Errorf("official AST source text index is invalid")

@@ -52,7 +52,7 @@ type providersDocument struct {
 type implementationsDocument struct {
 	CertificationSources []string `json:"certificationSources"`
 	Packages             []string `json:"packages"`
-	Callables            []string `json:"callables"`
+	Root                 *string  `json:"root"`
 }
 type outputDocument struct {
 	Directory *string `json:"directory"`
@@ -113,25 +113,31 @@ func rejectRemovedConfiguration(payload []byte) error {
 	if err := json.Unmarshal(payload, &probe); err != nil {
 		return projectError("decode config", "", err.Error())
 	}
+	if probe.SchemaVersion == 4 {
+		return projectError("migrate config", "schemaVersion", "schema 4 was replaced by schema 5; replace callable paths with implementations.root")
+	}
 	if probe.SchemaVersion == 3 {
 		return projectError(
 			"migrate config",
 			"schemaVersion",
-			"schema 3 was replaced by schema 4; select shared implementation declarations with implementations.certificationSources",
+			"schema 3 was replaced by schema 5; select shared implementation declarations with implementations.certificationSources",
 		)
 	}
 	if probe.SchemaVersion == 2 {
 		return projectError(
 			"migrate config",
 			"schemaVersion",
-			"schema 2 was replaced by schema 4; split implementations.bundles and select shared implementation declarations explicitly",
+			"schema 2 was replaced by schema 5; split implementations.bundles and select shared implementation declarations explicitly",
 		)
+	}
+	if _, removed := probe.Implementations["callables"]; removed {
+		return projectError("migrate config", "implementations.callables", "select implementations.root")
 	}
 	if _, removed := probe.Implementations["bundles"]; removed {
 		return projectError(
 			"migrate config",
 			"implementations.bundles",
-			"field was replaced by implementations.packages and implementations.callables",
+			"field was replaced by implementations.packages and implementations.root",
 		)
 	}
 	return nil
@@ -202,13 +208,15 @@ func resolve(path string, selected document, overrides Overrides) (Project, erro
 	if err != nil {
 		return Project{}, err
 	}
-	callableImplementations, err := resolvePaths(
-		base,
-		"implementations.callables",
-		selected.Implementations.Callables,
-	)
-	if err != nil {
-		return Project{}, err
+	var implementationRoot string
+	if selected.Implementations.Root != nil {
+		implementationRoot, err = resolvePath(base, *selected.Implementations.Root)
+		if err != nil {
+			return Project{}, err
+		}
+		if within(outputDirectory, implementationRoot) || within(implementationRoot, outputDirectory) {
+			return Project{}, projectError("validate config", "implementations.root", "implementation sources and generated output overlap")
+		}
 	}
 	certificationSources, err := resolvePaths(
 		base,
@@ -219,7 +227,7 @@ func resolve(path string, selected document, overrides Overrides) (Project, erro
 		return Project{}, err
 	}
 	if len(certificationSources) != 0 &&
-		len(packageImplementations) == 0 && len(callableImplementations) == 0 {
+		len(packageImplementations) == 0 && implementationRoot == "" {
 		return Project{}, projectError(
 			"validate config",
 			"implementations.certificationSources",
@@ -237,23 +245,23 @@ func resolve(path string, selected document, overrides Overrides) (Project, erro
 		)
 	}
 	return Project{
-		configPath:              path,
-		distributionRoot:        distributionRoot,
-		sourceRoot:              sourceRoot,
-		packagePattern:          *selected.Source.Package,
-		rootMode:                mode,
-		buildProfile:            build,
-		goTool:                  selectedGo,
-		tsgoTool:                selectedTSGo,
-		toolCacheRoot:           toolCacheRoot,
-		integer:                 integer,
-		evaluation:              evaluation,
-		standardLibrary:         *selected.Providers.StandardLibrary,
-		externals:               *selected.Providers.Externals,
-		packageImplementations:  packageImplementations,
-		callableImplementations: callableImplementations,
-		certificationSources:    certificationSources,
-		outputDirectory:         outputDirectory,
+		configPath:             path,
+		distributionRoot:       distributionRoot,
+		sourceRoot:             sourceRoot,
+		packagePattern:         *selected.Source.Package,
+		rootMode:               mode,
+		buildProfile:           build,
+		goTool:                 selectedGo,
+		tsgoTool:               selectedTSGo,
+		toolCacheRoot:          toolCacheRoot,
+		integer:                integer,
+		evaluation:             evaluation,
+		standardLibrary:        *selected.Providers.StandardLibrary,
+		externals:              *selected.Providers.Externals,
+		packageImplementations: packageImplementations,
+		implementationRoot:     implementationRoot,
+		certificationSources:   certificationSources,
+		outputDirectory:        outputDirectory,
 	}, nil
 }
 
@@ -306,8 +314,8 @@ func applyOverrides(selected *document, overrides Overrides) {
 	if overrides.PackageImplementationsSet {
 		selected.Implementations.Packages = slices.Clone(overrides.PackageImplementations)
 	}
-	if overrides.CallableImplementationsSet {
-		selected.Implementations.Callables = slices.Clone(overrides.CallableImplementations)
+	if overrides.ImplementationRoot != nil {
+		selected.Implementations.Root = overrides.ImplementationRoot
 	}
 	if overrides.CertificationSourcesSet {
 		selected.Implementations.CertificationSources = slices.Clone(overrides.CertificationSources)
@@ -322,7 +330,7 @@ func (p Project) SemanticDigest(evidence EvidenceDigests) (string, error) {
 	if len(p.packageImplementations) != 0 && evidence.PackageImplementations == "" {
 		return "", projectError("digest", "package implementations", "evidence is absent")
 	}
-	if len(p.callableImplementations) != 0 && evidence.CallableImplementations == "" {
+	if p.implementationRoot != "" && evidence.CallableImplementations == "" {
 		return "", projectError("digest", "callable implementations", "evidence is absent")
 	}
 	if p.standardLibrary && evidence.StandardLibrary == "" {
@@ -376,6 +384,11 @@ func resolvePath(base string, selected string) (string, error) {
 		selected = filepath.Join(base, selected)
 	}
 	return filepath.Clean(selected), nil
+}
+
+func within(root, selected string) bool {
+	relative, err := filepath.Rel(root, selected)
+	return err == nil && filepath.IsLocal(relative)
 }
 
 func resolveOptionalPath(base string, selected string) (string, error) {

@@ -3,6 +3,7 @@ package callableimplementation
 import (
 	"go/ast"
 	"go/types"
+	"path/filepath"
 
 	callableimplementationcontract "github.com/tsoniclang/gotots/internal/contracts/callableimplementation"
 	environmentcontract "github.com/tsoniclang/gotots/internal/contracts/environment"
@@ -38,6 +39,7 @@ func (p *Prepared) Join(program *load.Program) (*Certificate, error) {
 		byIdentity:          make(map[string]Implementation),
 		modules:             slicesCloneModules(p.modules), digest: p.digest,
 	}
+	indexes := make(map[*load.Package]*packageDeclarations)
 	for _, module := range p.modules {
 		selectedPackage := program.PackageByPath(module.packagePath)
 		if selectedPackage == nil || selectedPackage.Kind() != load.PackageSource ||
@@ -48,10 +50,19 @@ func (p *Prepared) Join(program *load.Program) (*Certificate, error) {
 				Reason: "selected source package identity differs",
 			}
 		}
-		callables, err := sourceCallables(selectedPackage)
-		if err != nil {
-			return nil, err
+		decls, ok := indexes[selectedPackage]
+		if !ok {
+			var err error
+			decls, err = declarations(selectedPackage)
+			if err != nil {
+				return nil, err
+			}
+			indexes[selectedPackage] = decls
 		}
+		if err := decls.checkFile(module.goFile, module.callableClaims); err != nil {
+			return nil, contractError("join selected Go file", module.packagePath, err)
+		}
+		callables := decls.byIdentity
 		for _, claim := range module.callableClaims {
 			selected, ok := callables[claim.SourceIdentity]
 			if !ok {
@@ -100,13 +111,23 @@ func (p *Prepared) Join(program *load.Program) (*Certificate, error) {
 	return certificate, nil
 }
 
-func sourceCallables(sourcePackage *load.Package) (map[string]sourceCallable, error) {
-	result := make(map[string]sourceCallable)
+func declarations(sourcePackage *load.Package) (*packageDeclarations, error) {
+	result := &packageDeclarations{
+		pkg:        sourcePackage,
+		byIdentity: make(map[string]sourceCallable),
+		byName:     make(map[string]string),
+		byFile:     make(map[string][]string),
+	}
 	for _, file := range sourcePackage.Files() {
+		name := filepath.Base(file.Path())
+		if _, duplicate := result.byFile[name]; duplicate {
+			return nil, &Error{Operation: "derive Go file", Subject: name, Reason: "duplicate selected source filename"}
+		}
+		result.byFile[name] = nil
 		for _, declaration := range file.Syntax().Decls {
 			functionDeclaration, ok := declaration.(*ast.FuncDecl)
 			if !ok || functionDeclaration.Body == nil ||
-				functionDeclaration.Name.Name == "init" || functionDeclaration.Name.Name == "_" {
+				(functionDeclaration.Recv == nil && functionDeclaration.Name.Name == "init") || functionDeclaration.Name.Name == "_" {
 				continue
 			}
 			function, ok := sourcePackage.TypesInfo().Defs[functionDeclaration.Name].(*types.Func)
@@ -133,13 +154,19 @@ func sourceCallables(sourcePackage *load.Package) (map[string]sourceCallable, er
 					Reason: err.Error(),
 				}
 			}
-			if _, duplicate := result[contract.Identity()]; duplicate {
+			if _, duplicate := result.byIdentity[contract.Identity()]; duplicate {
 				return nil, &Error{
 					Operation: "derive callable", Subject: contract.Identity(),
 					Reason: "source declaration identity is duplicated",
 				}
 			}
-			result[contract.Identity()] = sourceCallable{
+			member := selectorName(function)
+			if member == "" {
+				return nil, &Error{Operation: "derive callable", Subject: contract.Identity(), Reason: "receiver is not a named declaration"}
+			}
+			result.byName[sourcePackage.Path()+"#"+member] = contract.Identity()
+			result.byFile[name] = append(result.byFile[name], contract.Identity())
+			result.byIdentity[contract.Identity()] = sourceCallable{
 				function: function, signature: contract.Signature(), bodyDigest: bodyDigest,
 			}
 		}

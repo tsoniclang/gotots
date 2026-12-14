@@ -48,8 +48,7 @@ func TestParseArgumentsBindsSemanticAndRepeatedOverrides(t *testing.T) {
 		"--tag", "purego",
 		"--package-implementation", "package-one.json",
 		"--package-implementation", "package-two.json",
-		"--callable-implementation", "callable-one.json",
-		"--callable-implementation", "callable-two.json",
+		"--implementation-root", "hot",
 		"--implementation-certification-source", "core-one.d.ts",
 		"--implementation-certification-source", "core-two.d.ts",
 		"--go", "/tools/go-selected",
@@ -67,7 +66,7 @@ func TestParseArgumentsBindsSemanticAndRepeatedOverrides(t *testing.T) {
 		*overrides.IntegerRepresentation != "fixed64-bigint" ||
 		!overrides.BuildTagsSet || len(overrides.BuildTags) != 2 ||
 		!overrides.PackageImplementationsSet || len(overrides.PackageImplementations) != 2 ||
-		!overrides.CallableImplementationsSet || len(overrides.CallableImplementations) != 2 ||
+		overrides.ImplementationRoot == nil || *overrides.ImplementationRoot != "hot" ||
 		!overrides.CertificationSourcesSet || len(overrides.CertificationSources) != 2 ||
 		overrides.StandardLibrary == nil || *overrides.StandardLibrary ||
 		overrides.Externals == nil || !*overrides.Externals ||
@@ -76,6 +75,14 @@ func TestParseArgumentsBindsSemanticAndRepeatedOverrides(t *testing.T) {
 		overrides.ToolCacheRoot == nil || *overrides.ToolCacheRoot != "/project/.temp/cache/tools" ||
 		!invocation.PrintResolvedConfig() {
 		t.Fatalf("parsed invocation = %#v", invocation)
+	}
+}
+
+func TestRejectRemovedCallableRegistration(t *testing.T) {
+	for _, args := range [][]string{{"build", "--callable-implementation", "file.json"}, {"override", "Flip", "implementations/flip.ts"}, {"implementations", "update", "Flip"}, {"implementations", "other"}} {
+		if _, err := ParseArguments(t.TempDir(), args); err == nil {
+			t.Fatalf("unexpectedly accepted %q", args)
+		}
 	}
 }
 

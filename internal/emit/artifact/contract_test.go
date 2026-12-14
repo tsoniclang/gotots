@@ -308,6 +308,25 @@ func TestClassMemberContractSeparatesSignatureFromImplementation(t *testing.T) {
 	) {
 		t.Fatal("class-member parameter type did not change its callable signature")
 	}
+	withSupport := func(value tsgo.TypeNode) (Contract, error) {
+		return ProjectClassMemberArtifactContract(
+			factory, []tsgo.ClassElement{member(numberType, "first")},
+			[]tsgo.Statement{factory.TypeAliasDeclaration(
+				[]tsgo.ModifierLike{factory.ExportKeyword()}, factory.Identifier("Read$implementation"), nil, value,
+			)},
+		)
+	}
+	typed, err := withSupport(factory.FunctionTypeNode(nil, member(numberType, "first").Parameters(), numberType))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Equal(artifactFacetBytes(baseline, api.ArtifactFacetCallableSignature), artifactFacetBytes(typed, api.ArtifactFacetCallableSignature)) ||
+		!bytes.Equal(artifactFacetBytes(baseline, api.ArtifactFacetImplementation), artifactFacetBytes(typed, api.ArtifactFacetImplementation)) {
+		t.Fatal("erased receiver ABI belongs only to the callable signature")
+	}
+	if _, err := withSupport(numberType); err == nil {
+		t.Fatal("accepted non-callable support type")
+	}
 }
 
 func TestObservableValueContractIgnoresInitializer(t *testing.T) {

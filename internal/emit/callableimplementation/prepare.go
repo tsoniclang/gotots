@@ -1,12 +1,9 @@
 package callableimplementation
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -18,27 +15,26 @@ import (
 )
 
 type Config struct {
-	ContractPaths        []string
+	Root                 string
+	Documents            []Document
 	CertificationSources []implementationcontract.CertificationSource
 	BuildProfile         load.BuildProfile
 	Compilation          CompilationDocument
 }
 
 func PrepareAll(config Config) (*Prepared, error) {
-	if len(config.ContractPaths) == 0 || !config.BuildProfile.Valid() ||
+	if len(config.Documents) == 0 || !filepath.IsAbs(config.Root) || !config.BuildProfile.Valid() ||
 		!config.Compilation.valid() {
 		return nil, &Error{Operation: "configure", Reason: "required input is absent"}
 	}
-	paths := slices.Clone(config.ContractPaths)
-	slices.Sort(paths)
 	prepared := &Prepared{
 		buildProfile: config.BuildProfile,
 		compilation:  config.Compilation,
 	}
-	outputs := make(map[string]struct{}, len(paths))
+	outputs := make(map[string]struct{}, len(config.Documents))
 	identities := make(map[string]struct{})
-	for _, contractPath := range paths {
-		module, err := prepareOne(config, contractPath)
+	for _, document := range config.Documents {
+		module, err := prepareOne(config, document)
 		if err != nil {
 			return nil, err
 		}
@@ -79,19 +75,7 @@ func PrepareAll(config Config) (*Prepared, error) {
 	return prepared, nil
 }
 
-func prepareOne(config Config, contractPath string) (Module, error) {
-	absolute, err := filepath.Abs(contractPath)
-	if err != nil {
-		return Module{}, contractError("resolve contract", contractPath, err)
-	}
-	payload, err := os.ReadFile(absolute)
-	if err != nil {
-		return Module{}, contractError("read contract", absolute, err)
-	}
-	document, err := decodeDocument(payload)
-	if err != nil {
-		return Module{}, err
-	}
+func prepareOne(config Config, document Document) (Module, error) {
 	if err := validateDocument(document); err != nil {
 		return Module{}, err
 	}
@@ -104,7 +88,7 @@ func prepareOne(config Config, contractPath string) (Module, error) {
 			Reason:    "selected profile differs",
 		}
 	}
-	directory := filepath.Dir(absolute)
+	directory := config.Root
 	sourcePath, err := resolveOwnedPath(directory, document.Source)
 	if err != nil {
 		return Module{}, err
@@ -119,7 +103,7 @@ func prepareOne(config Config, contractPath string) (Module, error) {
 	}
 	canonical, err := json.Marshal(document)
 	if err != nil {
-		return Module{}, contractError("encode contract", absolute, err)
+		return Module{}, contractError("encode contract", document.Source, err)
 	}
 	digest := sha256.New()
 	digest.Write(canonical)
@@ -147,9 +131,13 @@ func prepareOne(config Config, contractPath string) (Module, error) {
 		digest.Write(evidence)
 	}
 	sourceHash := sha256.Sum256(source)
+	if hex.EncodeToString(sourceHash[:]) != document.SourceDigest {
+		return Module{}, &Error{Operation: "join source", Subject: document.Source, Reason: "authored source differs from lock"}
+	}
 	return Module{
 		sourceProgramDigest:  document.SourceProgramDigest,
 		packagePath:          document.Package.ImportPath,
+		goFile:               document.GoFile,
 		modulePath:           document.Package.ModulePath,
 		moduleVersion:        document.Package.ModuleVersion,
 		sourcePath:           sourcePath,
@@ -171,23 +159,6 @@ func cloneEnvelope(
 	return result
 }
 
-func decodeDocument(payload []byte) (Document, error) {
-	decoder := json.NewDecoder(bytes.NewReader(payload))
-	decoder.DisallowUnknownFields()
-	var document Document
-	if err := decoder.Decode(&document); err != nil {
-		return Document{}, contractError("decode", "", err)
-	}
-	var extra json.RawMessage
-	if err := decoder.Decode(&extra); err != io.EOF {
-		if err == nil {
-			err = fmt.Errorf("multiple JSON values")
-		}
-		return Document{}, contractError("decode", "", err)
-	}
-	return document, nil
-}
-
 func validateDocument(document Document) error {
 	if document.SchemaVersion != SchemaVersion {
 		return &Error{Operation: "validate", Reason: "schema version is unsupported"}
@@ -200,7 +171,7 @@ func validateDocument(document Document) error {
 		document.Build.GOARCH == "" || !document.Compilation.valid() {
 		return &Error{Operation: "validate", Reason: "profile is incomplete"}
 	}
-	if document.Source == "" || len(document.Callables) == 0 ||
+	if document.Source == "" || !validSHA256(document.SourceDigest) || len(document.Callables) == 0 ||
 		!document.Envelope.Valid() {
 		return &Error{Operation: "validate", Reason: "implementation evidence is incomplete"}
 	}

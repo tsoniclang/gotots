@@ -383,6 +383,16 @@ func ProjectClassMemberArtifactContract(
 		implementations = append(implementations, member)
 	}
 	for _, statement := range support {
+		if alias, ok := statement.(tsgo.TypeAliasDeclaration); ok {
+			function, callable := alias.Type().(tsgo.FunctionTypeNode)
+			if !callable || function.Type() == nil || alias.Name() == nil ||
+				len(alias.TypeParameters()) != 0 || len(alias.Modifiers()) != 1 ||
+				alias.Modifiers()[0].Kind() != tsgo.SyntaxKindExportKeyword {
+				return Contract{}, &ContractError{Kind: alias.Kind(), Reason: "class-member support requires an exported function type"}
+			}
+			signatures = append(signatures, alias)
+			continue
+		}
 		function, ok := statement.(tsgo.FunctionDeclaration)
 		if !ok || function.Name() == nil || function.Type() == nil {
 			kind := tsgo.SyntaxKind(0)

@@ -1,7 +1,8 @@
 package command
 
 import (
-	"encoding/json"
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"strings"
@@ -82,16 +83,14 @@ func TestPreparedCallablePlanExactJoinRejectsHandoffOmission(t *testing.T) {
 		},
 		Callables: []callableimplementation.CallableDocument{claim},
 	}
-	payload, err := json.Marshal(document)
+	raw, err := os.ReadFile(filepath.Join(root, "hot.ts"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	contractPath := filepath.Join(root, "contract.json")
-	if err := os.WriteFile(contractPath, payload, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	hash := sha256.Sum256(raw)
+	document.SourceDigest = hex.EncodeToString(hash[:])
 	prepared, err := callableimplementation.PrepareAll(callableimplementation.Config{
-		ContractPaths:        []string{contractPath},
+		Root: root, Documents: []callableimplementation.Document{document},
 		CertificationSources: sharedCertificationSources,
 		BuildProfile:         profile,
 		Compilation:          document.Compilation,
@@ -108,16 +107,9 @@ func TestPreparedCallablePlanExactJoinRejectsHandoffOmission(t *testing.T) {
 	)
 	changedDocument.Callables[0].SourceIdentity += ".other"
 	changedDocument.Callables[0].Export = "valueOther"
-	changedPayload, err := json.Marshal(changedDocument)
-	if err != nil {
-		t.Fatal(err)
-	}
-	changedContractPath := filepath.Join(root, "changed-contract.json")
-	if err := os.WriteFile(changedContractPath, changedPayload, 0o600); err != nil {
-		t.Fatal(err)
-	}
+
 	if _, err := callableimplementation.PrepareAll(callableimplementation.Config{
-		ContractPaths:        []string{contractPath, changedContractPath},
+		Root: root, Documents: []callableimplementation.Document{document, changedDocument},
 		CertificationSources: sharedCertificationSources,
 		BuildProfile:         profile,
 		Compilation:          document.Compilation,

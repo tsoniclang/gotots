@@ -371,7 +371,7 @@ func (source projectSourceEvidence) callableDynamicTypeLocation(index int) bool 
 		bindingParent := source.nodes[index].parent
 		if bindingParent != 0 && bindingParent < uint32(len(source.nodes)) {
 			switch SyntaxKind(source.nodes[bindingParent].kind) {
-			case SyntaxKindImportClause,
+			case SyntaxKindJSDocUnknownTag, SyntaxKindImportClause,
 				SyntaxKindNamespaceImport,
 				SyntaxKindImportSpecifier,
 				SyntaxKindImportEqualsDeclaration:

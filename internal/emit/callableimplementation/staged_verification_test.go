@@ -12,6 +12,22 @@ import (
 	"github.com/tsoniclang/gotots/internal/toolchain"
 )
 
+func TestStagedClaimsConsumeEachAuthoredExportOnce(t *testing.T) {
+	fixture := newStagedVerificationFixture(t)
+	config := fixture.config(t,
+		"export function addFast(value: number): number { return value + 1; }\n",
+		[]string{"addFast"},
+	)
+	second := config.Callables[0]
+	second.sourceIdentity = "second"
+	second.generated.sourceIdentity = second.sourceIdentity
+	second.generated.export = "second"
+	config.Callables = append(config.Callables, second)
+	if _, err := VerifyStagedGeneratedContracts(config); err == nil || !strings.Contains(err.Error(), "export was already consumed") {
+		t.Fatalf("two claims for one export: %v", err)
+	}
+}
+
 func TestStagedVerificationExactJoinsGeneratedAndManualCallables(t *testing.T) {
 	fixture := newStagedVerificationFixture(t)
 	verified, err := VerifyStagedGeneratedContracts(fixture.config(

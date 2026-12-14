@@ -19,7 +19,7 @@ func TestLoadResolvesStrictProjectAndCLIOverrides(t *testing.T) {
 	root := t.TempDir()
 	configDirectory := filepath.Join(root, "project")
 	writeProjectConfig(t, filepath.Join(configDirectory, "gotots.json"), `{
-	  "schemaVersion": 4,
+	  "schemaVersion": 5,
   "distribution": {"root": "../distribution"},
   "source": {"root": "../source", "package": "./cmd/app", "mode": "main"},
   "go": {"goos": "linux", "goarch": "amd64", "cgo": false, "tags": ["noasm"]},
@@ -29,7 +29,7 @@ func TestLoadResolvesStrictProjectAndCLIOverrides(t *testing.T) {
 	  "implementations": {
 	    "certificationSources": ["implementations/core.d.ts"],
 	    "packages": ["implementations/fast/contract.json"],
-    "callables": ["implementations/hot/contract.json"]
+    "root": "implementations/hot"
   },
   "output": {"directory": "generated"}
 }
@@ -72,9 +72,7 @@ func TestLoadResolvesStrictProjectAndCLIOverrides(t *testing.T) {
 	}) {
 		t.Fatalf("package implementations = %v", got)
 	}
-	if got := project.CallableImplementations(); !slices.Equal(got, []string{
-		filepath.Join(configDirectory, "implementations", "hot", "contract.json"),
-	}) {
+	if got := project.ImplementationRoot(); got != filepath.Join(configDirectory, "implementations", "hot") {
 		t.Fatalf("callable implementations = %v", got)
 	}
 	if got := project.ImplementationCertificationSources(); !slices.Equal(got, []string{
@@ -94,13 +92,13 @@ func TestLoadDefaultsToolsAndBuildProfileFromSelectedGo(t *testing.T) {
 	}
 	path := filepath.Join(t.TempDir(), "gotots.json")
 	writeProjectConfig(t, path, `{
-	  "schemaVersion": 4,
+	  "schemaVersion": 5,
   "distribution": {"root": `+quoteJSON(t, repository)+`},
   "source": {"root": ".", "package": ".", "mode": "main"},
   "go": {"cgo": false, "tags": []},
   "semantics": {"integers": "number", "evaluationOrder": "direct"},
   "providers": {"standardLibrary": false, "externals": false},
-  "implementations": {"packages": [], "callables": []},
+  "implementations": {"packages": []},
   "output": {"directory": "generated"}
 }
 `)
@@ -125,13 +123,13 @@ func TestLoadRejectsCgoWithoutSelectedExternalToolContract(t *testing.T) {
 	}
 	path := filepath.Join(t.TempDir(), "gotots.json")
 	writeProjectConfig(t, path, `{
-	  "schemaVersion": 4,
+	  "schemaVersion": 5,
   "distribution": {"root": `+quoteJSON(t, repository)+`},
   "source": {"root": ".", "package": ".", "mode": "main"},
   "go": {"cgo": true, "tags": []},
   "semantics": {"integers": "number", "evaluationOrder": "direct"},
   "providers": {"standardLibrary": false, "externals": false},
-  "implementations": {"packages": [], "callables": []},
+  "implementations": {"packages": []},
   "output": {"directory": "generated"}
 }
 `)
@@ -146,7 +144,7 @@ func TestLoadSelectsExternalImplementationContractsFromCLI(t *testing.T) {
 	externalBundle := filepath.Join(t.TempDir(), "fast", "contract.json")
 	path := filepath.Join(projectDirectory, "gotots.json")
 	writeProjectConfig(t, path, `{
-	  "schemaVersion": 4,
+	  "schemaVersion": 5,
   "distribution": {"root": "distribution"},
   "source": {"root": "source", "package": ".", "mode": "main"},
   "go": {"goos": "`+runtime.GOOS+`", "goarch": "`+runtime.GOARCH+`", "cgo": false, "tags": []},
@@ -156,7 +154,7 @@ func TestLoadSelectsExternalImplementationContractsFromCLI(t *testing.T) {
 	  "implementations": {
 	    "certificationSources": ["local/core.d.ts"],
 	    "packages": ["local/package.json"],
-    "callables": ["local/callable.json"]
+    "root": "local/callables"
   },
   "output": {"directory": "output"}
 }
@@ -164,12 +162,11 @@ func TestLoadSelectsExternalImplementationContractsFromCLI(t *testing.T) {
 	project, err := Load(Request{
 		ConfigPath: path,
 		Overrides: Overrides{
-			PackageImplementationsSet:  true,
-			PackageImplementations:     []string{externalBundle},
-			CallableImplementationsSet: true,
-			CallableImplementations:    []string{externalBundle + ".callable"},
-			CertificationSourcesSet:    true,
-			CertificationSources:       []string{externalBundle + ".d.ts"},
+			PackageImplementationsSet: true,
+			PackageImplementations:    []string{externalBundle},
+			ImplementationRoot:        new(externalBundle + ".callable"),
+			CertificationSourcesSet:   true,
+			CertificationSources:      []string{externalBundle + ".d.ts"},
 		},
 	})
 	if err != nil {
@@ -178,7 +175,7 @@ func TestLoadSelectsExternalImplementationContractsFromCLI(t *testing.T) {
 	if got := project.PackageImplementations(); !slices.Equal(got, []string{externalBundle}) {
 		t.Fatalf("package implementations = %v", got)
 	}
-	if got := project.CallableImplementations(); !slices.Equal(got, []string{externalBundle + ".callable"}) {
+	if got := project.ImplementationRoot(); got != externalBundle+".callable" {
 		t.Fatalf("callable implementations = %v", got)
 	}
 	if got := project.ImplementationCertificationSources(); !slices.Equal(got, []string{externalBundle + ".d.ts"}) {
@@ -188,7 +185,7 @@ func TestLoadSelectsExternalImplementationContractsFromCLI(t *testing.T) {
 
 func TestLoadRejectsUnknownFieldAndVersion(t *testing.T) {
 	for name, source := range map[string]string{
-		"unknown": `{"schemaVersion":4,"surprise":true}`,
+		"unknown": `{"schemaVersion": 5,"surprise":true}`,
 		"version": `{"schemaVersion":2}`,
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -208,18 +205,28 @@ func TestLoadRejectsRemovedConfigurationWithMigrationDiagnostic(t *testing.T) {
 		want    string
 	}{
 		{
+			name:    "schema four",
+			payload: `{"schemaVersion":4}`,
+			want:    "schema 4 was replaced by schema 5",
+		},
+		{
+			name:    "manual callables",
+			payload: `{"schemaVersion":5,"implementations":{"callables":[]}}`,
+			want:    "callables",
+		},
+		{
 			name:    "schema three",
 			payload: `{"schemaVersion":3}`,
-			want:    "schema 3 was replaced by schema 4",
+			want:    "schema 3 was replaced by schema 5",
 		},
 		{
 			name:    "schema two",
 			payload: `{"schemaVersion":2}`,
-			want:    "schema 2 was replaced by schema 4",
+			want:    "schema 2 was replaced by schema 5",
 		},
 		{
 			name:    "implementation bundles",
-			payload: `{"schemaVersion":4,"implementations":{"bundles":[]}}`,
+			payload: `{"schemaVersion": 5,"implementations":{"bundles":[]}}`,
 			want:    "implementations.bundles",
 		},
 	} {
@@ -238,7 +245,7 @@ func TestLoadRejectsRemovedConfigurationWithMigrationDiagnostic(t *testing.T) {
 func TestLoadRejectsUnusedImplementationCertificationSources(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "gotots.json")
 	writeProjectConfig(t, path, `{
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "distribution": {"root": "distribution"},
   "source": {"root": "source", "package": ".", "mode": "main"},
   "go": {"goos": "`+runtime.GOOS+`", "goarch": "`+runtime.GOARCH+`", "cgo": false, "tags": []},
@@ -247,8 +254,7 @@ func TestLoadRejectsUnusedImplementationCertificationSources(t *testing.T) {
   "providers": {"standardLibrary": false, "externals": false},
   "implementations": {
     "certificationSources": ["core.d.ts"],
-    "packages": [],
-    "callables": []
+    "packages": []
   },
   "output": {"directory": "generated"}
 }
@@ -412,7 +418,7 @@ func loadMinimalProject(t *testing.T, directory string, output string) Project {
 	t.Helper()
 	path := filepath.Join(directory, "gotots.json")
 	writeProjectConfig(t, path, `{
-	  "schemaVersion": 4,
+	  "schemaVersion": 5,
   "distribution": {"root": "distribution"},
   "source": {"root": "source", "package": ".", "mode": "main"},
   "go": {"goos": "`+runtime.GOOS+`", "goarch": "`+runtime.GOARCH+`", "cgo": false, "tags": []},
@@ -421,7 +427,7 @@ func loadMinimalProject(t *testing.T, directory string, output string) Project {
   "providers": {"standardLibrary": false, "externals": false},
   "implementations": {
     "packages": ["package-implementation.json"],
-    "callables": ["callable-implementation.json"]
+    "root": "implementation"
   },
   "output": {"directory": "`+output+`"}
 }
@@ -437,14 +443,14 @@ func loadProjectWithTools(t *testing.T, directory, goPath, tsgoPath string) Proj
 	t.Helper()
 	path := filepath.Join(directory, "gotots.json")
 	writeProjectConfig(t, path, `{
-	  "schemaVersion": 4,
+	  "schemaVersion": 5,
   "distribution": {"root": "distribution"},
   "source": {"root": "source", "package": ".", "mode": "main"},
   "go": {"goos": "`+runtime.GOOS+`", "goarch": "`+runtime.GOARCH+`", "cgo": false, "tags": []},
   "tools": {"go": `+quoteJSON(t, goPath)+`, "tsgo": `+quoteJSON(t, tsgoPath)+`},
   "semantics": {"integers": "number", "evaluationOrder": "direct"},
   "providers": {"standardLibrary": false, "externals": false},
-  "implementations": {"packages": [], "callables": []},
+  "implementations": {"packages": []},
   "output": {"directory": "generated"}
 }
 `)

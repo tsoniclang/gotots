@@ -12,7 +12,7 @@ const (
 	OptionGOOS
 	OptionTags
 	OptionPackageImplementations
-	OptionCallableImplementations
+	OptionImplementationRoot
 	OptionImplementationCertificationSources
 	OptionOutputDirectory
 	OptionExternals
@@ -45,9 +45,9 @@ var descriptors = []Descriptor{
 	{OptionGOARCH, "go.goarch", "goarch", false},
 	{OptionGOOS, "go.goos", "goos", false},
 	{OptionTags, "go.tags", "tag", true},
-	{OptionCallableImplementations, "implementations.callables", "callable-implementation", true},
 	{OptionImplementationCertificationSources, "implementations.certificationSources", "implementation-certification-source", true},
 	{OptionPackageImplementations, "implementations.packages", "package-implementation", true},
+	{OptionImplementationRoot, "implementations.root", "implementation-root", false},
 	{OptionOutputDirectory, "output.directory", "output", false},
 	{OptionExternals, "providers.externals", "externals", false},
 	{OptionStandardLibrary, "providers.standardLibrary", "standard-library", false},

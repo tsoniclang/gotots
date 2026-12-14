@@ -14,24 +14,11 @@ func emitCallableImplementationBody(
 	function *types.Func,
 	signature *types.Signature,
 	selection api.CallableImplementationSelection,
-	moduleFunction bool,
-	moduleExport bool,
-	valueReceiver bool,
+	moduleTarget bool,
+	receiver tsgo.Expression,
 	targetName string,
 	parameters []tsgo.ParameterDeclaration,
 ) (api.BlockEmission, error) {
-	if valueReceiver && !moduleFunction {
-		return api.BlockEmission{}, &api.InvariantError{
-			Role:   context.Role(),
-			Reason: "callable implementation cannot replace an instance method",
-		}
-	}
-	if moduleFunction && !moduleExport {
-		return api.BlockEmission{}, &api.InvariantError{
-			Role:   context.Role(),
-			Reason: "callable implementation requires an exported generated wrapper",
-		}
-	}
 	names, ok := context.Names().(api.CallableImplementationNames)
 	if !ok {
 		return api.BlockEmission{}, &api.InvariantError{
@@ -46,8 +33,11 @@ func emitCallableImplementationBody(
 	if err != nil {
 		return api.BlockEmission{}, err
 	}
-	arguments := make([]tsgo.Expression, len(parameters))
-	for index, parameter := range parameters {
+	arguments := make([]tsgo.Expression, 0, len(parameters)+1)
+	if receiver != nil {
+		arguments = append(arguments, receiver)
+	}
+	for _, parameter := range parameters {
 		identifier, ok := parameter.Name().(tsgo.Identifier)
 		if !ok {
 			return api.BlockEmission{}, &api.InvariantError{
@@ -55,7 +45,7 @@ func emitCallableImplementationBody(
 				Reason: "callable implementation parameter is not an identifier",
 			}
 		}
-		arguments[index] = identifier
+		arguments = append(arguments, identifier)
 	}
 	call := context.Factory().CallExpression(
 		reference.Expression(context.Factory()),
@@ -71,7 +61,7 @@ func emitCallableImplementationBody(
 		statement = context.Factory().ReturnStatement(call)
 	}
 	var target api.CallableImplementationTarget
-	if moduleFunction {
+	if moduleTarget {
 		target, err = api.NewCallableImplementationModuleTarget(
 			names.TargetModulePath(),
 			targetName,

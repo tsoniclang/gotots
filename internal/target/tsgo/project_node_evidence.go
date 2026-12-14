@@ -1,10 +1,150 @@
 package tsgo
 
 import (
+	"encoding/binary"
 	"fmt"
+	"path/filepath"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
+
+type DocumentationTag struct {
+	Name string
+	Text string
+}
+
+type DocumentedFunction struct {
+	Name     string
+	Exported bool
+	Tags     []DocumentationTag
+}
+
+func (client *Client) FunctionDocumentation(file string, content []byte) ([]DocumentedFunction, error) {
+	if !utf8.Valid(content) {
+		return nil, fmt.Errorf("invalid UTF-8 in %s", file)
+	}
+	params := struct {
+		FileName string `json:"fileName"`
+		Text     string `json:"sourceText"`
+	}{filepath.ToSlash(file), string(content)}
+	var reply sourceFileResponse
+	if err := requestProjectJSON(client, "createSourceFile", params, &reply); err != nil {
+		return nil, err
+	}
+	source, err := decodeProjectSourceEvidence(reply.Data)
+	if err != nil {
+		return nil, err
+	}
+	lease := struct {
+		ID uint64 `json:"lease"`
+	}{binary.LittleEndian.Uint64(source.wire[headerOffsetSourceFileLease:])}
+	var released bool
+	if err := requestProjectJSON(client, "releaseSourceFile", lease, &released); err != nil {
+		return nil, err
+	}
+	if !released || source.text != params.Text {
+		return nil, fmt.Errorf("invalid source evidence for %s", file)
+	}
+	return source.functionDocumentation(file)
+}
+
+func (source projectSourceEvidence) nodeText(index uint32) (string, error) {
+	data := source.nodes[index].data
+	if data>>30 != nodeDataTypeString>>30 {
+		return "", fmt.Errorf("expected text at node %d", index)
+	}
+	read := func(offset int) int { return int(binary.LittleEndian.Uint32(source.wire[offset:])) }
+	return officialString(source.wire, read(headerOffsetStringTableOffsets), read(headerOffsetStringTable), read(headerOffsetExtendedData), int(data&nodeStringIndexMask))
+}
+
+func (source projectSourceEvidence) functionDocumentation(file string) ([]DocumentedFunction, error) {
+	statements, err := source.statementIndexes(file)
+	if err != nil {
+		return nil, err
+	}
+	children := make([][]uint32, len(source.nodes))
+	for index, node := range source.nodes {
+		if index > 0 {
+			children[node.parent] = append(children[node.parent], uint32(index))
+		}
+	}
+	var functions []DocumentedFunction
+	owners := make(map[uint32]int)
+	for _, statement := range statements {
+		if source.nodes[statement].kind != uint32(SyntaxKindFunctionDeclaration) {
+			continue
+		}
+		var function DocumentedFunction
+		var body, defaultExport bool
+		for _, child := range children[statement] {
+			switch source.nodes[child].kind {
+			case uint32(SyntaxKindBlock):
+				body = true
+			case uint32(SyntaxKindIdentifier):
+				function.Name, err = source.nodeText(child)
+				if err != nil {
+					return nil, err
+				}
+			case kindNodeList:
+				for _, modifier := range children[child] {
+					switch SyntaxKind(source.nodes[modifier].kind) {
+					case SyntaxKindExportKeyword:
+						function.Exported = true
+					case SyntaxKindDefaultKeyword:
+						defaultExport = true
+					}
+				}
+			}
+		}
+		if function.Exported && (!body || function.Name == "" || defaultExport) {
+			return nil, fmt.Errorf("expected named function export with a body in %s", file)
+		}
+		owners[statement] = len(functions)
+		functions = append(functions, function)
+	}
+	for index, node := range source.nodes {
+		if node.kind != uint32(SyntaxKindJSDocUnknownTag) {
+			continue
+		}
+		var tag DocumentationTag
+		var text strings.Builder
+		for _, child := range children[index] {
+			switch source.nodes[child].kind {
+			case uint32(SyntaxKindIdentifier):
+				tag.Name, err = source.nodeText(child)
+				if err != nil {
+					return nil, err
+				}
+			case kindNodeList:
+				for _, part := range children[child] {
+					if source.nodes[part].kind != uint32(SyntaxKindJSDocText) {
+						if tag.Name == "go" || tag.Name == "goUses" || tag.Name == "goFile" {
+							return nil, fmt.Errorf("expected plain @%s text in %s", tag.Name, file)
+						}
+						continue
+					}
+					value, err := source.nodeText(part)
+					if err != nil {
+						return nil, err
+					}
+					text.WriteString(value)
+				}
+			}
+		}
+		tag.Text = strings.TrimSpace(text.String())
+		doc := source.nodes[node.parent].parent
+		owner, ok := owners[source.nodes[doc].parent]
+		if !ok || source.nodes[doc].kind != uint32(SyntaxKindJSDoc) {
+			if tag.Name == "go" || tag.Name == "goUses" || tag.Name == "goFile" {
+				return nil, fmt.Errorf("misplaced @%s in %s", tag.Name, file)
+			}
+			continue
+		}
+		functions[owner].Tags = append(functions[owner].Tags, tag)
+	}
+	return functions, nil
+}
 
 func ParseNodeHandle(handle string) (BodyReferenceDeclaration, error) {
 	fields := strings.SplitN(handle, ".", 4)

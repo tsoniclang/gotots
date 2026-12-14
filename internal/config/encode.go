@@ -30,7 +30,7 @@ func (p Project) CanonicalJSON() ([]byte, error) {
 		Implementations struct {
 			CertificationSources []string `json:"certificationSources"`
 			Packages             []string `json:"packages"`
-			Callables            []string `json:"callables"`
+			Root                 string   `json:"root,omitempty"`
 		} `json:"implementations"`
 		Output struct {
 			Directory string `json:"directory"`
@@ -54,7 +54,7 @@ func (p Project) CanonicalJSON() ([]byte, error) {
 	document.Providers.StandardLibrary = p.standardLibrary
 	document.Providers.Externals = p.externals
 	document.Implementations.Packages = p.PackageImplementations()
-	document.Implementations.Callables = p.CallableImplementations()
+	document.Implementations.Root = p.ImplementationRoot()
 	document.Implementations.CertificationSources = p.ImplementationCertificationSources()
 	document.Output.Directory = p.outputDirectory
 	document.Tools.Go = p.goTool.Path()

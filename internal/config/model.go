@@ -9,7 +9,7 @@ import (
 	"github.com/tsoniclang/gotots/internal/toolchain"
 )
 
-const SchemaVersion = 4
+const SchemaVersion = 5
 
 type RootMode string
 
@@ -27,29 +27,28 @@ func (m RootMode) Valid() bool {
 }
 
 type Overrides struct {
-	DistributionRoot           *string
-	GoExecutable               *string
-	TSGoExecutable             *string
-	ToolCacheRoot              *string
-	SourceRoot                 *string
-	PackagePattern             *string
-	RootMode                   *string
-	GOOS                       *string
-	GOARCH                     *string
-	CGOEnabled                 *bool
-	BuildTags                  []string
-	BuildTagsSet               bool
-	IntegerRepresentation      *string
-	EvaluationOrder            *string
-	StandardLibrary            *bool
-	Externals                  *bool
-	PackageImplementations     []string
-	PackageImplementationsSet  bool
-	CallableImplementations    []string
-	CallableImplementationsSet bool
-	CertificationSources       []string
-	CertificationSourcesSet    bool
-	OutputDirectory            *string
+	DistributionRoot          *string
+	GoExecutable              *string
+	TSGoExecutable            *string
+	ToolCacheRoot             *string
+	SourceRoot                *string
+	PackagePattern            *string
+	RootMode                  *string
+	GOOS                      *string
+	GOARCH                    *string
+	CGOEnabled                *bool
+	BuildTags                 []string
+	BuildTagsSet              bool
+	IntegerRepresentation     *string
+	EvaluationOrder           *string
+	StandardLibrary           *bool
+	Externals                 *bool
+	PackageImplementations    []string
+	PackageImplementationsSet bool
+	ImplementationRoot        *string
+	CertificationSources      []string
+	CertificationSourcesSet   bool
+	OutputDirectory           *string
 }
 
 type Request struct {
@@ -58,23 +57,23 @@ type Request struct {
 }
 
 type Project struct {
-	configPath              string
-	distributionRoot        string
-	sourceRoot              string
-	packagePattern          string
-	rootMode                RootMode
-	buildProfile            load.BuildProfile
-	goTool                  toolchain.Go
-	tsgoTool                tsgo.Tool
-	toolCacheRoot           string
-	integer                 emit.IntegerRepresentation
-	evaluation              emit.EvaluationOrder
-	standardLibrary         bool
-	externals               bool
-	packageImplementations  []string
-	callableImplementations []string
-	certificationSources    []string
-	outputDirectory         string
+	configPath             string
+	distributionRoot       string
+	sourceRoot             string
+	packagePattern         string
+	rootMode               RootMode
+	buildProfile           load.BuildProfile
+	goTool                 toolchain.Go
+	tsgoTool               tsgo.Tool
+	toolCacheRoot          string
+	integer                emit.IntegerRepresentation
+	evaluation             emit.EvaluationOrder
+	standardLibrary        bool
+	externals              bool
+	packageImplementations []string
+	implementationRoot     string
+	certificationSources   []string
+	outputDirectory        string
 }
 
 func (p Project) ConfigPath() string                                { return p.configPath }
@@ -93,9 +92,7 @@ func (p Project) ExternalsEnabled() bool                            { return p.e
 func (p Project) PackageImplementations() []string {
 	return slices.Clone(p.packageImplementations)
 }
-func (p Project) CallableImplementations() []string {
-	return slices.Clone(p.callableImplementations)
-}
+func (p Project) ImplementationRoot() string { return p.implementationRoot }
 func (p Project) ImplementationCertificationSources() []string {
 	return slices.Clone(p.certificationSources)
 }

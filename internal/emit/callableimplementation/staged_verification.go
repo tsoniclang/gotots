@@ -1,6 +1,7 @@
 package callableimplementation
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -244,15 +245,19 @@ func validateStagedCallables(
 	modules map[string]StagedModule,
 ) error {
 	seen := make(map[string]struct{}, len(callables))
-	used := make(map[string]map[string]struct{}, len(modules))
+	used := make(map[string][]bool, len(modules))
+	for path, module := range modules {
+		used[path] = make([]bool, len(module.exports))
+	}
 	for _, callable := range callables {
-		module, moduleOK := modules[callable.implementationOutput]
+		slots := used[callable.implementationOutput]
+		index, found := slices.BinarySearch(modules[callable.implementationOutput].exports, callable.implementationExport)
 		_, generatedOK := generated[callable.generated.outputPath]
 		if callable.sourceIdentity == "" || callable.sourceSignature == "" ||
 			!validSHA256(callable.sourceBodyDigest) ||
 			!callable.variant.Valid() || !callable.generated.Valid() ||
-			!moduleOK || !generatedOK ||
-			!slices.Contains(module.exports, callable.implementationExport) {
+			!found || !generatedOK || callable.generated.sourceIdentity != callable.sourceIdentity ||
+			callable.generated.variant != callable.variant {
 			return &Error{
 				Operation: "validate staged callable", Subject: callable.sourceIdentity,
 				Reason: "callable is invalid",
@@ -265,13 +270,16 @@ func validateStagedCallables(
 			}
 		}
 		seen[callable.sourceIdentity] = struct{}{}
-		if used[callable.implementationOutput] == nil {
-			used[callable.implementationOutput] = make(map[string]struct{})
+		if slots[index] {
+			return &Error{
+				Operation: "validate staged callable", Subject: callable.sourceIdentity,
+				Reason: "module export was already consumed",
+			}
 		}
-		used[callable.implementationOutput][callable.implementationExport] = struct{}{}
+		slots[index] = true
 	}
-	for outputPath, module := range modules {
-		if len(used[outputPath]) != len(module.exports) {
+	for outputPath, slots := range used {
+		if slices.Contains(slots, false) {
 			return &Error{
 				Operation: "validate staged callable", Subject: outputPath,
 				Reason: "module export was not consumed exactly once",
@@ -567,12 +575,13 @@ func findProjectExport(
 	exports []tsgo.ProjectExport,
 	name string,
 ) (tsgo.ProjectExport, bool) {
-	for _, export := range exports {
-		if export.Name() == name {
-			return export, true
-		}
+	index, found := slices.BinarySearchFunc(exports, name, func(export tsgo.ProjectExport, selected string) int {
+		return cmp.Compare(export.Name(), selected)
+	})
+	if !found {
+		return tsgo.ProjectExport{}, false
 	}
-	return tsgo.ProjectExport{}, false
+	return exports[index], true
 }
 
 func callableTypeError(subject string, generated string, manual string) error {
