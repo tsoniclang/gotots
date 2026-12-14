@@ -79,7 +79,8 @@ func TestGenericContainerStorageBindsExactTargetFacets(t *testing.T) {
 		"let items: RuntimeSlice<Item$Storage> = ",
 		"Bag.$zero<PlainItem>()",
 		"Arena.$zero<Item>()",
-		"class Item implements GoContainerStoredValue<Item$Storage>",
+		"class Item {",
+		"static $fromStorage($source: Item$Storage): Item {",
 		"Pointer<Item>",
 		"Pointer<int32>",
 		"addressOf<",
@@ -100,6 +101,8 @@ func TestGenericContainerStorageBindsExactTargetFacets(t *testing.T) {
 		"T$ContainerStorage",
 		"T$Pointer",
 		"RuntimeSlice<PlainItem$Storage>",
+		"GoContainerStoredValue<Item$Storage>",
+		"new Item(",
 		"GoPointer",
 		"runtime/pointer",
 	} {

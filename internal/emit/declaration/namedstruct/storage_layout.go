@@ -34,7 +34,6 @@ func emitLayout(
 	context api.Context,
 	children api.ChildEmitter,
 	sourceType types.Type,
-	hasFacets bool,
 	className string,
 	fields []field,
 	storageOperation *operationAssembly,
@@ -71,7 +70,7 @@ func emitLayout(
 		context.Factory().Identifier(storageName),
 		typeArguments,
 	)
-	kind, err := storageLayout(context, sourceType, selected, len(typeParameters) != 0 || hasFacets)
+	kind, err := storageLayout(context, sourceType, len(selected), len(typeParameters) != 0)
 	if err != nil {
 		return layoutEmission{}, err
 	}
@@ -107,23 +106,58 @@ func emitLayout(
 	}, nil
 }
 
-func storageLayout(context api.Context, sourceType types.Type, fields []layoutField, extraContract bool) (recordLayout, error) {
-	if extraContract || len(fields) == 0 || types.NewMethodSet(sourceType).Len() != 0 {
+func storageLayout(context api.Context, sourceType types.Type, fields int, generic bool) (recordLayout, error) {
+	structure, ok := sourceType.Underlying().(*types.Struct)
+	if !ok || generic || fields != structure.NumFields() {
 		return projectedStorage, nil
 	}
-	for _, selected := range fields {
-		if selected.field.blank {
-			return projectedStorage, nil
-		}
-		projected, err := context.Values().RequiresStorageProjection(context, selected.field.object.Type())
-		if err != nil {
-			return 0, err
-		}
-		if projected {
-			return projectedStorage, nil
-		}
+	direct, err := identityRecord(context, sourceType, make(map[types.Type]bool))
+	if err != nil || !direct {
+		return projectedStorage, err
 	}
 	return directStorage, nil
+}
+
+func identityRecord(context api.Context, sourceType types.Type, proven map[types.Type]bool) (bool, error) {
+	sourceType = types.Unalias(sourceType)
+	if proven[sourceType] {
+		return true, nil
+	}
+	structure, ok := sourceType.Underlying().(*types.Struct)
+	if !ok || structure.NumFields() == 0 || types.NewMethodSet(sourceType).Len() != 0 {
+		return false, nil
+	}
+	named, _ := sourceType.(*types.Named)
+	if named != nil {
+		if named.TypeParams().Len() != 0 {
+			return false, nil
+		}
+		if owner := named.Obj(); owner.Pkg() != nil && owner.Parent() == owner.Pkg().Scope() {
+			external, err := context.Names().EnvironmentOwnedDeclaration(owner)
+			if err != nil || external {
+				return false, err
+			}
+		}
+	}
+	for index := range structure.NumFields() {
+		member := structure.Field(index)
+		if member.Name() == "_" || !member.Exported() && (context.SourceImplementationContract() ||
+			named != nil && member.Pkg() != named.Obj().Pkg()) {
+			return false, nil
+		}
+		projected, err := context.Values().RequiresStorageProjection(context, member.Type())
+		if err != nil {
+			return false, err
+		}
+		if projected {
+			direct, err := identityRecord(context, member.Type(), proven)
+			if err != nil || !direct {
+				return false, err
+			}
+		}
+	}
+	proven[sourceType] = true
+	return true, nil
 }
 
 func emitLayoutFields(

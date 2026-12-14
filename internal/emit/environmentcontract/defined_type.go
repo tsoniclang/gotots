@@ -86,7 +86,7 @@ func definedDeclaration(
 			typeName.Type(),
 			storage.Value(),
 			representationFacets,
-			true,
+			typefacet.Ambient,
 		)
 		if err != nil {
 			return api.DeclarationEmission{}, err

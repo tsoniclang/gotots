@@ -8,6 +8,14 @@ import (
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
+type Surface uint8
+
+const (
+	Concrete Surface = iota + 1
+	Ambient
+	Identity
+)
+
 type Emission struct {
 	members  []tsgo.ClassElement
 	heritage []tsgo.HeritageClause
@@ -31,50 +39,43 @@ func Build(
 	sourceType types.Type,
 	storageType tsgo.TypeNode,
 	facets []api.TypeRepresentationFacet,
-	ambient bool,
+	surface Surface,
 ) (Emission, error) {
-	if sourceType == nil {
+	if sourceType == nil || surface != Concrete && surface != Ambient && surface != Identity {
 		return Emission{}, &api.InvariantError{
 			Role:   context.Role(),
 			Reason: "type-representation marker input is incomplete",
 		}
 	}
-	seen := make(map[api.TypeRepresentationFacet]struct{}, len(facets))
-	selected := make([]api.TypeRepresentationFacet, 0, len(facets))
-	targetTypes := make(map[api.TypeRepresentationFacet]tsgo.TypeNode)
-	var requests []api.RootRequest
-	for _, facet := range facets {
-		if !facet.Valid() {
+	selected := slices.Clone(facets)
+	slices.Sort(selected)
+	for index, facet := range selected {
+		if facet != api.TypeRepresentationStorage && facet != api.TypeRepresentationContainerStorage {
 			return Emission{}, &api.InvariantError{
 				Role:   context.Role(),
 				Reason: "type-representation marker facet is invalid",
 			}
 		}
-		if _, duplicate := seen[facet]; duplicate {
+		if index > 0 && selected[index-1] == facet {
 			return Emission{}, &api.InvariantError{
 				Role:   context.Role(),
 				Reason: "type-representation marker facet is duplicated",
 			}
 		}
-		seen[facet] = struct{}{}
-		targetType := storageType
-		if targetType == nil {
+		if storageType == nil {
 			return Emission{}, &api.InvariantError{
 				Role:   context.Role(),
 				Reason: "selected type-representation marker has no target type",
 			}
 		}
-		selected = append(selected, facet)
-		targetTypes[facet] = targetType
 	}
-	if len(selected) == 0 {
-		return Emission{requests: api.CombineRequests(requests)}, nil
+	if len(selected) == 0 || surface == Identity {
+		return Emission{}, nil
 	}
-	slices.Sort(selected)
+	var requests []api.RootRequest
 	members := make([]tsgo.ClassElement, 0, len(selected))
 	implements := make([]tsgo.HeritageClauseElement, 0, len(selected))
 	for _, facet := range selected {
-		targetType := targetTypes[facet]
 		tokenSymbol, contractSymbol := runtimeSymbols(facet)
 		token, err := context.Names().Runtime(
 			tokenSymbol,
@@ -91,7 +92,7 @@ func Build(
 			return Emission{}, err
 		}
 		modifiers := []tsgo.ModifierLike{context.Factory().ReadonlyKeyword()}
-		if !ambient {
+		if surface == Concrete {
 			modifiers = append(
 				[]tsgo.ModifierLike{context.Factory().DeclareKeyword()},
 				modifiers...,
@@ -103,14 +104,14 @@ func Build(
 				token.Expression(context.Factory()),
 			),
 			nil,
-			targetType,
+			storageType,
 			nil,
 		))
 		implements = append(
 			implements,
 			context.Factory().TypeReferenceNode(
 				contract.EntityName(context.Factory()),
-				[]tsgo.TypeNode{targetType},
+				[]tsgo.TypeNode{storageType},
 			),
 		)
 		requests = append(

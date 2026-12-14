@@ -78,6 +78,10 @@ type Peer struct { Count Flags; Next *Record }
 type WithMethod struct { Count Flags }
 func (r WithMethod) Read() Flags { return r.Count }
 type Composite struct { Part WithMethod }
+type Entry = Record
+type Pair struct { Left Entry; Right Record }
+type Group struct { Pair; Next *Group }
+type Mixed struct { Records Pair; Projected Composite }
 
 func (r *Record) Increment() { r.Count++ }
 type RecordPointer *Record
@@ -90,13 +94,28 @@ func Copy(r *Record) Record { return *r }
 func Use(p *Record, q *Record) bool { *q = Copy(p); p.Increment(); return *q != *p }
 func Method() MethodPointer { value:=WithMethod{Count: 4};return MethodPointer(&value) }
 func Nested() CompositePointer { value:=Composite{}; return CompositePointer(&value) }
+func slot[T any](value T) *T { items:=[]T{value}; return &items[0] }
+func DirectSlot() *Record { return slot(Record{}) }
+func ProjectedSlot() *WithMethod { return slot(WithMethod{}) }
+func DirectGroup() *Group { return slot(Group{}) }
+func MixedGroup() *Mixed { return slot(Mixed{}) }
+func Update(group *Group) bool {
+    entry:=&group.Left
+    other:=*group
+    other.Left.Count++
+    *group=other
+    return entry==&group.Left && entry.Count==other.Left.Count
+}
 `)
 	if err != nil {
 		t.Fatal(err)
 	}
 	source := structTargetSource(t, emission)
-	for _, name := range []string{"Record", "Peer"} {
+	for _, name := range []string{"Record", "Peer", "Pair", "Group"} {
 		class := targetClass(t, source, name)
+		if len(class.HeritageClauses()) != 0 {
+			t.Errorf("%s added an instance contract for identity storage", name)
+		}
 		assertErasedBrand(t, name, class.Members()[0])
 		for _, member := range class.Members() {
 			switch member.(type) {
@@ -116,7 +135,23 @@ func Nested() CompositePointer { value:=Composite{}; return CompositePointer(&va
 			}
 		}
 	}
-	for _, name := range []string{"WithMethod", "Composite"} {
+	heritage := targetClass(t, source, "WithMethod").HeritageClauses()
+	if len(heritage) != 1 || heritage[0].Token() != tsgo.HeritageClauseTokenKindImplementsKeyword {
+		t.Fatal("generic storage lost the contract for a nonidentity projection")
+	}
+	found := false
+	for _, entry := range heritage[0].Types() {
+		reference, ok := entry.(tsgo.TypeReferenceNode)
+		if !ok || targetName(reference.TypeName()) != "GoContainerStoredValue" || len(reference.TypeArguments()) != 1 {
+			continue
+		}
+		argument, ok := reference.TypeArguments()[0].(tsgo.TypeReferenceNode)
+		found = ok && targetName(argument.TypeName()) == "WithMethod$Storage"
+	}
+	if !found {
+		t.Fatal("nonidentity container element lost its exact associated storage type")
+	}
+	for _, name := range []string{"WithMethod", "Composite", "Mixed"} {
 		view := targetMethod(t, targetClass(t, source, name), "$fromStorage")
 		result := view.Body().(tsgo.Block).Statements()[0].(tsgo.ReturnStatement).Expression()
 		if _, ok := result.(tsgo.NewExpression); !ok {

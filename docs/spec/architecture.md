@@ -91,9 +91,14 @@ pointer. Both typed storage projections return their input; declared fields
 require no JavaScript accessors. A fresh construction or Go value copy still
 creates fresh storage. Distinct named records remain incompatible through an
 erased private brand; the storage shape itself is deliberately assignable.
-Eligibility is decided once from the settled declaration: generic parameters,
-extra instance contracts, value methods, blank slots and any required field
-conversion preclude using the storage object directly. A pointer receiver is
+Eligibility is decided from the complete concrete declaration. Check embedded
+and other by-value record fields by the same rule, sharing the decision for
+repeated types. A pointer field is a leaf, not permission to follow the
+pointee. An identity projection inside another record needs no conversion.
+Demand for an associated storage type does not itself add instance state:
+the two identity cases below use the logical type. Open or instantiated
+generic layouts, opaque layouts, extra instance contracts, value methods,
+blank slots and actual nonidentity fields preclude a direct view. A pointer receiver is
 a static operation and does not add instance state. External provider and
 physical memory contracts remain independent. Do not infer eligibility from
 printed shape, cache per-address wrappers or suppress an actual conversion.

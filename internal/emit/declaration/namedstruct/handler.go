@@ -184,7 +184,6 @@ func emitStructClass(
 		context,
 		children,
 		sourceType,
-		len(representationFacets) != 0,
 		className,
 		fields,
 		storageOperation,
@@ -201,12 +200,16 @@ func emitStructClass(
 	)
 	markers := typefacet.Emission{}
 	if len(representationFacets) != 0 {
+		surface := typefacet.Concrete
+		if layout.kind == directStorage {
+			surface = typefacet.Identity
+		}
 		markers, err = typefacet.Build(
 			context,
 			sourceType,
 			layout.storageType,
 			representationFacets,
-			false,
+			surface,
 		)
 		if err != nil {
 			return api.DeclarationEmission{}, err
