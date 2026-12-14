@@ -82,7 +82,23 @@ captures only the source expressions needed before declaration-order argument
 placement. When exact demand selects canonical storage, source construction
 uses the class's public `$fromStorage` operation with the one already-required
 named storage object, including `{}` for an empty struct; it never reaches
-through a constructor whose implementation may be private. Zero, copy,
+through a constructor whose implementation may be private.
+
+When a concrete nonempty record has exactly its storage fields as its whole
+instance surface, the storage object **is** the logical value. For example,
+`type Counter struct { Count int32 }` needs no wrapper to read through a
+pointer. Both typed storage projections return their input; declared fields
+require no JavaScript accessors. A fresh construction or Go value copy still
+creates fresh storage. Distinct named records remain incompatible through an
+erased private brand; the storage shape itself is deliberately assignable.
+Eligibility is decided once from the settled declaration: generic parameters,
+extra instance contracts, value methods, blank slots and any required field
+conversion preclude using the storage object directly. A pointer receiver is
+a static operation and does not add instance state. External provider and
+physical memory contracts remain independent. Do not infer eligibility from
+printed shape, cache per-address wrappers or suppress an actual conversion.
+
+Zero, copy,
 equality, hash, conversion, storage, and assignment members are reconstructed
 only when an exact use demands that member. Positional `$make` is not a general
 struct-construction route; it is permitted only as the exact callable facet of

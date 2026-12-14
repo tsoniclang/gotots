@@ -1,13 +1,22 @@
 package namedstruct
 
 import (
-	"go/ast"
+	"go/types"
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
+type recordLayout uint8
+
+const (
+	positionalRecord recordLayout = iota
+	directStorage
+	projectedStorage
+)
+
 type layoutEmission struct {
+	kind         recordLayout
 	declarations []tsgo.Statement
 	members      []tsgo.ClassElement
 	fields       []layoutField
@@ -24,7 +33,8 @@ type layoutField struct {
 func emitLayout(
 	context api.Context,
 	children api.ChildEmitter,
-	source ast.Node,
+	sourceType types.Type,
+	hasFacets bool,
 	className string,
 	fields []field,
 	storageOperation *operationAssembly,
@@ -61,9 +71,13 @@ func emitLayout(
 		context.Factory().Identifier(storageName),
 		typeArguments,
 	)
+	kind, err := storageLayout(context, sourceType, selected, len(typeParameters) != 0 || hasFacets)
+	if err != nil {
+		return layoutEmission{}, err
+	}
 	members, memberRequests, err := storageMembers(
 		context,
-		source,
+		kind,
 		className,
 		storageType,
 		selected,
@@ -84,12 +98,32 @@ func emitLayout(
 		declarations = []tsgo.Statement{storageAlias(context, storageName, selected, moduleExport, typeParameters)}
 	}
 	return layoutEmission{
+		kind:         kind,
 		declarations: declarations,
 		members:      members,
 		fields:       selected,
 		storageType:  storageType,
 		requests:     api.CombineRequests(requests, memberRequests, schemaRequests),
 	}, nil
+}
+
+func storageLayout(context api.Context, sourceType types.Type, fields []layoutField, extraContract bool) (recordLayout, error) {
+	if extraContract || len(fields) == 0 || types.NewMethodSet(sourceType).Len() != 0 {
+		return projectedStorage, nil
+	}
+	for _, selected := range fields {
+		if selected.field.blank {
+			return projectedStorage, nil
+		}
+		projected, err := context.Values().RequiresStorageProjection(context, selected.field.object.Type())
+		if err != nil {
+			return 0, err
+		}
+		if projected {
+			return projectedStorage, nil
+		}
+	}
+	return directStorage, nil
 }
 
 func emitLayoutFields(
@@ -202,13 +236,25 @@ func storageShape(context api.Context, fields []layoutField) tsgo.TypeLiteralNod
 
 func storageMembers(
 	context api.Context,
-	source ast.Node,
+	kind recordLayout,
 	className string,
 	storageType tsgo.TypeNode,
 	fields []layoutField,
 	typeParameters []tsgo.TypeParameterDeclaration,
 	typeArguments []tsgo.TypeNode,
 ) ([]tsgo.ClassElement, []api.RootRequest, error) {
+	if kind == directStorage {
+		factory := context.Factory()
+		members := []tsgo.ClassElement{
+			factory.ConstructorDeclaration([]tsgo.ModifierLike{factory.PrivateKeyword()}, nil, nil, nil, factory.Block(nil, true)),
+		}
+		for _, field := range fields {
+			members = append(members, factory.PropertyDeclaration(
+				[]tsgo.ModifierLike{factory.DeclareKeyword()}, factory.Identifier(field.field.name), nil, field.logicalType, nil,
+			))
+		}
+		return append(members, storageConversions(context, kind, className, storageType, typeParameters, typeArguments)...), nil, nil
+	}
 	constructor := context.Factory().ConstructorDeclaration(
 		[]tsgo.ModifierLike{context.Factory().PublicKeyword()},
 		nil,
@@ -226,23 +272,7 @@ func storageMembers(
 		nil,
 		context.Factory().Block(nil, true),
 	)
-	members := []tsgo.ClassElement{
-		constructor,
-		storageOfMethod(
-			context,
-			className,
-			storageType,
-			typeParameters,
-			typeArguments,
-		),
-		fromStorageMethod(
-			context,
-			className,
-			storageType,
-			typeParameters,
-			typeArguments,
-		),
-	}
+	members := append([]tsgo.ClassElement{constructor}, storageConversions(context, kind, className, storageType, typeParameters, typeArguments)...)
 	var requests []api.RootRequest
 	if len(typeParameters) != 0 {
 		return members, requests, nil

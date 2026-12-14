@@ -637,6 +637,12 @@ allocate no argument object, and prove preserve-Go calls capture reordered
 effects exactly once before declaration-order arguments. Canonical-storage
 fixtures must instead call the class's public `$fromStorage` operation with one
 named storage object; the empty-struct case must pass `{}` and strict-typecheck.
+Check canonical records with direct scalar fields through construction, pointer
+loads, independent copying and mutation. Require identity in both storage
+projections, no per-read allocation or accessors, strict rejection between
+distinct named records and ordinary views for real instance methods and
+nonidentity field conversions. Include a later address demand and check the
+final constructed declaration, not an intermediate emission.
 Generic canonical storage fixtures retain their one required named storage
 object. The complete named-struct operation enum is mutation-tested one member
 at a time: demanding

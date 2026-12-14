@@ -183,7 +183,8 @@ func emitStructClass(
 	layout, err := emitLayout(
 		context,
 		children,
-		source,
+		sourceType,
+		len(representationFacets) != 0,
 		className,
 		fields,
 		storageOperation,
@@ -212,6 +213,10 @@ func emitStructClass(
 		}
 	}
 	members := make([]tsgo.ClassElement, 0, 3+len(valueOperations))
+	var brandToken tsgo.NamedMemberBasePostfixToken
+	if layout.kind == directStorage {
+		brandToken = context.Factory().QuestionToken()
+	}
 	members = append(members, context.Factory().PropertyDeclaration(
 		[]tsgo.ModifierLike{
 			context.Factory().DeclareKeyword(),
@@ -219,7 +224,7 @@ func emitStructClass(
 			context.Factory().ReadonlyKeyword(),
 		},
 		context.Factory().Identifier("$goType"),
-		nil,
+		brandToken,
 		context.Factory().KeywordTypeNode(
 			tsgo.KeywordTypeSyntaxKindVoidKeyword,
 		),
@@ -251,7 +256,7 @@ func emitStructClass(
 			operation,
 			typeParameters,
 			typeArguments,
-			storageOperation != nil,
+			layout.kind,
 		)
 		if err != nil {
 			return api.DeclarationEmission{}, err

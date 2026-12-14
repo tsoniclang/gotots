@@ -5,89 +5,34 @@ import (
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
-func storageOfMethod(
+func storageConversions(
 	context api.Context,
+	kind recordLayout,
 	className string,
 	storageType tsgo.TypeNode,
 	typeParameters []tsgo.TypeParameterDeclaration,
 	typeArguments []tsgo.TypeNode,
-) tsgo.MethodDeclaration {
-	source := context.Factory().Identifier("$source")
-	return context.Factory().MethodDeclaration(
-		[]tsgo.ModifierLike{
-			context.Factory().PublicKeyword(),
-			context.Factory().StaticKeyword(),
-		},
-		nil,
-		context.Factory().Identifier(api.StructStorageOfMember),
-		nil,
-		typeParameters,
-		[]tsgo.ParameterDeclaration{context.Factory().ParameterDeclaration(
-			nil,
-			nil,
-			source,
-			nil,
-			context.Factory().TypeReferenceNode(
-				context.Factory().Identifier(className),
-				typeArguments,
-			),
-			nil,
-		)},
-		storageType,
-		context.Factory().Block(
-			[]tsgo.Statement{context.Factory().ReturnStatement(
-				context.Factory().PropertyAccessExpression(
-					source,
-					nil,
-					context.Factory().Identifier("$storage"),
-					tsgo.NodeFlagsNone,
-				),
-			)},
-			true,
-		),
-	)
-}
-
-func fromStorageMethod(
-	context api.Context,
-	className string,
-	storageType tsgo.TypeNode,
-	typeParameters []tsgo.TypeParameterDeclaration,
-	typeArguments []tsgo.TypeNode,
-) tsgo.MethodDeclaration {
-	source := context.Factory().Identifier("$source")
-	return context.Factory().MethodDeclaration(
-		[]tsgo.ModifierLike{
-			context.Factory().PublicKeyword(),
-			context.Factory().StaticKeyword(),
-		},
-		nil,
-		context.Factory().Identifier(api.StructFromStorageMember),
-		nil,
-		typeParameters,
-		[]tsgo.ParameterDeclaration{context.Factory().ParameterDeclaration(
-			nil,
-			nil,
-			source,
-			nil,
-			storageType,
-			nil,
-		)},
-		context.Factory().TypeReferenceNode(
-			context.Factory().Identifier(className),
-			typeArguments,
-		),
-		context.Factory().Block(
-			[]tsgo.Statement{context.Factory().ReturnStatement(
-				context.Factory().NewExpression(
-					context.Factory().Identifier(className),
-					typeArguments,
-					[]tsgo.Expression{source},
-				),
-			)},
-			true,
-		),
-	)
+) []tsgo.ClassElement {
+	factory := context.Factory()
+	source := factory.Identifier("$source")
+	logicalType := factory.TypeReferenceNode(factory.Identifier(className), typeArguments)
+	var stored, logical tsgo.Expression = source, source
+	if kind == projectedStorage {
+		stored = factory.PropertyAccessExpression(source, nil, factory.Identifier("$storage"), tsgo.NodeFlagsNone)
+		logical = factory.NewExpression(factory.Identifier(className), typeArguments, []tsgo.Expression{source})
+	}
+	method := func(name string, input, output tsgo.TypeNode, result tsgo.Expression) tsgo.MethodDeclaration {
+		return factory.MethodDeclaration(
+			[]tsgo.ModifierLike{factory.PublicKeyword(), factory.StaticKeyword()},
+			nil, factory.Identifier(name), nil, typeParameters,
+			[]tsgo.ParameterDeclaration{parameter(context, source.Text(), input)}, output,
+			factory.Block([]tsgo.Statement{factory.ReturnStatement(result)}, true),
+		)
+	}
+	return []tsgo.ClassElement{
+		method(api.StructStorageOfMember, logicalType, storageType, stored),
+		method(api.StructFromStorageMember, storageType, logicalType, logical),
+	}
 }
 
 func storageFieldMembers(

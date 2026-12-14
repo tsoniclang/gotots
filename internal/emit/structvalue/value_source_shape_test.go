@@ -236,15 +236,13 @@ func Build() int32 {
 `)
 	source := structTargetSource(t, emission)
 	constructor := classConstructor(t, targetClass(t, source, "Record"))
-	if len(constructor.Parameters()) != 1 {
-		t.Fatalf("storage constructor parameters = %d, want one", len(constructor.Parameters()))
+	if len(constructor.Parameters()) != 0 || !hasModifier(constructor.Modifiers(), tsgo.SyntaxKindPrivateKeyword) {
+		t.Fatal("record construction must go through the public typed storage factory")
 	}
-	storageType, ok := constructor.Parameters()[0].Type().(tsgo.TypeReferenceNode)
-	if !ok {
-		t.Fatalf("storage constructor type = %T, want type reference", constructor.Parameters()[0].Type())
-	}
-	if got := storageType.TypeName().(tsgo.Identifier).Text(); got != "Record$Storage" {
-		t.Fatalf("storage constructor type = %q, want Record$Storage", got)
+	factory := targetMethod(t, targetClass(t, source, "Record"), "$fromStorage")
+	storageType, ok := factory.Parameters()[0].Type().(tsgo.TypeReferenceNode)
+	if !ok || storageType.TypeName().(tsgo.Identifier).Text() != "Record$Storage" {
+		t.Fatal("storage factory must take the exact settled Record$Storage")
 	}
 	statements := targetFunction(t, source, "Build").Body().(tsgo.Block).Statements()
 	declaration := statements[0].(tsgo.VariableStatement).

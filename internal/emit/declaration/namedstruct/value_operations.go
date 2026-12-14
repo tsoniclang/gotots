@@ -22,7 +22,7 @@ func emitValueOperation(
 	assembly operationAssembly,
 	typeParameters []tsgo.TypeParameterDeclaration,
 	typeArguments []tsgo.TypeNode,
-	canonicalStorage bool,
+	layout recordLayout,
 ) (tsgo.MethodDeclaration, []api.RootRequest, error) {
 	operation := assembly.operation
 	sourceFields := make([]field, 0, len(fields))
@@ -30,7 +30,7 @@ func emitValueOperation(
 	for _, selected := range fields {
 		sourceFields = append(sourceFields, selected.field)
 		constructionType := selected.logicalType
-		if canonicalStorage {
+		if layout != positionalRecord {
 			constructionType = selected.storageType
 		}
 		constructionTypes = append(constructionTypes, constructionType)
@@ -64,7 +64,7 @@ func emitValueOperation(
 			capabilities,
 			typeParameters,
 			typeArguments,
-			canonicalStorage,
+			layout,
 		)
 	case api.NamedStructOperationCopy:
 		member, requests, err = copyMethod(
@@ -77,7 +77,7 @@ func emitValueOperation(
 			capabilities,
 			typeParameters,
 			typeArguments,
-			canonicalStorage,
+			layout,
 		)
 	case api.NamedStructOperationEqual:
 		member, requests, err = equalMethod(
@@ -89,7 +89,7 @@ func emitValueOperation(
 			sourceFields,
 			capabilities,
 			typeParameters,
-			canonicalStorage,
+			layout == projectedStorage,
 		)
 	case api.NamedStructOperationHash:
 		member, requests, err = hashMethod(
@@ -100,7 +100,7 @@ func emitValueOperation(
 			sourceFields,
 			capabilities,
 			typeParameters,
-			canonicalStorage,
+			layout == projectedStorage,
 		)
 	case api.NamedStructOperationConvert:
 		member, requests, err = conversionMethod(
@@ -114,7 +114,7 @@ func emitValueOperation(
 			capabilities,
 			typeParameters,
 			typeArguments,
-			canonicalStorage,
+			layout,
 		)
 	case api.NamedStructOperationAssign:
 		member, requests, err = assignMethod(
@@ -124,10 +124,10 @@ func emitValueOperation(
 			sourceFields,
 			capabilities,
 			typeParameters,
-			canonicalStorage,
+			layout == projectedStorage,
 		)
 	case api.NamedStructOperationStorageZero:
-		if !canonicalStorage || storageType == nil {
+		if layout == positionalRecord || storageType == nil {
 			return nil, nil, &api.InvariantError{
 				Role:   context.Role(),
 				Reason: "storage-zero operation has no canonical storage",
@@ -207,7 +207,7 @@ func zeroMethod(
 	capabilities []tsgo.ParameterDeclaration,
 	typeParameters []tsgo.TypeParameterDeclaration,
 	typeArguments []tsgo.TypeNode,
-	canonicalStorage bool,
+	layout recordLayout,
 ) (tsgo.MethodDeclaration, []api.RootRequest, error) {
 	values := make([]api.ExpressionEmission, 0, len(fields))
 	var requests []api.RootRequest
@@ -215,7 +215,7 @@ func zeroMethod(
 		fieldContext := context.WithRole(api.RoleStructZeroField)
 		var value api.ExpressionEmission
 		var err error
-		if canonicalStorage {
+		if layout != positionalRecord {
 			value, err = context.Values().StorageZero(
 				fieldContext,
 				field.source,
@@ -246,7 +246,7 @@ func zeroMethod(
 			fields,
 			constructionTypes,
 			arguments,
-			canonicalStorage,
+			layout,
 		),
 	))
 	return operationMethod(
@@ -270,7 +270,7 @@ func copyMethod(
 	capabilities []tsgo.ParameterDeclaration,
 	typeParameters []tsgo.TypeParameterDeclaration,
 	typeArguments []tsgo.TypeNode,
-	canonicalStorage bool,
+	layout recordLayout,
 ) (tsgo.MethodDeclaration, []api.RootRequest, error) {
 	values := make([]api.ExpressionEmission, 0, len(fields))
 	var requests []api.RootRequest
@@ -279,7 +279,7 @@ func copyMethod(
 		var err error
 		requiresConstructionConversion := true
 		if field.blank {
-			if canonicalStorage {
+			if layout != positionalRecord {
 				copied, err = context.Values().StorageZero(
 					context.WithRole(api.RoleStructCopyField),
 					field.source,
@@ -299,7 +299,7 @@ func copyMethod(
 				field.source,
 				"$source",
 				field,
-				canonicalStorage,
+				layout == projectedStorage,
 			)
 			if valueErr != nil {
 				return nil, nil, valueErr
@@ -332,7 +332,7 @@ func copyMethod(
 				field.source,
 				field,
 				copied,
-				canonicalStorage,
+				layout == projectedStorage,
 			)
 			if err != nil {
 				return nil, nil, err
@@ -358,7 +358,7 @@ func copyMethod(
 				fields,
 				constructionTypes,
 				arguments,
-				canonicalStorage,
+				layout,
 			),
 		)),
 		capabilities,
