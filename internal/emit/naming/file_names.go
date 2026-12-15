@@ -34,7 +34,7 @@ type File struct {
 	sourceLayouts           map[goabi.Layout]string
 	runtime                 map[api.RuntimeSymbol]string
 	providerImports         map[string]providerImport
-	callableImplementations map[string]string
+	implementationNameByKey map[string]string
 	artifactOwner           api.ArtifactOwner
 	artifactSource          ast.Node
 	artifactFile            *ast.File
@@ -104,7 +104,7 @@ func (n *Owner) ForFile(
 		tsonicCore:              make(map[tsoniccore.Symbol]string),
 		runtime:                 make(map[api.RuntimeSymbol]string),
 		providerImports:         make(map[string]providerImport),
-		callableImplementations: make(map[string]string),
+		implementationNameByKey: make(map[string]string),
 	}, nil
 }
 
@@ -112,14 +112,14 @@ func (n *File) TargetModulePath() string {
 	return n.targetPath
 }
 
-func (n *File) CallableImplementation(
+func (n *File) ImplementationImport(
 	targetPath string,
 	exportedName string,
 ) (api.NameReference, error) {
 	if targetPath == "" || exportedName == "" || targetPath == n.targetPath {
 		return api.NameReference{}, &api.NameError{
 			Name:   exportedName,
-			Reason: "callable implementation import identity is invalid",
+			Reason: "implementation import identity is invalid",
 		}
 	}
 	modulePath, err := output.ModuleSpecifier(n.targetPath, targetPath)
@@ -127,7 +127,7 @@ func (n *File) CallableImplementation(
 		return api.NameReference{}, err
 	}
 	key := modulePath + "\x00" + exportedName
-	localName := n.callableImplementations[key]
+	localName := n.implementationNameByKey[key]
 	if localName == "" {
 		localName = exportedName
 		if n.lexicalNameExists(localName) {
@@ -138,7 +138,7 @@ func (n *File) CallableImplementation(
 		} else {
 			n.importNames[localName] = struct{}{}
 		}
-		n.callableImplementations[key] = localName
+		n.implementationNameByKey[key] = localName
 	}
 	request, err := api.NewImportRequest(
 		n.factory,

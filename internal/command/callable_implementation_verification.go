@@ -35,23 +35,16 @@ func verifyCallableImplementationContracts(
 	if err != nil {
 		return printPlan{}, err
 	}
-	if prepared == nil {
-		if plan.hasCallableImplementation {
-			return printPlan{}, commandError(
-				"verify callable implementation",
-				"unconfigured callable evidence survived compilation",
-			)
+	if (prepared != nil) != plan.hasCallableImplementation {
+		return printPlan{}, commandError("verify callable implementation", "configured and compiled callable evidence differ")
+	}
+	indexSource, indexDigest, selectedIndex := project.EnclosingIndex()
+	if prepared != nil {
+		if err := exactJoinPreparedCallablePlan(prepared, plan.callableImplementation); err != nil {
+			return printPlan{}, err
 		}
+	} else if !selectedIndex {
 		return plan, nil
-	}
-	if !plan.hasCallableImplementation {
-		return printPlan{}, commandError(
-			"verify callable implementation",
-			"configured callable evidence is absent from compilation",
-		)
-	}
-	if err := exactJoinPreparedCallablePlan(prepared, plan.callableImplementation); err != nil {
-		return printPlan{}, err
 	}
 	existing := make(map[string]struct{}, len(plan.files))
 	for _, file := range plan.files {
@@ -93,6 +86,13 @@ func verifyCallableImplementationContracts(
 		if err != nil {
 			return printPlan{}, err
 		}
+	}
+	if selectedIndex {
+		index, err := callableimplementation.NewEnclosingIndexModule(indexSource, indexDigest, certificationSources)
+		if err != nil {
+			return printPlan{}, err
+		}
+		modules = append(modules, index)
 	}
 	generated, err := stagedCallableImplementationTargets(plan.files)
 	if err != nil {

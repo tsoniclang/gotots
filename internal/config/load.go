@@ -215,7 +215,8 @@ func resolve(path string, selected document, overrides Overrides) (Project, erro
 		return Project{}, err
 	}
 	if len(certificationSources) != 0 &&
-		len(packageImplementations) == 0 && implementationRoot == "" {
+		len(packageImplementations) == 0 && implementationRoot == "" &&
+		(execution == nil || execution.EnclosingIndex == nil) {
 		return Project{}, projectError(
 			"validate config",
 			"implementations.certificationSources",

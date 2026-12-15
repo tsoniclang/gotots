@@ -838,8 +838,11 @@ For `Outer{Layer{Header}}`, the addresses of both `Layer` and `Header` identify
 the same `Header` storage, even when starting at the intermediate field.
 Assignment preserves this storage; a copy has separate storage. The association
 is weak, never copied with Go values, and only required where the inverse is
-demanded. One module-private constant
-holds the weak map for that declaration. The file's name owner reserves its
+demanded. One module-private constant holds the index for that declaration.
+Ordinary translation uses a WeakMap. A source-bound execution implementation
+may instead provide the entire selected program's index factory. Selection
+is made when emitting a real enclosing projection, never by rewriting
+arbitrary WeakMap constructors. The file's name owner reserves its
 binding against source, import and generated names. It is not a static class property:
 location bookkeeping must not expose mutable class state or prevent direct
 reuse of the stateless storage conversions. It contains no second cell,
@@ -2301,6 +2304,24 @@ no bounded domain and no permission to inline. Empty, stale, malformed and
 redundant declarations fail. Neither `semantics.integers` nor `--integer` is
 a supported input. The compiler verifies identity, not the truth of the
 consumer's promises about its inputs or execution environment.
+
+An execution declaration can also supply `enclosingIndex`, with a
+project-relative TypeScript `source` and its lowercase SHA-256 `sourceDigest`.
+The factory module must export exactly `createEnclosingIndexes`. The compiler
+calls it once per source module that owns enclosing projections. Its result
+is a generic factory, instantiated once for each concrete projection with
+the exact key storage and enclosing pointer types. Its index must implement
+`set(key, parent)` and `get(key)`, returning the registered parent or undefined.
+Changing or sharing an owner must never return an unrelated location.
+The source-bound contract covers all operations, including replacement
+through the same key, recovery through multiple enclosing types and key
+lifetime. No other table or source operation uses the factory.
+
+The module is a strict, side-effect-free-at-import implementation checked
+with the generated consumers and subject to the same executable source
+policy as callables. Missing use, stale bytes, an incompatible factory,
+additional exports, or a collision fail before publication. A selected
+implementation never retries with the ordinary index.
 
 The loader owns one immutable selected-source snapshot before emission starts.
 Its canonical digest covers every translated source package's stable package

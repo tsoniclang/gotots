@@ -1030,6 +1030,13 @@ search rejects the former conditional and assertion paths.
 
 ## Serial-Execution Proof
 
+For an independent package with embedded records, compile with and without
+an enclosing index implementation. Verify that unrelated maps are not
+selected, different parent types keep distinct locations on the same key,
+and the factory occurs only in modules with actual enclosing demand. Reject
+stale source, unused selection, a wrong factory shape, an additional
+export and unchecked source before replacing the prior output.
+
 Verify that a waiting goroutine is rejected by default rather than run
 inline. Exercise a source-bound execution declaration and reject wrong
 roots, stale source, unknown domains, and unrestricted profile switches.

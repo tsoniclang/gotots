@@ -54,6 +54,7 @@ type programSession struct {
 	providerScalar                 api.ScalarABI
 	evaluationOrder                api.EvaluationOrder
 	inlineGoroutines               bool
+	enclosingIndex                 bool
 	registry                       *emitnaming.Registry
 	scheduler                      *scheduler
 	requirements                   *declarationRequirementScheduler
@@ -121,19 +122,8 @@ func CompileWithOptions(
 	roots []Root,
 	options Options,
 ) (ProgramEmission, error) {
-	if err := options.validate(); err != nil {
+	if err := options.validate(source); err != nil {
 		return ProgramEmission{}, err
-	}
-	if source == nil {
-		return ProgramEmission{},
-			&ScheduleError{Reason: "source program is nil"}
-	}
-	if options.InlineGoroutines || options.IntegerRepresentation != IntegerRepresentationBigInt || options.ExecutionSource != "" {
-		if options.ExecutionSource == "" || options.ExecutionSource != source.SourceDigest() {
-			return ProgramEmission{}, &OptionsError{
-				Field: "execution", Reason: "assumptions require the selected source digest",
-			}
-		}
 	}
 	if len(roots) == 0 {
 		return ProgramEmission{},
@@ -321,6 +311,7 @@ func newProgramSessionWithRegistry(
 		providerScalar:   providerScalar,
 		evaluationOrder:  options.EvaluationOrder,
 		inlineGoroutines: options.InlineGoroutines,
+		enclosingIndex:   options.EnclosingIndex,
 		registry:         registry,
 		scheduler:        newScheduler(),
 		requirements: newDeclarationRequirementScheduler(
@@ -583,6 +574,9 @@ func (s *programSession) builderForFile(
 	context, err := emitter.fileContext(sourceFile.Syntax(), outputPath)
 	if err != nil {
 		return nil, err
+	}
+	if s.enclosingIndex {
+		context = context.WithEnclosingIndex()
 	}
 	builder := &targetFileBuilder{
 		sourcePackage: sourcePackage,

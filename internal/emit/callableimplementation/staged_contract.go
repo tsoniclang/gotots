@@ -8,6 +8,7 @@ import (
 	"sort"
 
 	implementationcontract "github.com/tsoniclang/gotots/internal/contracts/implementation"
+	"github.com/tsoniclang/gotots/internal/emit/api/enclosingindex"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
@@ -36,7 +37,20 @@ func NewStagedTarget(
 	}, nil
 }
 
+func NewEnclosingIndexModule(
+	source, digest string,
+	certificationSources []implementationcontract.CertificationSource,
+) (StagedModule, error) {
+	module, err := NewStagedModule(source, enclosingindex.Module, digest, []string{enclosingindex.Export}, certificationSources)
+	if err != nil {
+		return StagedModule{}, err
+	}
+	module.enclosingIndex = true
+	return module, nil
+}
+
 type StagedModule struct {
+	enclosingIndex       bool
 	sourcePath           string
 	outputPath           string
 	sourceDigest         string

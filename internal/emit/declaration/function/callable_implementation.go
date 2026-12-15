@@ -19,14 +19,14 @@ func emitCallableImplementationBody(
 	targetName string,
 	parameters []tsgo.ParameterDeclaration,
 ) (api.BlockEmission, error) {
-	names, ok := context.Names().(api.CallableImplementationNames)
+	names, ok := context.Names().(api.ImplementationNames)
 	if !ok {
 		return api.BlockEmission{}, &api.InvariantError{
 			Role:   context.Role(),
 			Reason: "callable implementation name owner is unavailable",
 		}
 	}
-	reference, err := names.CallableImplementation(
+	reference, err := names.ImplementationImport(
 		selection.OutputPath(),
 		selection.Export(),
 	)

@@ -7,16 +7,23 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 
 	"github.com/tsoniclang/gotots/internal/emit"
 )
 
+type enclosingIndexDocument struct {
+	Source       string `json:"source"`
+	SourceDigest string `json:"sourceDigest"`
+}
+
 type executionDocument struct {
-	Package             string   `json:"package"`
-	Mode                RootMode `json:"mode"`
-	SourceProgramDigest string   `json:"sourceProgramDigest"`
-	BoundedIntegers     string   `json:"boundedIntegers"`
-	Goroutines          string   `json:"goroutines"`
+	EnclosingIndex      *enclosingIndexDocument `json:"enclosingIndex,omitempty"`
+	Package             string                  `json:"package"`
+	Mode                RootMode                `json:"mode"`
+	SourceProgramDigest string                  `json:"sourceProgramDigest"`
+	BoundedIntegers     string                  `json:"boundedIntegers"`
+	Goroutines          string                  `json:"goroutines"`
 }
 
 func resolveExecution(base string, selected document, override *string) (*executionDocument, error) {
@@ -47,8 +54,7 @@ func resolveExecution(base string, selected document, override *string) (*execut
 	if contract.Package != *selected.Source.Package || contract.Mode != RootMode(*selected.Source.Mode) {
 		return nil, projectError("validate config", subject, "package and mode must match source")
 	}
-	digest, err := hex.DecodeString(contract.SourceProgramDigest)
-	if err != nil || len(digest) != 32 || hex.EncodeToString(digest) != contract.SourceProgramDigest {
+	if !validExecutionDigest(contract.SourceProgramDigest) {
 		return nil, projectError("validate config", subject, "expected lowercase SHA-256 sourceProgramDigest")
 	}
 	if !contract.integerLayout().Valid() {
@@ -57,10 +63,28 @@ func resolveExecution(base string, selected document, override *string) (*execut
 	if contract.Goroutines != "inline" && contract.Goroutines != "reject" {
 		return nil, projectError("validate config", subject, "goroutines must be inline or reject")
 	}
-	if contract.Goroutines == "reject" && contract.BoundedIntegers == "none" {
+	if index := contract.EnclosingIndex; index != nil {
+		if !filepath.IsLocal(index.Source) || filepath.Clean(index.Source) != index.Source ||
+			filepath.Ext(index.Source) != ".ts" || !validExecutionDigest(index.SourceDigest) {
+			return nil, projectError("validate config", subject, "enclosingIndex requires a local TypeScript source and lowercase SHA-256 sourceDigest")
+		}
+	} else if contract.Goroutines == "reject" && contract.BoundedIntegers == "none" {
 		return nil, projectError("validate config", subject, "no execution assumptions selected")
 	}
 	return contract, nil
+}
+
+func validExecutionDigest(value string) bool {
+	digest, err := hex.DecodeString(value)
+	return err == nil && len(digest) == 32 && hex.EncodeToString(digest) == value
+}
+
+func (p Project) EnclosingIndex() (source, digest string, selected bool) {
+	if p.execution == nil || p.execution.EnclosingIndex == nil {
+		return "", "", false
+	}
+	index := p.execution.EnclosingIndex
+	return filepath.Join(filepath.Dir(p.ConfigPath()), index.Source), index.SourceDigest, true
 }
 
 func (contract *executionDocument) integerLayout() emit.IntegerRepresentation {

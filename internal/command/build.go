@@ -129,6 +129,7 @@ func prepareBuild(
 	options.IntegerRepresentation = project.IntegerRepresentation()
 	options.EvaluationOrder = project.EvaluationOrder()
 	options.InlineGoroutines = project.InlineGoroutines()
+	_, _, options.EnclosingIndex = project.EnclosingIndex()
 	options.ExecutionSource = project.ExecutionSource()
 
 	options.StandardLibrary = standardLibrary

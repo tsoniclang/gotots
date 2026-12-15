@@ -531,8 +531,8 @@ type CallableImplementationResolver interface {
 	) error
 }
 
-type CallableImplementationNames interface {
-	CallableImplementation(string, string) (NameReference, error)
+type ImplementationNames interface {
+	ImplementationImport(string, string) (NameReference, error)
 	TargetModulePath() string
 }
 

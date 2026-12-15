@@ -29,6 +29,7 @@ const (
 	TemporaryCompositeField
 	TemporaryStructSource
 	TemporaryEnclosingLocations
+	TemporaryEnclosingIndex
 	TemporaryReceiverValue
 	TemporaryCallArgument
 	TemporaryCallCallee

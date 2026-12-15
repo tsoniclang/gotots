@@ -29,7 +29,7 @@ func VerifyStagedGeneratedContracts(
 ) (verified []VerifiedModule, resultErr error) {
 	if config.RepositoryRoot == "" || !filepath.IsAbs(config.ScratchRoot) ||
 		!config.TSGoTool.Valid() || len(config.Generated) == 0 ||
-		len(config.Modules) == 0 || len(config.Callables) == 0 {
+		len(config.Modules) == 0 {
 		return nil, &Error{
 			Operation: "verify staged generated contract",
 			Reason:    "verification configuration is incomplete",
@@ -247,7 +247,12 @@ func validateStagedCallables(
 	seen := make(map[string]struct{}, len(callables))
 	used := make(map[string][]bool, len(modules))
 	for path, module := range modules {
-		used[path] = make([]bool, len(module.exports))
+		if _, conflict := generated[path]; conflict {
+			return &Error{Operation: "join implementation", Subject: path, Reason: "implementation collides with generated module"}
+		}
+		if !module.enclosingIndex {
+			used[path] = make([]bool, len(module.exports))
+		}
 	}
 	for _, callable := range callables {
 		slots := used[callable.implementationOutput]
@@ -256,7 +261,7 @@ func validateStagedCallables(
 		if callable.sourceIdentity == "" || callable.sourceSignature == "" ||
 			!validSHA256(callable.sourceBodyDigest) ||
 			!callable.variant.Valid() || !callable.generated.Valid() ||
-			!found || !generatedOK || callable.generated.sourceIdentity != callable.sourceIdentity ||
+			slots == nil || !found || !generatedOK || callable.generated.sourceIdentity != callable.sourceIdentity ||
 			callable.generated.variant != callable.variant {
 			return &Error{
 				Operation: "validate staged callable", Subject: callable.sourceIdentity,
