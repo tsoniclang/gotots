@@ -840,6 +840,10 @@ reuse of the stateless storage conversions. It contains no second cell,
 layout or address identity. Recovery evaluates the operand once, preserves
 nil without loading it, and queries only the requested enclosing declaration.
 Intermediate declarations require no tables merely to reach that declaration.
+Taking a prefix address observes the enclosing declaration's static surface
+even when no inverse is selected. This is a dependency, not a demand for
+storage or an inverse. A later inverse selection reconstructs the address
+producer even if its field access needs no storage conversion.
 A missing relationship fails before access; it cannot
 manufacture a parent. No content test, kind tag, type assertion or byte view
 can substitute for the original location. Storage members outside the path

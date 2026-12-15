@@ -189,6 +189,71 @@ func TestObservableChangesReconstructOnlySubscribedDeclarations(t *testing.T) {
 	}
 }
 
+func TestLateEnclosingUseRevisesOnlyPrefixAddresses(t *testing.T) {
+	directory := t.TempDir()
+	writeUseRecordFile(t, filepath.Join(directory, "go.mod"), "module example.com/prefix\n\ngo 1.28\n")
+	writeUseRecordFile(t, filepath.Join(directory, "record.go"), `package prefix
+import "unsafe"
+type Header struct{ Code int }
+type Base struct{ Header }
+type Owner struct{ Base; Other Header }
+type Wrapper struct{ Record Owner }
+func Field(record *Owner) *Header { return &record.Other }
+func Address(record *Owner) *Header { return &record.Header }
+func Local(record Owner) *Header { return &record.Header }
+func Nested(wrapper *Wrapper) *Header { return &wrapper.Record.Header }
+func Recover(header *Header) *Owner { return (*Owner)(unsafe.Pointer(header)) }
+`)
+	program, err := load.Load(context.Background(), load.Request{Directory: directory, Pattern: "."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := newProgramSession(program, DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	scope := program.Roots()[0].Types().Scope()
+	reach := func(name string) {
+		t.Helper()
+		object := scope.Lookup(name)
+		if err := session.RequireUse(object, rootUseDemand(object), gostdlib.NoUseSelection()); err != nil {
+			t.Fatal(err)
+		}
+		drainProgramSession(t, session)
+	}
+	reach("Owner")
+	storage, err := api.NewNamedStructOperationRequirement(scope.Lookup("Owner").(*types.TypeName), api.NamedStructOperationStorage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := session.scheduleDeclarationRequirement(storage); err != nil {
+		t.Fatal(err)
+	}
+	drainProgramSession(t, session)
+	reach("Field")
+	reach("Address")
+	reach("Local")
+	reach("Nested")
+	revisions := func(name string) uint64 {
+		return declarationForObject(t, session, scope.Lookup(name)).reconstructions
+	}
+	addresses := []string{"Address", "Local", "Nested"}
+	previous := make(map[string]uint64)
+	for _, name := range addresses {
+		previous[name] = revisions(name)
+	}
+	field := revisions("Field")
+	reach("Recover")
+	for _, name := range addresses {
+		if revisions(name) <= previous[name] {
+			t.Errorf("late inverse missed earlier prefix address in %s", name)
+		}
+	}
+	if revisions("Field") != field {
+		t.Fatal("late inverse invalidated an unrelated field address")
+	}
+}
+
 func TestDeclarationRequirementRejectsSameSpellingWithoutExactOwner(
 	t *testing.T,
 ) {

@@ -215,12 +215,21 @@ func projectAddress(
 	current := root
 	currentType := resolved.root
 	for index, field := range resolved.fields {
-		var err error
-		if _, parent, defined, pointer := pointerType(currentType); pointer {
-			owner, selected, err := prefixField(context, parent, field)
+		_, parent, defined, pointer := pointerType(currentType)
+		if !pointer {
+			parent = currentType
+		}
+		owner, selected, err := prefixField(context, parent, field)
+		if err != nil {
+			return api.ExpressionEmission{}, err
+		}
+		if owner != nil && !selected {
+			current, err = observePrefix(context, owner, current)
 			if err != nil {
 				return api.ExpressionEmission{}, err
 			}
+		}
+		if pointer {
 			if selected {
 				if defined {
 					model, _ := definedtype.ResolvePointer(currentType)
@@ -291,6 +300,18 @@ func projectAddress(
 	}
 	return api.ExpressionEmission{},
 		api.Unsupported(context, api.CategoryExpression, source)
+}
+
+func observePrefix(context api.Context, owner *types.Named, value api.ExpressionEmission) (api.ExpressionEmission, error) {
+	provider, err := context.Names().ProviderOwnedDeclaration(owner.Obj())
+	if err != nil || provider {
+		return value, err
+	}
+	dependency, err := api.NewArtifactDependencyRequest(owner.Obj(), api.ArtifactFacetStaticSurface)
+	if err != nil {
+		return api.ExpressionEmission{}, err
+	}
+	return api.NewExpressionEmission(value.Before(), value.Value(), append(value.Requests(), dependency))
 }
 
 func prefixField(context api.Context, parent types.Type, field *types.Var) (*types.Named, bool, error) {

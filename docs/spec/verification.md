@@ -257,6 +257,11 @@ rewriting the complete flow must change behavior and fail. Broad searches must
 find no target-side marker spelling recognition, filesystem source reread,
 checker re-entry, or second pointer fact store.
 
+Settle an owner's direct storage first, then emit pointer, value and nested
+prefix addresses before introducing the inverse. Each prefix producer must
+be reconstructed; an unrelated field address must not. A separately selected
+generic inverse must register only its own parent, not a same-layout peer.
+
 The canonical pointer boundary is exact-joined before target optimization.
 Tests enumerate every row owned by the architecture table (`*T`, address,
 allocation, load, store, equality, hash, provider binding, and projection),
