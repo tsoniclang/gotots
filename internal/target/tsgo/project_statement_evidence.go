@@ -131,9 +131,28 @@ func (p *ProjectInspection) ImplementationSourceViolations(
 		return nil, err
 	}
 	violations := make(map[ImplementationSourceViolation]struct{})
+	if err := source.collectImplementationSyntax(path, role, violations); err != nil {
+		return nil, err
+	}
+	if role == ImplementationSourceExecutableModule {
+		dynamic, err := p.sourceDynamicTypeFlags(path, source)
+		if err != nil {
+			return nil, err
+		}
+		if dynamic&typeFlagAny != 0 {
+			violations[ImplementationViolationInferredAny] = struct{}{}
+		}
+		if dynamic&typeFlagUnknown != 0 {
+			violations[ImplementationViolationInferredUnknown] = struct{}{}
+		}
+	}
+	return orderedViolations(violations), nil
+}
+
+func (source projectSourceEvidence) collectImplementationSyntax(path string, role ImplementationSourceRole, violations map[ImplementationSourceViolation]struct{}) error {
 	if role == ImplementationSourceExecutableModule {
 		if err := source.collectCallableTopLevelViolations(path, violations); err != nil {
-			return nil, err
+			return err
 		}
 	}
 	for _, node := range source.nodes {
@@ -156,24 +175,16 @@ func (p *ProjectInspection) ImplementationSourceViolations(
 			break
 		}
 	}
-	if role == ImplementationSourceExecutableModule {
-		dynamic, err := p.sourceDynamicTypeFlags(path, source)
-		if err != nil {
-			return nil, err
-		}
-		if dynamic&typeFlagAny != 0 {
-			violations[ImplementationViolationInferredAny] = struct{}{}
-		}
-		if dynamic&typeFlagUnknown != 0 {
-			violations[ImplementationViolationInferredUnknown] = struct{}{}
-		}
-	}
+	return nil
+}
+
+func orderedViolations(violations map[ImplementationSourceViolation]struct{}) []ImplementationSourceViolation {
 	result := make([]ImplementationSourceViolation, 0, len(violations))
 	for violation := range violations {
 		result = append(result, violation)
 	}
 	slices.Sort(result)
-	return result, nil
+	return result
 }
 
 func (source projectSourceEvidence) statementIndexes(path string) ([]uint32, error) {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/tsoniclang/gotots/internal/contracts/sourceimplementation"
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	"github.com/tsoniclang/gotots/internal/emit/callableimplementation"
 	"github.com/tsoniclang/gotots/internal/load"
 	"github.com/tsoniclang/gotots/internal/output"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
@@ -407,6 +408,35 @@ export function Sum(value: string): number { return value.length; }
 	if !storageLiteralCaller {
 		t.Fatalf("source implementation caller did not select certified canonical storage:\n%s", callerArtifacts.String())
 	}
+
+	t.Run("package and callable bypass independent original bodies", func(t *testing.T) {
+		writeSourceImplementationFixture(t, filepath.Join(root, "extra.go"), `package app
+func Add(value int) int { go func(){}(); return value + 1 }
+`)
+		writeSourceImplementationFixture(t, filepath.Join(root, "fast", "helper.go"), `package fast
+func helper(value string) int { go func(){}(); return len(value) }
+`)
+		fixture := reloadCallableImplementationFixture(t, root)
+		actual := numberDirectOptions(fixture.program.SourceDigest())
+		actual.SourceImplementations, err = prepared.Join(fixture.program)
+		if err != nil {
+			t.Fatal(err)
+		}
+		selected := fixture.roots(t)
+		if _, err := CompileWithOptions(fixture.program, selected, actual); err == nil || !strings.Contains(err.Error(), "GoStmt") {
+			t.Fatalf("unselected goroutine must be refused: %v", err)
+		}
+		claim := fixture.callable(t, fixture.function("Add"), "addFast")
+		actual.CallableImplementations = fixture.certificate(t, []callableimplementation.CallableDocument{claim})
+		result, err := CompileWithOptions(fixture.program, selected, actual)
+		if err != nil {
+			t.Fatal(err)
+		}
+		plan, found := result.CallableImplementationPlan()
+		if !found || len(plan.Targets()) != 1 {
+			t.Fatal("lost the disjoint callable during package verification")
+		}
+	})
 
 	writeSourceImplementationFixture(t, filepath.Join(implementationRoot, "package.ts"), `import type { Pointer } from "@tsonic/core/types.js";
 import { loadPointer } from "@tsonic/core/lang.js";

@@ -23,9 +23,6 @@ import (
 func TestCallableImplementationsReplaceOnlyExactSelectedBodies(t *testing.T) {
 	fixture := loadCallableImplementationFixture(t)
 	method := fixture.callable(t, fixture.method("Box", "Add"), "boxAddFast")
-	method.SourceDependencies = []string{
-		fixture.callable(t, fixture.method("Box", "offset"), "").SourceIdentity,
-	}
 	callables := []callableimplementation.CallableDocument{
 		fixture.callable(t, fixture.function("Add"), "addFast"),
 		method,
@@ -64,47 +61,24 @@ func TestCallableImplementationsReplaceOnlyExactSelectedBodies(t *testing.T) {
 	}
 	actual := generated.String()
 	for _, required := range []string{
-		"addFast", "boxAddFast", "implementations/hot.js", "7003", "9002",
+		"const Add:", "= addFast;", "static readonly Add:", "= boxAddFast;", "implementations/hot.js", "7003",
 	} {
 		if !strings.Contains(actual, required) {
 			t.Fatalf("generated source omitted %q:\n%s", required, actual)
 		}
 	}
-	for _, retired := range []string{"8001", "9001", "9003"} {
+	for _, retired := range []string{"8001", "9001", "9002", "9003", "return addFast(", "return boxAddFast("} {
 		if strings.Contains(actual, retired) {
 			t.Fatalf("selected translated body %q survived:\n%s", retired, actual)
 		}
 	}
 }
 
-func TestCallableImplementationRequiresExactSourceDependencies(t *testing.T) {
+func TestCallableImplementationRequiresCurrentContract(t *testing.T) {
 	fixture := loadCallableImplementationFixture(t)
 	method := fixture.callable(t, fixture.method("Box", "Add"), "boxAddFast")
-	used := fixture.callable(t, fixture.method("Box", "offset"), "").SourceIdentity
-	unused := fixture.callable(t, fixture.function("scoreHelper"), "").SourceIdentity
-	const version = callableimplementation.SchemaVersion
-	if _, err := fixture.prepare(t, 3, []callableimplementation.CallableDocument{method}); err == nil {
+	if _, err := fixture.prepare(t, callableimplementation.SchemaVersion-1, []callableimplementation.CallableDocument{method}); err == nil {
 		t.Fatal("obsolete callable contract was accepted")
-	}
-	for _, dependencies := range [][]string{
-		nil, {""}, {method.SourceIdentity}, {used, used}, {"z", "a"},
-	} {
-		method.SourceDependencies = dependencies
-		if _, err := fixture.prepare(t, version, []callableimplementation.CallableDocument{method}); err == nil {
-			t.Fatalf("invalid source dependencies accepted: %q", dependencies)
-		}
-	}
-	method.SourceDependencies = []string{used + "Missing"}
-	prepared := fixture.prepared(t, []callableimplementation.CallableDocument{method})
-	if _, err := prepared.Join(fixture.program); err == nil || !strings.Contains(err.Error(), "join callable dependency") {
-		t.Fatalf("missing dependency error = %v", err)
-	}
-	method.SourceDependencies = []string{unused}
-	options := numberDirectOptions(fixture.program.SourceDigest())
-	options.CallableImplementations = fixture.certificate(t, []callableimplementation.CallableDocument{method})
-	_, err := CompileWithOptions(fixture.program, fixture.roots(t), options)
-	if err == nil || !strings.Contains(err.Error(), "not requested by its source body") {
-		t.Fatalf("unrelated dependency error = %v", err)
 	}
 }
 
@@ -122,12 +96,10 @@ func TestCallableImplementationRejectsWrongVariantAndUnconsumedClaim(t *testing.
 
 	wrongVariant := fixture.callable(t, fixture.function("Add"), "addFast")
 	wrongVariant.Variant = callableimplementation.VariantKernel
+	wrongVariant.Operations = []string{"zero:T"}
 	options := numberDirectOptions(fixture.program.SourceDigest())
-	options.CallableImplementations = fixture.certificate(
-		t,
-		[]callableimplementation.CallableDocument{wrongVariant},
-	)
-	if _, err := CompileWithOptions(fixture.program, fixture.roots(t), options); err == nil ||
+	prepared := fixture.prepared(t, []callableimplementation.CallableDocument{wrongVariant})
+	if _, err := prepared.Join(fixture.program); err == nil ||
 		!strings.Contains(err.Error(), "kernel variant requires a generic declaration") {
 		t.Fatalf("wrong callable variant error = %v", err)
 	}
@@ -209,11 +181,20 @@ func TestCallableImplementationSelectsExactKernelVariant(t *testing.T) {
 	fixture := loadCallableImplementationFixture(t)
 	claim := fixture.callable(t, fixture.method("NumberBox", "Twice"), "numberBoxTwiceFast")
 	claim.Variant = callableimplementation.VariantKernel
+	claim.Operations = []string{"binary_add:T"}
 	options := numberDirectOptions(fixture.program.SourceDigest())
-	options.CallableImplementations = fixture.certificate(
-		t,
-		[]callableimplementation.CallableDocument{claim},
-	)
+	prepared := fixture.prepared(t, []callableimplementation.CallableDocument{claim})
+	claim.Operations[0] = "zero:T"
+	prepared.Modules()[0].CallableClaims()[0].Operations[0] = "zero:T"
+	certificate, err := prepared.Join(fixture.program)
+	if err != nil {
+		t.Fatal(err)
+	}
+	operations := certificate.Implementations()[0].Operations()
+	if len(operations) != 1 || operations[0].Selection.Operation().Identifier() != "binary_add" {
+		t.Fatal("kernel operation changed after the source was certified")
+	}
+	options.CallableImplementations = certificate
 	emission, err := CompileWithOptions(fixture.program, fixture.roots(t), options)
 	if err != nil {
 		t.Fatal(err)
@@ -374,12 +355,11 @@ func (f callableImplementationFixture) callable(
 		t.Fatal("callable fixture body is absent")
 	}
 	return callableimplementation.CallableDocument{
-		SourceDependencies: []string{},
-		SourceIdentity:     contract.Identity(),
-		SourceSignature:    contract.Signature(),
-		SourceBodyDigest:   bodyDigest,
-		Variant:            callableimplementation.VariantSource,
-		Export:             export,
+		SourceIdentity:   contract.Identity(),
+		SourceSignature:  contract.Signature(),
+		SourceBodyDigest: bodyDigest,
+		Variant:          callableimplementation.VariantSource,
+		Export:           export,
 	}
 }
 
@@ -459,9 +439,14 @@ func (f callableImplementationFixture) prepare(
 	}
 	hash := sha256.Sum256(raw)
 	document.SourceDigest = hex.EncodeToString(hash[:])
+	repository, err := filepath.Abs(filepath.Join("..", ".."))
+	if err != nil {
+		return nil, err
+	}
 	return callableimplementation.PrepareAll(
 		callableimplementation.Config{
-			Root: implementationRoot, Documents: []callableimplementation.Document{document},
+			TSGoTool: sourceImplementationTestTool(t, repository),
+			Root:     implementationRoot, Documents: []callableimplementation.Document{document},
 			BuildProfile: profile,
 			Compilation: callableimplementation.CompilationDocument{
 				Integers: "number", EvaluationOrder: "direct",

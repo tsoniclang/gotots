@@ -172,6 +172,12 @@ func TestStagedVerificationRejectsEveryAuthoredSourceEscape(t *testing.T) {
 			violation: "bodyless-function",
 		},
 		{
+			name: "assertion in an unused private helper",
+			source: "function hidden(value: number): number { return value as never; }\n" +
+				"export function addFast(value: number): number { return value; }\n",
+			violation: "unchecked-type-assertion",
+		},
+		{
 			name:      "as assertion",
 			source:    "export function addFast(value: number): number { return \"wrong\" as never; }\n",
 			violation: "unchecked-type-assertion",

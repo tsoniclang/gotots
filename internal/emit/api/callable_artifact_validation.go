@@ -515,16 +515,12 @@ func NewCallableImplementationStaticMethodTarget(
 }
 
 type CallableImplementationResolver interface {
-	SettleCallableImplementationVariant(
-		Context,
-		*types.Func,
-		bool,
-	) (bool, error)
+	HasCallableImplementation(*types.Func) bool
 	ResolveCallableImplementation(
 		Context,
 		*types.Func,
 		bool,
-	) (CallableImplementationSelection, bool, error)
+	) (CallableImplementationSelection, []RootRequest, error)
 	AcceptCallableImplementation(
 		CallableImplementationSelection,
 		CallableImplementationTarget,
@@ -546,42 +542,23 @@ func (c Context) WithCallableImplementationResolver(
 	return c
 }
 
+func (c Context) HasCallableImplementation(owner *types.Func) bool {
+	return c.callableImplementationResolver != nil && c.callableImplementationResolver.HasCallableImplementation(owner)
+}
+
 func (c Context) ResolveCallableImplementation(
 	owner *types.Func,
 	kernel bool,
-) (CallableImplementationSelection, bool, error) {
+) (CallableImplementationSelection, []RootRequest, error) {
 	if c.callableImplementationResolver == nil {
-		return CallableImplementationSelection{}, false, nil
+		return CallableImplementationSelection{}, nil, nil
 	}
 	if owner == nil || owner.Origin() != owner {
-		return CallableImplementationSelection{}, false, &ContextError{
+		return CallableImplementationSelection{}, nil, &ContextError{
 			Reason: "callable implementation owner is not canonical",
 		}
 	}
-	return c.callableImplementationResolver.ResolveCallableImplementation(
-		c,
-		owner,
-		kernel,
-	)
-}
-
-func (c Context) SettleCallableImplementationVariant(
-	owner *types.Func,
-	inferredKernel bool,
-) (bool, error) {
-	if c.callableImplementationResolver == nil {
-		return inferredKernel, nil
-	}
-	if owner == nil || owner.Origin() != owner {
-		return false, &ContextError{
-			Reason: "callable implementation owner is not canonical",
-		}
-	}
-	return c.callableImplementationResolver.SettleCallableImplementationVariant(
-		c,
-		owner,
-		inferredKernel,
-	)
+	return c.callableImplementationResolver.ResolveCallableImplementation(c, owner, kernel)
 }
 
 func (c Context) AcceptCallableImplementation(

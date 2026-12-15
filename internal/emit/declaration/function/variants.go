@@ -32,10 +32,6 @@ func emitCallableVariants(
 	if err != nil {
 		return api.DeclarationEmission{}, err
 	}
-	kernel, err = context.SettleCallableImplementationVariant(function, kernel)
-	if err != nil {
-		return api.DeclarationEmission{}, err
-	}
 	target, err := emitCallableVariant(
 		context,
 		children,
@@ -88,6 +84,14 @@ func emitCallableVariant(
 	requirements []api.DeclarationRequirement,
 	kernel bool,
 ) (callableVariantEmission, error) {
+	selection, implementationRequests, err := context.ResolveCallableImplementation(function, kernel)
+	if err != nil {
+		return callableVariantEmission{}, err
+	}
+	implemented := selection.Valid()
+	if implemented {
+		kernel = selection.Variant() == api.CallableImplementationVariantKernel
+	}
 	moduleFunction := signature.Recv() == nil
 	instance := false
 	if signature.Recv() != nil {
@@ -96,12 +100,9 @@ func emitCallableVariant(
 			return callableVariantEmission{}, targetErr
 		}
 		moduleFunction = target.Kind() == api.MethodTargetSourceFunction
-		instance = target.UsesInstanceReceiver(function)
+		instance = !implemented && target.UsesInstanceReceiver(function)
 	}
-	var (
-		genericParameters genericdeclaration.Parameters
-		err               error
-	)
+	var genericParameters genericdeclaration.Parameters
 	if !instance {
 		genericParameters, err = genericdeclaration.Enter(
 			context,
@@ -140,15 +141,11 @@ func emitCallableVariant(
 		name += api.GenericKernelSuffix
 		supportName += api.GenericKernelSuffix
 	}
-	selection, implemented, err := context.ResolveCallableImplementation(function, kernel)
-	if err != nil {
-		return callableVariantEmission{}, err
-	}
 	valueReceiver := api.ValueReceiverTypeName(function) != nil
 	copySelected := false
 	deferredContext := context
 	deferredReceiverName := ""
-	if valueReceiver {
+	if valueReceiver && !implemented {
 		copySelected, err = valueReceiverCopySelected(
 			context,
 			function,
@@ -157,7 +154,7 @@ func emitCallableVariant(
 		if err != nil {
 			return callableVariantEmission{}, err
 		}
-		copySelected = !moduleFunction && (implemented || copySelected)
+		copySelected = !moduleFunction && copySelected
 		receiverName, nameErr := context.Names().Parameter(
 			signature.Recv(),
 			signature.Params().Len(),
@@ -235,7 +232,6 @@ func emitCallableVariant(
 	deferred := !context.SourceImplementationContract() && source.Body != nil &&
 		context.CallableControlFor(source).Recovery()
 	var body api.BlockEmission
-	var support []tsgo.Statement
 	if implemented && deferred {
 		return callableVariantEmission{}, &api.InvariantError{
 			Role:   context.Role(),
@@ -243,52 +239,14 @@ func emitCallableVariant(
 		}
 	}
 	if implemented {
-		var receiver tsgo.Expression
-		bodyName := name
-		bodyParameters := parameters
-		direct := moduleExport
-		if !moduleFunction {
-			owner := api.MethodReceiverTypeName(function)
-			if owner == nil {
-				return callableVariantEmission{}, &api.InvariantError{Role: context.Role(), Reason: "missing implementation method owner"}
-			}
-			direct = owner.Exported() && !instance
-			if !direct {
-				bodyName = supportName
-			}
-		}
-		if instance {
-			binding, found := context.ValueReceiver(signature.Recv())
-			if !found || !binding.CopySelected() {
-				return callableVariantEmission{}, &api.InvariantError{Role: context.Role(), Reason: "missing implementation value receiver"}
-			}
-			receiver = binding.Value()
-			explicit, requests, receiverErr := emitReceiver(context, children, source, signature)
-			if receiverErr != nil {
-				return callableVariantEmission{}, receiverErr
-			}
-			parameterRequests = append(parameterRequests, requests...)
-			bodyParameters = append([]tsgo.ParameterDeclaration{explicit}, parameters...)
-		}
-		if !direct {
-			bodyName += api.ImplementationSignatureSuffix
-			factory := context.Factory()
-			support = []tsgo.Statement{factory.TypeAliasDeclaration(
-				[]tsgo.ModifierLike{factory.ExportKeyword()}, factory.Identifier(bodyName), nil,
-				factory.FunctionTypeNode(genericParameters.DetachedTypeNodes(), bodyParameters, targetSignature.Result()),
-			)}
-		}
-		implementationBody, implementationErr := emitCallableImplementationBody(
-			context, function, signature, selection, moduleFunction || !direct, receiver, bodyName, parameters,
+		return emitCallableBinding(
+			context, function, selection, moduleFunction, moduleExport,
+			name, supportName,
+			context.Factory().FunctionTypeNode(genericParameters.TypeNodes(), parameters, targetSignature.Result()),
+			api.CombineRequests(parameterRequests, implementationRequests),
 		)
-		if implementationErr != nil {
-			return callableVariantEmission{}, implementationErr
-		}
-		body, err = retainCallableImplementationRequirements(
-			context, children, source, function, signature,
-			implementationBody, selection.Dependencies(),
-		)
-	} else if context.SourceImplementationContract() {
+	}
+	if context.SourceImplementationContract() {
 		body, err = sourceImplementationContractBody(context, function)
 	} else if source.Body == nil {
 		body, err = emitExternalBody(
@@ -438,12 +396,11 @@ func emitCallableVariant(
 			}
 		}
 		return callableVariantEmission{
-			statements: append(statements, support...),
+			statements: statements,
 			requests:   requests,
 		}, nil
 	}
 	target := callableVariantEmission{
-		statements: support,
 		member: context.Factory().MethodDeclaration(
 			modifiers,
 			nil,

@@ -2337,12 +2337,40 @@ In that directory each .ts module targets one exact source package.
 Output mirrors its relative path below implementations/. By default a directly
 exported, named function with a body has one attached JSDoc @go tag. The selector
 is the full import path, # and Func, Type.Method or (*Type).Method, matching
-the declared receiver (not alias or promotion). A trailing kernel selects
-the generic kernel ABI. Each @goUses tag names one fully qualified retained
-dependency declared by that same package. Example:
+the declared receiver (not alias or promotion). A trailing kernel with one or
+more operation selectors requests the generic kernel ABI. No selected body
+is lowered to infer operations or dependencies. Example:
 
-    /** @go example.org/project/core#(*Arena).New kernel */
+    /** @go example.org/project/core#(*Arena).New kernel zero:T */
     export function arenaNew<T>(...) { ... }
+
+Derive dependency edges from the authored TypeScript itself. The pinned
+TypeScript binder identifies each import and local declaration by its actual
+declaration site. Follow references from an implementation export through
+private helpers, including recursion and function values. Import aliases and
+namespaces are local names, never target identities. Resolve a generated
+export by the canonical module path and actual allocated export, and a
+method by that specific receiver and allocated member. Submit the exact
+declaration to the ordinary demand scheduler. A reference to a different
+replacement, in this module or another, demands that replacement's exact
+Go binding. Cycles are ordinary declaration edges, not recursive expansion
+of replacement bodies.
+
+Check the original module digest, syntax, binding and source restrictions
+before selecting declarations. From the contracted exports, keep the union
+of reachable private functions, interfaces, type aliases and import bindings.
+Remove unreferenced list elements in the pinned TypeScript AST, including
+individual unused names in a live import. Materialize that selection with
+the official printer, never source edits. Strictly check the selected
+project with its real generated dependencies before publication. There is no
+manual dependency list or inference from the replaced Go body.
+
+For example, if the original A calls B and B calls C, replacing A with a
+constant drops both calls and any otherwise unnecessary files. An authored
+A passing an imported B to a new helper restores B and its ordinary demands.
+If B itself is replaced, only its replacement determines B's body edges.
+An independent caller, signature, Go package initializer or explicit root is
+not an edge of the discarded body and remains in force.
 
 For a whole Go file's callable bodies, put one @goFile on the first exported
 function. Its selector is the full Go import path, #, and the exact basename
@@ -2359,8 +2387,8 @@ and independent source binding must agree on every named function and
 method body in that selected file, including private ones. Missing, extra,
 duplicate, moved or excluded declarations fail. An initializer is not a
 callable: package startup, state, constants and type ownership remain with
-Go. The package contract is required to replace those. Every selected body
-must still have an actual generated declaration; the selector never forces
+Go. The package contract is required to replace those. Every selected callable
+must still have a live binding; the selector never forces
 dead declarations into the program.
 
 Only the selected Microsoft parser supplies attached tags and export names.
@@ -2390,13 +2418,13 @@ selected semantic-source change therefore fails the post-load join and
 requires the manual equivalence proof to be renewed. The declaration body
 digest remains localized diagnostic evidence; it is not complete freshness
 evidence. The source-contract layer owns canonical body formatting and hashing;
-emission consumes that digest and never imports a Go formatter. The generated
-declaration remains the sole
-source-facing owner: its name, generic shape, parameters, result, placement,
-exports, callers, state, and initialization are unchanged. Its body contains
-one static import and direct call to the authored export; the translated Go
-body is absent. The final staged TypeScript project independently exact-joins
-the checked generated callable and checked authored export before either can
+emission consumes that digest and never imports a Go formatter. The declaration owner binds the source-facing
+name to the statically imported authored function. A module value is a typed
+constant and a method is a typed static readonly member. Both contain the
+same function object as the authored export, never a forwarding function.
+Go signature projection is independent of that export; neither inference
+from the initializer nor a cast establishes the contract. The final staged
+TypeScript project independently exact-joins the checked binding and authored export before either can
 be printed. The join compares generic arity, parameter cardinality and checked
 parameter/result types; local TypeScript parameter names are implementation
 detail at every nested callable depth and are not ABI evidence. The semantic
@@ -2448,33 +2476,34 @@ authored escape, while storing, passing, returning, or consuming such a value
 inside the implementation still fails at the executable owner.
 
 The callable contract admits ordinary synchronous functions and methods,
-plus explicit generic kernel variants. The body ABI makes every receiver
-the first argument. An instance method passes its value receiver through
-the ordinary Go copy prologue, not a JavaScript bound call. For an implicit
-receiver or a non-exported wrapper the callable owner exposes only the
-private call signature as an exported function type: use the actual
-parameter and result nodes, the explicit receiver when needed, and the
-full detached generic parameter list. This erases at runtime and never
-makes a private Go callable public. Directly inspectable exports use their
-checked declaration. Both shapes use the same staged arity and two-way
-type comparison. A declaration may be visited through more than one internal
-representation. Before body replacement, the callable owner settles the
-contract-selected private target ABI once and reuses that decision across
-artifact reconstruction; a kernel selection requires a genuinely generic Go
-declaration. Removing the translated body therefore cannot flip source versus
-kernel ABI. Generated callers and the staged exact type join certify the
-selected private ABI while the source-facing declaration remains unchanged.
-Callable lock module schema 5 requires an ordered, duplicate-free
-`sourceDependencies` array per replacement. Each entry is a canonical
-identity of another callable in the same selected package. An empty array
-means the replacement needs no source callees. The contract join resolves
-each identity to the original checked function object, not a target name.
-For every replacement the ordinary Go body supplies its declaration
-requirements and only the artifact dependencies requested for those exact
-functions. A dependency that the body never requests is an error, not a new
-root. Translated statements and their imports are discarded. This preserves
-the private helpers used by the implementation without reviving discarded
-algorithms or their kernel operations. A source-variant contract cannot suppress a kernel ABI
+plus explicit generic kernel variants. Every receiver is the first argument. The selected Go call site
+owns a value receiver's ordinary copy; pointers keep identity. A method
+value captures its receiver normally and a value invocation still copies its
+captured value each time. Non-exported bindings expose their exact contract
+through an exported function type, never a public runtime shim. Directly
+inspectable exports use their checked declaration. Both shapes use the same
+staged arity and two-way type comparison. A declaration may be visited through more than one internal
+representation. The callable owner uses the joined selection for all
+artifact revisions, including during disjoint package contract inspection.
+An ordinary generic replacement has no implicit operation requirements.
+A kernel selection requires a generic Go declaration and a nonempty,
+duplicate-free list of operations. Each selector resolves against that
+declaration: zero:T and binary_add:T bind the named type parameter;
+map_construct:m and map_construct:s.entries bind the checked generic map
+parameter or field of a named receiver or parameter. The map factory accepts
+the element zero. The standard generic operation owner projects capabilities
+in canonical ABI order, independent of annotation order. Unknown operations,
+non-generic operands, and wrong roles fail. No source implementation selects
+a second variant or carries through unused operations from the original body.
+Callable lock module schema 6 binds the authored source digest, not a
+user-supplied edge inventory. The binding snapshot includes the selected
+authored modules without loading generated files from an earlier build.
+An imported reference may introduce a new source dependency; the old
+body supplies no authority. Only the normal compiler owns export names
+and method placement. Import binding uses that same reservation before
+the first declaration is emitted. The compiler never lowers the selected
+Go body, even during contract discovery.
+A source-variant contract cannot suppress a kernel ABI
 required by retained ordinary TypeScript consumers or accepted neutral marker
 contracts.
 The final exact-consumption gate rejects an absent or second selected target.

@@ -342,8 +342,8 @@ Performance delivery follows measured ownership rather than corpus rules:
    only when the load-owned selected-source digest, canonical Go
    identity/signature/body digest, generated variant, checked target callable,
    inert authored export module, and equivalence envelope exact-join; the
-   generated declaration and all callers remain unchanged and the translated
-   body is absent;
+   source binding is the authored function itself and the compiler emits
+   neither a translated body nor a forwarding body;
 5. executable-representation optimizations belong to the selected target and
    consume finalized exact-node Tsonic-neutral facts plus complete-flow
    evidence; and
@@ -356,7 +356,7 @@ human-source, and cost evidence. Full generation and runtime jobs are batched
 at milestone boundaries under the repository memory guard. Faster runtime
 alone cannot accept a package implementation or representation change.
 
-Schema 5 is the only project-config delivery surface. Schema 4, schema 3, schema 2,
+Schema 6 is the only project-config delivery surface. Schema 5, schema 4, schema 3, schema 2,
 `implementations.bundles`, and `--implementation-bundle` fail with an explicit
 migration diagnostic; delivery must not retain aliases or a dual decoder.
 The shared implementation certification environment is selected once through

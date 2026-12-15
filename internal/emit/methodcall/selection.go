@@ -16,6 +16,7 @@ import (
 
 type Selection struct {
 	owner           *types.Func
+	receiverType    types.Type
 	signature       *types.Signature
 	facet           api.CallableFacet
 	target          api.MethodTarget
@@ -74,10 +75,11 @@ func Resolve(
 			return Selection{}, facetErr
 		}
 		return resolveStatefulBoundary(context, Selection{
-			owner:     owner,
-			signature: concrete,
-			facet:     facet,
-			target:    target,
+			owner:        owner,
+			receiverType: selected.Recv().Type(),
+			signature:    concrete,
+			facet:        facet,
+			target:       target,
 		})
 	}
 	operationSet, resolved, err :=
@@ -125,6 +127,7 @@ func Resolve(
 		}
 		return resolveStatefulBoundary(context, Selection{
 			owner:          owner,
+			receiverType:   selected.Recv().Type(),
 			signature:      concrete,
 			facet:          facet,
 			target:         target,
@@ -163,6 +166,7 @@ func Resolve(
 	}
 	return resolveStatefulBoundary(context, Selection{
 		owner:         owner,
+		receiverType:  selected.Recv().Type(),
 		signature:     concrete,
 		facet:         facet,
 		target:        target,
@@ -392,6 +396,7 @@ func (s Selection) Call(
 	call, callRequests, err := callable.SelectedMethodCall(
 		context,
 		s.owner,
+		s.receiverType,
 		suffix,
 		receiver,
 		s.typeArguments,
@@ -417,6 +422,7 @@ func (s Selection) DeferredCall(
 		call, callRequests, err := callable.SelectedMethodCall(
 			context,
 			s.owner,
+			s.receiverType,
 			s.memberSuffix,
 			receiver,
 			s.typeArguments,

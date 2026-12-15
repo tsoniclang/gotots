@@ -1858,19 +1858,18 @@ the canonical generated declaration retains its exact ABI and placement:
 import { compareNodes as compareNodesImplementation }
   from "../../../../implementations/checker-hotpaths.js";
 
-static compareNodes(
+static readonly compareNodes: (
   checker: Pointer<Checker> | undefined,
   left: Pointer<Node> | undefined,
   right: Pointer<Node> | undefined,
-): int {
-  return compareNodesImplementation(checker, left, right);
-}
+) => int = compareNodesImplementation;
 ```
 
 The product-owned module exports that exact checked callable. Generated callers
-still call `Checker.compareNodes`; no caller, package assembly, class shape, or
-source-visible signature changes. The original translated body is deleted, not
-retained behind a runtime branch. Selection is made once from the canonical Go
+still call `Checker.compareNodes`; that slot holds the exact imported
+function. A module-level replacement uses an explicitly typed constant.
+No original body is lowered and no forwarding call or runtime switch is
+emitted. Selection is made once from the canonical Go
 declaration identity and stable signature joined to the selected build,
 compilation, and load-owned selected-source snapshot. The localized canonical
 body digest identifies the selected declaration but is not treated as complete
@@ -1921,10 +1920,11 @@ The executable module must still prove every actual argument and selected
 result exact; the ambient declaration's broad formal type is not itself an
 authored value flow.
 
-An explicit `kernel` variant may replace the one generated generic kernel while
-leaving all finite facades and callers intact. Ordinary and kernel variants are
-distinct closed identities. A selected value-receiver instance method,
-deferred/recovery entry, missing target export, extra authored export,
+A generic implementation taking capabilities explicitly names them on
+its `kernel` selection. The compiler supplies only those operations through
+ordinary generic resolution. A replacement without capabilities selects
+the source ABI. A value receiver is copied at each Go invocation, even for
+a captured method value. A deferred/recovery entry, missing target export, extra authored export,
 incompatible checked signature, duplicate owner, unconsumed contract, or
 package/callable ownership overlap fails before output is sealed.
 

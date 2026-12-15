@@ -257,6 +257,7 @@ func Build(
 		selectedCall, callRequests, callErr := callable.SelectedMethodCall(
 			context,
 			owner,
+			concretization.Signature().Recv().Type(),
 			api.GenericKernelSuffix,
 			sourceArguments[0],
 			typeArguments,

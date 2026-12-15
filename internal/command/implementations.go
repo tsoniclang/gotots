@@ -123,8 +123,8 @@ func describeImplementations(stdout io.Writer, prior, current callableimplementa
 				if old.SourceBodyDigest != entry.SourceBodyDigest {
 					changes = append(changes, "body")
 				}
-				if !slices.Equal(old.SourceDependencies, entry.SourceDependencies) {
-					changes = append(changes, "dependencies")
+				if !slices.Equal(old.Operations, entry.Operations) {
+					changes = append(changes, "operations")
 				}
 				if changed || old.Export != entry.Export || old.Variant != entry.Variant {
 					changes = append(changes, "implementation")

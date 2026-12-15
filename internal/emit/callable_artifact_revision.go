@@ -2,6 +2,7 @@ package emit
 
 import (
 	"go/types"
+	"slices"
 	"sort"
 
 	"github.com/tsoniclang/gotots/internal/contracts/sourceimplementation"
@@ -341,44 +342,54 @@ func validateImplementationOwnership(
 	return nil
 }
 
+func (s *programSession) HasCallableImplementation(owner *types.Func) bool {
+	_, ok := s.callableImplementations.ForFunction(owner)
+	return ok
+}
+
 func (s *programSession) ResolveCallableImplementation(
 	context api.Context,
 	owner *types.Func,
-	kernel bool,
-) (api.CallableImplementationSelection, bool, error) {
-	if s == nil || s.callableImplementations == nil {
-		return api.CallableImplementationSelection{}, false, nil
+	inferredKernel bool,
+) (api.CallableImplementationSelection, []api.RootRequest, error) {
+	selected, ok := s.callableImplementations.ForFunction(owner)
+	if !ok {
+		return api.CallableImplementationSelection{}, nil, nil
 	}
 	current, ok := context.FunctionArtifactOwner()
-	if !ok || current != owner || owner == nil || owner.Origin() != owner {
-		return api.CallableImplementationSelection{}, false, &ScheduleError{
+	if !ok || current != owner || owner.Origin() != owner {
+		return api.CallableImplementationSelection{}, nil, &ScheduleError{
 			Object: ownerName(owner),
 			Reason: "callable implementation consumer has a foreign artifact owner",
 		}
 	}
-	selected, ok := s.callableImplementations.ForFunction(owner)
-	if !ok {
-		return api.CallableImplementationSelection{}, false, nil
-	}
-	expected := callableimplementation.VariantSource
-	targetVariant := api.CallableImplementationVariantSource
-	if kernel {
-		expected = callableimplementation.VariantKernel
-		targetVariant = api.CallableImplementationVariantKernel
-	}
-	if selected.Variant() != expected {
-		return api.CallableImplementationSelection{}, false, &ScheduleError{
+	variant := api.CallableImplementationVariantSource
+	if selected.Variant() == callableimplementation.VariantKernel {
+		variant = api.CallableImplementationVariantKernel
+	} else if inferredKernel {
+		return api.CallableImplementationSelection{}, nil, &ScheduleError{
 			Object: selected.SourceIdentity(),
-			Reason: "callable implementation variant differs from emitted ABI",
+			Reason: "callable implementation source variant omits required kernel ABI",
 		}
+	}
+	requests := slices.Clone(s.implementationReferences[owner])
+	for _, operation := range selected.Operations() {
+		contract, err := s.ResolveGenericOperation(owner, api.GenericFunctionOperationConsumer(), operation.Selection, operation.Signature)
+		if err != nil {
+			return api.CallableImplementationSelection{}, nil, err
+		}
+		request, err := api.NewGenericOperationRequest(owner, contract)
+		if err != nil {
+			return api.CallableImplementationSelection{}, nil, err
+		}
+		requests = append(requests, request)
 	}
 	module := selected.Module()
 	selection, err := implementationselection.NewSelection(
 		selected.SourceIdentity(),
-		selected.Dependencies(),
 		module.OutputPath(),
 		selected.Export(),
-		targetVariant,
+		variant,
 		module.PackagePath(),
 		module.ModulePath(),
 		module.ModuleVersion(),
@@ -386,51 +397,7 @@ func (s *programSession) ResolveCallableImplementation(
 		module.SourceDigest(),
 		module.EquivalenceEnvelope(),
 	)
-	return selection, err == nil, err
-}
-
-func (s *programSession) SettleCallableImplementationVariant(
-	context api.Context,
-	owner *types.Func,
-	inferredKernel bool,
-) (bool, error) {
-	if s == nil || s.callableImplementations == nil {
-		return inferredKernel, nil
-	}
-	current, ok := context.FunctionArtifactOwner()
-	if !ok || current != owner || owner == nil || owner.Origin() != owner {
-		return false, &ScheduleError{
-			Object: ownerName(owner),
-			Reason: "callable implementation consumer has a foreign artifact owner",
-		}
-	}
-	selected, ok := s.callableImplementations.ForFunction(owner)
-	if !ok {
-		return inferredKernel, nil
-	}
-	if previous, exists := s.callableImplementationVariants[selected.SourceIdentity()]; exists {
-		if previous == api.CallableImplementationVariantSource && inferredKernel {
-			return false, &ScheduleError{
-				Object: selected.SourceIdentity(),
-				Reason: "callable implementation source variant omits required kernel ABI",
-			}
-		}
-		return previous == api.CallableImplementationVariantKernel, nil
-	}
-	settled := api.CallableImplementationVariantSource
-	kernel := false
-	if selected.Variant() == callableimplementation.VariantKernel {
-		if len(api.GenericDeclarationParameters(owner)) == 0 {
-			return false, &ScheduleError{
-				Object: selected.SourceIdentity(),
-				Reason: "callable implementation kernel variant requires a generic declaration",
-			}
-		}
-		settled = api.CallableImplementationVariantKernel
-		kernel = true
-	}
-	s.callableImplementationVariants[selected.SourceIdentity()] = settled
-	return kernel, nil
+	return selection, requests, err
 }
 
 func (s *programSession) AcceptCallableImplementation(

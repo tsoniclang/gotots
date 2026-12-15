@@ -212,7 +212,7 @@ func prepareCallableImplementations(
 		return nil, nil
 	}
 	return callableimplementation.PrepareAll(callableimplementation.Config{
-		Root: root, Documents: lock.Modules,
+		Root: root, Documents: lock.Modules, TSGoTool: project.TSGoTool(),
 		CertificationSources: certificationSources,
 		BuildProfile:         project.BuildProfile(),
 		Compilation:          callableProfile(project),

@@ -32,6 +32,10 @@ func (p *Prepared) Join(program *load.Program) (*Certificate, error) {
 			Reason:    "selected source snapshot differs",
 		}
 	}
+	bindings, err := p.bindImplementations()
+	if err != nil {
+		return nil, err
+	}
 	certificate := &Certificate{
 		buildProfile: p.buildProfile, compilation: p.compilation,
 		sourceProgramDigest: p.sourceProgramDigest,
@@ -83,17 +87,14 @@ func (p *Prepared) Join(program *load.Program) (*Certificate, error) {
 					Reason: "selected source body differs",
 				}
 			}
-			dependencies := make([]*types.Func, len(claim.SourceDependencies))
-			for index, identity := range claim.SourceDependencies {
-				dependency, found := callables[identity]
-				if !found {
-					return nil, &Error{Operation: "join callable dependency", Subject: identity, Reason: "source declaration is absent from the selected package"}
-				}
-				dependencies[index] = dependency.function
+			operations, err := bindOperations(selected.function, claim.Variant, claim.Operations)
+			if err != nil {
+				return nil, contractError("join callable operations", claim.SourceIdentity, err)
 			}
 			implementation := Implementation{
+				operations:       operations,
 				function:         selected.function,
-				dependencies:     dependencies,
+				references:       bindings[module.outputPath].References(claim.Export),
 				sourceIdentity:   claim.SourceIdentity,
 				sourceSignature:  claim.SourceSignature,
 				sourceBodyDigest: claim.SourceBodyDigest,

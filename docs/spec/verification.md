@@ -1572,22 +1572,29 @@ the TSTS join or strict target consumer. A body-only authored change changes the
 implementation digest without changing generated callers.
 
 Author a replacement contract from a real selected Go function. Build it,
-observe the single authored call, then change the Go source or TypeScript
+observe the direct authored function binding, then change the Go source or TypeScript
 signature and require rejection without replacing the last valid output.
-Exercise a declared method with explicit dependencies, a promoted method
+Exercise a declared method with inferred dependencies, a promoted method
 opposite, an unknown selector and a pre-existing contract.
 
 Callable-body implementation proof uses a source package containing ordinary,
 pointer-receiver, generic-kernel, and adversarial same-spelled declarations.
-The generated wrapper and authored export are inspected in one strict staged
-project and must have the same checked callable shape. The final artifact must
-contain one static import and direct call, preserve every generated caller and
-declaration signature, contain the authored module exactly once, and contain no
-node from the translated source body. An ordinary method replacement must
-retain a claimed private helper and omit an unclaimed call from the same
-body. Reject an obsolete contract, missing or unordered dependency list,
-duplicate, self-reference, absent identity, or function not requested by that
-body. Required source-snapshot mutations change
+The generated binding and authored export are inspected in one strict staged
+project and must have the same checked callable shape. Verify direct function
+identity, no forwarding declarations, receiver-copy semantics and one
+authored module. Use valid Go bodies that the unconfigured compiler cannot
+lower. Check individual, complete-file and disjoint package selections,
+including the package contract pass. Exercise explicit generic operations,
+absence of abandoned capabilities and rejection of crossed selectors. For a replacement that introduces a new method dependency, require its
+transitive Go callees and reject a same-spelled shadow as a source of
+dependencies. Exercise an aliased import used through private helpers,
+recursive helper references, namespace and method values. Require a local
+call to another replacement and a cross-module call to an authored export
+to consume their exact targets. Omit files and imports used solely by a
+discarded body. Remove an unreachable private cycle with both an entire
+dead import and a single dead binding in a live import. Keep required
+type-only references; reject disallowed assertions even in unused code. Reject an obsolete contract or
+manual dependency annotations. Required source-snapshot mutations change
 a referenced constant or helper while leaving the selected body unchanged,
 change selected dependency source, change an effective per-file Go version,
 and change selected non-Go or embedded bytes. Each must invalidate the
