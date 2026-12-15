@@ -36,7 +36,7 @@ func TestDescribePreservesNativeIntegerIdentity(t *testing.T) {
 	}
 }
 
-func TestExactResultPolicyIsOwnedByTheIntegerProfile(t *testing.T) {
+func TestExactResultPolicyFollowsWidthAndCarrier(t *testing.T) {
 	sizes := &types.StdSizes{WordSize: 8, MaxAlign: 8}
 	for _, test := range []struct {
 		name          string
@@ -45,8 +45,8 @@ func TestExactResultPolicyIsOwnedByTheIntegerProfile(t *testing.T) {
 		exact         bool
 		exactMultiply bool
 	}{
-		{"number int32", api.IntegerRepresentationNumber, types.Typ[types.Int32], false, false},
-		{"fixed64 int32", api.IntegerRepresentationFixed64BigInt, types.Typ[types.Int32], false, false},
+		{"number int32", api.IntegerRepresentationNumber, types.Typ[types.Int32], true, true},
+		{"fixed64 int32", api.IntegerRepresentationFixed64BigInt, types.Typ[types.Int32], true, true},
 		{"fixed64 int64", api.IntegerRepresentationFixed64BigInt, types.Typ[types.Int64], true, false},
 		{"canonical int8", api.IntegerRepresentationBigInt, types.Typ[types.Int8], true, false},
 		{"canonical int32", api.IntegerRepresentationBigInt, types.Typ[types.Int32], true, true},

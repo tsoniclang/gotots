@@ -106,9 +106,17 @@ func (a ScalarABI) UsesBigInt(source types.Type) bool {
 
 func (a ScalarABI) RequiresExactIntegerResult(alias PrimitiveAlias) bool {
 	carrier, err := a.Carrier(alias)
-	return err == nil &&
-		(a.integer == IntegerRepresentationBigInt ||
-			carrier == IntegerCarrierBigInt)
+	if err != nil {
+		return false
+	}
+	switch alias {
+	case PrimitiveInt64, PrimitiveUint64:
+		return carrier == IntegerCarrierBigInt
+	case PrimitiveInt, PrimitiveUint, PrimitiveUintptr:
+		return a.nativeWidth == NativeIntegerWidth32 || carrier == IntegerCarrierBigInt
+	default:
+		return true
+	}
 }
 
 func (r IntegerRepresentation) String() string {

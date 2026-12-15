@@ -263,11 +263,10 @@ func assertDirectIntegerArtifact(t *testing.T, emission emit.ProgramEmission, pr
 			t.Fatalf("integer artifact contains %q:\n%s", forbidden, printed)
 		}
 	}
-	if !bigint && strings.Contains(printed, "Math.imul") {
-		t.Fatalf("number-profile integer artifact contains Math.imul:\n%s", printed)
+	if !strings.Contains(printed, "globalThis.Math.imul(") {
+		t.Fatal("integer artifact does not preserve low product bits")
 	}
 	if bigint && (!strings.Contains(printed, "1n") ||
-		!strings.Contains(printed, "globalThis.Math.imul(") ||
 		!strings.Contains(printed, "export type int32 = TsonicInt32;") ||
 		!strings.Contains(printed, "export type int64 = TsonicInt64;") ||
 		strconv.IntSize == 64 &&

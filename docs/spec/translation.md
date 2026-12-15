@@ -482,18 +482,17 @@ multiplication can irreversibly lose the low product bits. Thus
 `uint32(max) * uint32(max)` emits `globalThis.Math.imul(max, max) >>> 0`; both
 produce the Go result.
 
-The explicit `number` and `fixed64-bigint` executable profiles retain direct
-number-carried operations and their declared overflow tradeoff.
-`fixed64-bigint` normalizes `int64` and `uint64`, but does not add narrow or
-native-`int` normalization. The scalar ABI owns whether an integer alias
-requires exact results; the integer value family owns the resulting target
-operation and normalization. Neither is selected by package, function, or
-identifier spelling.
+The scalar ABI selects normalization from the Go width and the actual
+carrier, not a global overflow switch. Every layout preserves 8-, 16- and
+32-bit results, including native 32-bit integers. A direct increment or
+compound operation cannot bypass that normalization. Only a number carrying
+a 64-bit type is restricted to a bounded domain. Neither decision depends
+on package, function, or identifier spelling.
 
 A product whose reached behavior depends on exact `int64` or `uint64` values,
 such as a wide hash used as a cache identity, cannot claim runtime parity under
 the `number` profile. It must select at least `fixed64-bigint` explicitly. A
-product whose behavior also depends on narrow fixed-width or native 64-bit
+product whose behavior also depends on native 64-bit
 integer overflow must select `bigint`. GoToTS neither changes a profile
 heuristically nor adds a local override for the reached package.
 

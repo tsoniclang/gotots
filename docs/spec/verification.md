@@ -509,8 +509,10 @@ right-hand call mutates its destination. Verify the effect trace as well as
 the returned value. A constructor retaining declaration-order arguments is
 not sufficient evidence of source evaluation order.
 
-The `number` and `fixed64-bigint` profiles retain direct narrow/native number
-carriers and are checked against an artifact-shape gate. Wide normalization
+All layouts must run the same narrow overflow inputs against native Go,
+including the low product bits, unary operations, signed division, increments
+and compound updates. Cover native 32-bit aliases at the ABI boundary.
+Wide normalization
 requires exactly one demand-generated definition per selected signedness rather
 than repeated intrinsic spellings. An independent source-available hash
 fixture must produce distinct, byte-exact Go hash values for multiple inputs;
