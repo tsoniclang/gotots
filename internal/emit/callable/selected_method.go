@@ -109,7 +109,7 @@ func selectedMethodCall(
 				Reason: "class method has no class owner",
 			}
 		}
-		if api.ValueReceiverTypeName(method) == nil {
+		if !target.UsesInstanceReceiver(method) {
 			reference, referenceErr := context.Names().Reference(owner)
 			if referenceErr != nil {
 				return nil, nil, referenceErr

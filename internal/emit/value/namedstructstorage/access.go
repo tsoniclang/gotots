@@ -56,6 +56,10 @@ func FieldTarget(
 			Reason: "generic storage field does not belong to its receiver",
 		}
 	}
+	direct, err := Identity(context, named)
+	if err != nil || direct {
+		return api.StoreTargetEmission{}, false, err
+	}
 	member, err := context.Names().Member(field)
 	if err != nil {
 		return api.StoreTargetEmission{}, true, err

@@ -125,7 +125,10 @@ func Package(value int32) (int32, bool) {
 	)
 	for _, required := range []string{
 		"let pointer: Pointer<Child> | undefined",
-		"addressOf<Child$Storage>(storeTarget.Child)",
+		"addressOf<Child>(storeTarget.Child)",
+		"Parent.$assign(parent,",
+		"Child.$assign(parent.Child,",
+		"Parent.$assign(Parent.$fromStorage($state.Global),",
 		"loadPointer<Child>",
 		"equalPointer<Child>",
 	} {

@@ -88,7 +88,7 @@ func TestNamedStructOperationsAreUniqueAndOwnedByClass(t *testing.T) {
 		t,
 		source,
 		"Box",
-		[]string{"$zero", "$copy", "$equal", "$assign"},
+		[]string{"$zero", "$copy", "$equal", "$assign", "WithX"},
 	)
 	assertStaticOperationSequence(
 		t,
@@ -210,39 +210,39 @@ func TestNamedStructValuesUseStaticallySelectedClassOperations(t *testing.T) {
 	source := structTargetSource(t, compileStructFixture(t))
 	invoke := targetFunction(t, source, "Invoke")
 	call := invoke.Body().(tsgo.Block).Statements()[0].(tsgo.ReturnStatement).Expression().(tsgo.CallExpression)
-	if receiver, member := targetProperty(call.Expression()); receiver != "value" ||
+	if receiver, member := targetProperty(call.Expression()); receiver != "Box" ||
 		member != "WithX" {
-		t.Fatalf("receiver call target = %s.%s, want value.WithX", receiver, member)
+		t.Fatalf("receiver call target = %s.%s, want Box.WithX", receiver, member)
 	}
-	if len(call.Arguments()) != 1 || targetName(call.Arguments()[0]) != "next" {
+	if len(call.Arguments()) != 2 || targetName(call.Arguments()[0]) != "value" || targetName(call.Arguments()[1]) != "next" {
 		t.Fatal("value-receiver copy leaked into the call site")
 	}
 
 	class := targetClass(t, source, "Box")
 	method := targetMethod(t, class, "WithX")
-	if hasModifier(method.Modifiers(), tsgo.SyntaxKindStaticKeyword) {
-		t.Fatal("value receiver method was emitted as a static class member")
+	if !hasModifier(method.Modifiers(), tsgo.SyntaxKindStaticKeyword) {
+		t.Fatal("record dispatch requires a class-owned static method")
 	}
-	if len(method.Parameters()) != 1 || targetName(method.Parameters()[0].Name()) != "value" {
-		t.Fatal("value receiver remained an explicit target parameter")
+	if len(method.Parameters()) != 2 || targetName(method.Parameters()[0].Name()) != "box" || targetName(method.Parameters()[1].Name()) != "value" {
+		t.Fatal("record receiver must precede the source arguments")
 	}
 	methodStatements := method.Body().(tsgo.Block).Statements()
 	if len(methodStatements) != 3 {
 		t.Fatalf("receiver body statements = %d, want copy, source store, and return", len(methodStatements))
 	}
-	copyDeclaration, ok := methodStatements[0].(tsgo.VariableStatement)
+	copyDeclaration, ok := methodStatements[0].(tsgo.ExpressionStatement)
 	if !ok {
-		t.Fatalf("receiver copy statement = %T, want variable declaration", methodStatements[0])
+		t.Fatalf("receiver copy statement = %T, want assignment", methodStatements[0])
 	}
-	copy := copyDeclaration.DeclarationList().Declarations()[0]
-	copyCall, ok := copy.Initializer().(tsgo.CallExpression)
-	if !ok || targetName(copy.Name()) != "box" {
+	copy, ok := copyDeclaration.Expression().(tsgo.BinaryExpression)
+	if !ok || copy.OperatorToken().Kind() != tsgo.SyntaxKindEqualsToken || targetName(copy.Left()) != "box" {
 		t.Fatal("value receiver does not begin with its local Go copy")
 	}
+	copyCall := copy.Right().(tsgo.CallExpression)
 	if receiver, member := targetProperty(copyCall.Expression()); receiver != "Box" ||
 		member != "$copy" || len(copyCall.Arguments()) != 1 ||
-		copyCall.Arguments()[0].Kind() != tsgo.SyntaxKindThisKeyword {
-		t.Fatal("value receiver copy is not Box.$copy(this)")
+		targetName(copyCall.Arguments()[0]) != "box" {
+		t.Fatal("value receiver copy is not Box.$copy(box)")
 	}
 	if _, ok := methodStatements[1].(tsgo.ExpressionStatement); !ok {
 		t.Fatal("receiver source store is absent after the copy")

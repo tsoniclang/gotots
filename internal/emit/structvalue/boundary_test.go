@@ -63,8 +63,8 @@ func TestNamedStructReceiverSelectionUsesGoTypesIdentity(t *testing.T) {
 	}
 	target := targetFunction(t, structTargetSource(t, emission), "Invoke")
 	targetCall := target.Body().(tsgo.Block).Statements()[0].(tsgo.ReturnStatement).Expression().(tsgo.CallExpression)
-	if receiver, member := targetProperty(targetCall.Expression()); receiver != "value" ||
-		member != "WithX" {
+	if receiver, member := targetProperty(targetCall.Expression()); receiver != "Box" ||
+		member != "WithX" || len(targetCall.Arguments()) != 2 || targetName(targetCall.Arguments()[0]) != "value" {
 		t.Fatal("receiver call used mutated source spelling instead of selection identity")
 	}
 	delete(program.Roots()[0].TypesInfo().Selections, selector)

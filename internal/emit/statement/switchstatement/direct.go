@@ -37,10 +37,7 @@ func nativeTaggedSwitchEligible(
 	if tag.expressionless {
 		return false
 	}
-	equalityType := tag.sourceType
-	if tag.wrapped {
-		equalityType = tag.model.Underlying()
-	}
+	equalityType := directDomain(tag)
 	if !directSwitchType(tag.sourceType, tag.model, tag.wrapped) ||
 		(context.Values().RequiresCustomEquality(context, equalityType) && !stringSwitch(tag)) {
 		return false
@@ -177,83 +174,45 @@ func directCaseTarget(
 	expression api.ExpressionEmission,
 	nativeNumeric bool,
 ) (tsgo.Expression, []api.RootRequest, error) {
-	if stringSwitch(tag) {
-		facts, ok := context.TypesInfo().TypeAndValue(clause.source.List[index])
-		if ok && facts.Value != nil && facts.Value.Kind() == constant.String {
+	source := clause.source.List[index]
+	facts, known := context.TypesInfo().TypeAndValue(source)
+	var err error
+	if known && facts.Value != nil {
+		if stringSwitch(tag) && facts.Value.Kind() == constant.String {
 			return stringvalue.ByteLiteral(context, constant.StringVal(facts.Value)), nil, nil
 		}
+		domain := directDomain(tag)
+		expression, err = constantvalue.EmitValue(
+			operationContext.WithRole(api.RoleSwitchCaseExpression).WithExpectedType(domain),
+			source, domain, facts.Value,
+		)
+	} else {
+		if tag.wrapped && !nativeNumeric {
+			expression, err = tag.model.Project(context.WithRole(api.RoleSwitchCaseExpression), expression)
+		}
+		if err == nil && stringSwitch(tag) {
+			expression, err = stringvalue.Text(context, expression)
+		}
 	}
-	value, requests, err := directCaseValue(context, operationContext, tag, clause, index, expression, nativeNumeric)
-	if err != nil || !stringSwitch(tag) {
-		return value, requests, err
-	}
-	text, err := stringvalue.Text(context, api.DirectExpression(value, requests...))
 	if err != nil {
 		return nil, nil, err
 	}
-	return text.Value(), text.Requests(), nil
+	if len(expression.Before()) != 0 {
+		return nil, nil, api.Unsupported(context.WithRole(api.RoleSwitchCaseExpression), api.CategoryExpression, source)
+	}
+	return expression.Value(), expression.Requests(), nil
+}
+
+func directDomain(tag tagEmission) types.Type {
+	if tag.wrapped {
+		return tag.model.Underlying()
+	}
+	return tag.sourceType
 }
 
 func stringSwitch(tag tagEmission) bool {
-	sourceType := tag.sourceType
-	if tag.wrapped {
-		sourceType = tag.model.Underlying()
-	}
-	basic, ok := types.Unalias(sourceType).(*types.Basic)
+	basic, ok := types.Unalias(directDomain(tag)).(*types.Basic)
 	return ok && basic.Info()&types.IsString != 0
-}
-
-func directCaseValue(
-	context api.Context,
-	operationContext api.Context,
-	tag tagEmission,
-	clause clauseEmission,
-	index int,
-	expression api.ExpressionEmission,
-	nativeNumeric bool,
-) (tsgo.Expression, []api.RootRequest, error) {
-	value := expression.Value()
-	requests := expression.Requests()
-	if !tag.wrapped || nativeNumeric {
-		return value, requests, nil
-	}
-	facts, constant := context.TypesInfo().TypeAndValue(clause.source.List[index])
-	if constant && facts.Value != nil {
-		direct, err := constantvalue.EmitValue(
-			operationContext.
-				WithRole(api.RoleSwitchCaseExpression).
-				WithExpectedType(tag.model.Underlying()),
-			clause.source.List[index],
-			tag.model.Underlying(),
-			facts.Value,
-		)
-		if err != nil {
-			return nil, nil, err
-		}
-		if len(direct.Before()) != 0 {
-			return nil, nil, api.Unsupported(
-				context.WithRole(api.RoleSwitchCaseExpression),
-				api.CategoryExpression,
-				clause.source.List[index],
-			)
-		}
-		return direct.Value(), direct.Requests(), nil
-	}
-	projected, err := tag.model.Project(
-		context.WithRole(api.RoleSwitchCaseExpression),
-		api.DirectExpression(value, requests...),
-	)
-	if err != nil {
-		return nil, nil, err
-	}
-	if len(projected.Before()) != 0 {
-		return nil, nil, api.Unsupported(
-			context.WithRole(api.RoleSwitchCaseExpression),
-			api.CategoryExpression,
-			clause.source.List[index],
-		)
-	}
-	return projected.Value(), projected.Requests(), nil
 }
 
 func directBody(

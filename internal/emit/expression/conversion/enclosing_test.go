@@ -111,7 +111,7 @@ func TestStoredRecordAddressUsesItsExactLayout(test *testing.T) {
 type Header struct{ Value int }
 type Alias = Header
 type Outer struct{ Alias; Other Header; Mixed Mixed }
-type Measured struct{ Value int }
+type Measured struct{ Value int; _ uint32 }
 func (m Measured) Read() int { return m.Value }
 type Mixed struct{ Child Measured }
 func Head(x *Outer) *Header { return &x.Alias }

@@ -262,6 +262,10 @@ func (unusedNames) AnonymousStructStorage(
 	panic("unused")
 }
 
+func (unusedNames) RequiresDeferredBinding(*types.Const) bool {
+	panic("unused")
+}
+
 func (unusedNames) ConstantValue(
 	*types.Const,
 ) (api.NameReference, bool, error) {

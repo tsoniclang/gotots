@@ -276,6 +276,10 @@ func (staticSpecializationNames) ProviderRepresentationOwnsMethod(
 	return false, nil
 }
 
+func (staticSpecializationNames) RequiresDeferredBinding(*types.Const) bool {
+	panic("unused")
+}
+
 func (staticSpecializationNames) ConstantValue(
 	*types.Const,
 ) (api.NameReference, bool, error) {

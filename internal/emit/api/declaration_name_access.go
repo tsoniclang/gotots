@@ -518,6 +518,23 @@ func (t MethodTarget) ReceiverABI() MethodReceiverABI {
 	return t.receiverABI
 }
 
+func (t MethodTarget) UsesInstanceReceiver(method *types.Func) bool {
+	owner := ValueReceiverTypeName(method)
+	if owner == nil || t.kind != MethodTargetClassMember {
+		return false
+	}
+	return t.provider || !ConcreteRecord(owner.Type())
+}
+
+func ConcreteRecord(source types.Type) bool {
+	source = types.Unalias(source)
+	if named, ok := source.(*types.Named); ok && named.TypeParams().Len() != 0 {
+		return false
+	}
+	_, record := source.Underlying().(*types.Struct)
+	return record
+}
+
 func (t MethodTarget) ProviderBoundary() bool {
 	return t.provider
 }

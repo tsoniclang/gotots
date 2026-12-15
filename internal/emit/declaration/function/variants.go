@@ -89,12 +89,14 @@ func emitCallableVariant(
 	kernel bool,
 ) (callableVariantEmission, error) {
 	moduleFunction := signature.Recv() == nil
+	instance := false
 	if signature.Recv() != nil {
 		target, targetErr := context.Names().MethodTarget(function)
 		if targetErr != nil {
 			return callableVariantEmission{}, targetErr
 		}
 		moduleFunction = target.Kind() == api.MethodTargetSourceFunction
+		instance = target.UsesInstanceReceiver(function)
 	}
 	var (
 		genericParameters genericdeclaration.Parameters
@@ -164,7 +166,7 @@ func emitCallableVariant(
 			return callableVariantEmission{}, nameErr
 		}
 		receiverExpression := tsgo.Expression(context.Factory().ThisExpression())
-		if moduleFunction {
+		if !instance {
 			receiverExpression = context.Factory().Identifier(receiverName)
 		}
 		context, err = context.WithValueReceiver(
@@ -176,7 +178,7 @@ func emitCallableVariant(
 		if err != nil {
 			return callableVariantEmission{}, err
 		}
-		if moduleFunction {
+		if !instance {
 			deferredReceiverName = receiverName
 		} else {
 			deferredReceiverName, err = context.Names().Temporary(
@@ -215,8 +217,7 @@ func emitCallableVariant(
 		signature,
 		genericParameters,
 		targetSignature,
-		valueReceiver,
-		moduleFunction && signature.Recv() != nil,
+		instance,
 	)
 	if err != nil {
 		return callableVariantEmission{}, err
@@ -251,12 +252,12 @@ func emitCallableVariant(
 			if owner == nil {
 				return callableVariantEmission{}, &api.InvariantError{Role: context.Role(), Reason: "missing implementation method owner"}
 			}
-			direct = owner.Exported() && !valueReceiver
+			direct = owner.Exported() && !instance
 			if !direct {
 				bodyName = supportName
 			}
 		}
-		if valueReceiver && !moduleFunction {
+		if instance {
 			binding, found := context.ValueReceiver(signature.Recv())
 			if !found || !binding.CopySelected() {
 				return callableVariantEmission{}, &api.InvariantError{Role: context.Role(), Reason: "missing implementation value receiver"}
@@ -334,6 +335,7 @@ func emitCallableVariant(
 			source,
 			signature,
 			body,
+			instance,
 		)
 		if err != nil {
 			return callableVariantEmission{}, err
@@ -345,6 +347,7 @@ func emitCallableVariant(
 				source,
 				signature,
 				deferredBody,
+				instance,
 			)
 			if err != nil {
 				return callableVariantEmission{}, err
@@ -358,7 +361,7 @@ func emitCallableVariant(
 				context.Factory().ExportKeyword(),
 			}
 		}
-	} else if !valueReceiver {
+	} else if !instance {
 		modifiers = []tsgo.ModifierLike{
 			context.Factory().StaticKeyword(),
 		}
@@ -463,7 +466,7 @@ func emitCallableVariant(
 			[]tsgo.ParameterDeclaration{recovery},
 			parameters...,
 		)
-		if valueReceiver {
+		if instance {
 			receiver, receiverRequests, receiverErr := emitReceiverNamed(
 				deferredContext,
 				children,

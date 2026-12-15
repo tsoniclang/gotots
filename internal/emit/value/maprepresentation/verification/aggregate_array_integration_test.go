@@ -459,6 +459,10 @@ func (aggregateNames) ProviderRepresentationOwnsMethod(
 	return false, nil
 }
 
+func (aggregateNames) RequiresDeferredBinding(*types.Const) bool {
+	panic("unused")
+}
+
 func (aggregateNames) ConstantValue(
 	*types.Const,
 ) (api.NameReference, bool, error) {

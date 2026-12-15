@@ -95,11 +95,15 @@ Eligibility is decided from the complete concrete declaration. Check embedded
 and other by-value record fields by the same rule, sharing the decision for
 repeated types. A pointer field is a leaf, not permission to follow the
 pointee. An identity projection inside another record needs no conversion.
+Use the ordinary field path for identity storage, including reads, writes,
+and addresses. For example, an embedded direct record's promoted scalar is
+`pair.Left.Count`, without any storage calls. Addressing an enclosing
+prefix still registers the original parent before returning the address.
 Demand for an associated storage type does not itself add instance state:
 the two identity cases below use the logical type. Open or instantiated
-generic layouts, opaque layouts, extra instance contracts, value methods,
-blank slots and actual nonidentity fields preclude a direct view. A pointer receiver is
-a static operation and does not add instance state. External provider and
+generic layouts, opaque layouts, extra instance contracts, blank slots and
+actual nonidentity fields preclude a direct view. A concrete record's methods
+are static operations and do not add instance state. External provider and
 physical memory contracts remain independent. Do not infer eligibility from
 printed shape, cache per-address wrappers or suppress an actual conversion.
 
@@ -1037,7 +1041,13 @@ an array of records), capture preceding values in order before those
 statements. The remaining fields stay direct constructor arguments. Retain
 the normal copy semantics for each field, never a shallow array alias.
 
-- value-receiver methods are instance methods using `this`;
+- source-owned non-generic records use class-owned static methods with the
+  represented value as the first parameter. The same selection governs
+  construction-independent direct calls, adapters, method values, expressions,
+  generic methods and recovery. A selected private copy is made from that
+  parameter, never from the caller's later storage. Methods of a generic
+  value class use `this` so that class-bound type parameters remain in scope;
+  provider methods follow the provider's certified contract;
 - pointer-receiver methods are class-owned static/unbound methods whose first
   parameter is the represented receiver;
 - nil pointer receivers enter the body; dereference panics only where Go would;

@@ -1,6 +1,11 @@
 package structvalue_test
 
-import "testing"
+import (
+	"strings"
+	"testing"
+
+	"github.com/tsoniclang/gotots/internal/target/tsgo"
+)
 
 func TestPromotedInterfaceDispatch(t *testing.T) {
 	project, emission := compileValueSourceProgram(t, `package valuesource
@@ -103,6 +108,70 @@ func Run(item *int32, next func() uint64) bool {
 	work := t.TempDir()
 	paths, _ := materializeStructProgramWithGolden(t, work, emission, false)
 	compileStructTypeScript(t, work, paths)
+}
+
+func TestNativeSwitchLiteralsAndReachedDynamicKeys(t *testing.T) {
+	project, emission := compileValueSourceProgram(t, `package valuesource
+
+type Kind int16
+const (
+	start Kind = -1
+	first Kind = 3 + iota
+	second
+	last
+)
+const plain int32 = 11
+var visits int32
+func next() Kind { visits++; return second }
+func Run(seed int32) int32 {
+	visits = 0
+	which := Kind(seed) + first
+	switch which {
+	case start, first:
+		seed += 11
+	case next():
+		seed++
+	}
+	switch which {
+	case first:
+		seed++
+		fallthrough
+	case next(), last:
+		seed++
+	}
+	switch which+1 {
+	case first, last:
+		seed++
+	case next():
+		seed += 3
+	}
+	switch seed {
+	case plain:
+		seed++
+	case 17:
+		seed += 4
+	}
+	return seed + visits * 100
+}
+`)
+	client, err := tsgo.StartClient(repositoryRoot(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	printed, err := client.PrintNode(structTargetSource(t, emission), tsgo.PrintOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"case -1:", "case 4:", "case 6:", "case 11:", "case 17:"} {
+		if !strings.Contains(printed, key) {
+			t.Errorf("missing native key %q", key)
+		}
+	}
+	if strings.Count(printed, "case 4:") != 3 || strings.Count(printed, "case next():") != 3 || strings.Contains(printed, "$constant()") {
+		t.Errorf("native dispatch invoked a constant thunk or lost a repeated key:\n%s", printed)
+	}
+	compareValueSourceRun(t, project, emission)
 }
 
 func TestSwitchCasesUseTheCheckedTagDomain(t *testing.T) {

@@ -31,5 +31,5 @@ export function mark(value: int32): int32 {
     return value;
 }
 export function Snapshot(): int32 {
-    return (((((globalThis.Math.imul($state.A, 10000) + globalThis.Math.imul($state.B, 1000) | 0) + globalThis.Math.imul($state.Trace, 10) | 0) + $state.hidden | 0) + $state.__go___proto__ | 0) + Cell.$storageOf(Cell.$fromStorage($state.Empty)).Value | 0) + Cell.$storageOf(Cell.$fromStorage($state.Filled)).Value | 0;
+    return (((((globalThis.Math.imul($state.A, 10000) + globalThis.Math.imul($state.B, 1000) | 0) + globalThis.Math.imul($state.Trace, 10) | 0) + $state.hidden | 0) + $state.__go___proto__ | 0) + Cell.$fromStorage($state.Empty).Value | 0) + Cell.$fromStorage($state.Filled).Value | 0;
 }

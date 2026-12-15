@@ -161,13 +161,14 @@ func main() {
 	fmt.Println(fixture.PropertyFacts())
 }
 `
-	for _, rawLocation := range []bool{false, true} {
-		name := "ordinary"
+	for _, name := range []string{"ordinary", "raw-location", "projected-location"} {
 		selectedSource := source
 		pattern := `fields\.copyingValueProperty\([^;]+, "Child", value => \(Child__from_reflectvalue\.\$copy\(value\)\),`
-		if rawLocation {
-			name = "raw-location"
+		if name != "ordinary" {
 			selectedSource = strings.Replace(source, "target := &Outer{}", "target := &Outer{}\n\t_ = reflect.ValueOf(target).UnsafePointer()", 1)
+		}
+		if name == "projected-location" {
+			selectedSource = strings.Replace(selectedSource, "Total int", "Total int\n\t_ uint32", 1)
 			pattern = `\(instance, value\) => \{\s*Outer__from_reflectvalue\.\$storageOf\(instance\)\.Child = Child__from_reflectvalue\.\$storageOf\(Child__from_reflectvalue\.\$copy\(value\)\);\s*\}`
 		}
 		t.Run(name, func(t *testing.T) {

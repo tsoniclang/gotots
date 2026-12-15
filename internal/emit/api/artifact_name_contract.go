@@ -200,6 +200,7 @@ type Names interface {
 		types.Object,
 		*types.Signature,
 	) (CallableABIReference, error)
+	RequiresDeferredBinding(*types.Const) bool
 	ConstantValue(*types.Const) (NameReference, bool, error)
 	ConstantProjection(*types.Const, types.BasicKind) (NameReference, error)
 	Member(*types.Var) (string, error)

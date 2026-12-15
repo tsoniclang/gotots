@@ -667,7 +667,10 @@ Check canonical records with direct scalar and nested record fields through
 construction, pointer loads, independent copying and mutation. Exercise
 repeated children, aliases, embedding and a recursive pointer. A concrete
 identity element passed through an open generic container needs no marker;
-an element requiring a value method still needs its marker and its view.
+this includes a concrete record with value methods, even inside another
+record. Exercise a static value receiver, bound and unbound calls, interface
+dispatch and a receiver copy that escapes. A genuine nonidentity element
+such as a record with a blank slot still needs its marker and its view.
 Require identity in both storage
 projections, no per-read allocation or accessors, strict rejection between
 distinct named records and ordinary views for real instance methods and
@@ -1279,10 +1282,14 @@ module and rebuilding removes its emitted JavaScript and declaration files.
 Constant verification includes an executing two-file same-package cycle where
 a defined-basic constant depends on its class while a method in the class file
 uses that constant. The emitted source artifact must contain a deferred typed
-value thunk, the package assembly must expose an ordinary `const`, strict ESM
+value thunk, the package assembly must expose the initialized value, strict ESM
 must typecheck, and Node execution must match Go. A direct eager constructor in
 the provider file is the required mutation foil. Large-value scaling separately
 proves payload bytes are materialized once rather than once per use.
+In contrast, prove same- and cross-package defined fixed integer constants
+use direct bindings, with no thunk or package initializer. Check named,
+folded, signed and untyped literal keys and a reached dynamic case in both
+forms of native switch selection, comparing results and effects with Go.
 
 ## Environment And Obligation Proof
 

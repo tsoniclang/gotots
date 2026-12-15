@@ -71,10 +71,10 @@ func Apply(counter Counter, value *int) {
 }
 	`)
 	for _, required := range []string{
-		"Increment(value: Pointer<int> | undefined): void",
+		"static Increment($1: Counter, value: Pointer<int> | undefined): void",
 		"const storeTarget = (value ?? GoPanic.raiseRuntime",
 		"storePointer(storeTarget, goInt64(loadPointer(storeTarget) + 1n));",
-		"counter.Increment(value);",
+		"Counter.Increment(counter, value);",
 	} {
 		if !strings.Contains(target, required) {
 			t.Fatalf("mutating pointer method lacks %q:\n%s", required, target)
@@ -122,10 +122,10 @@ func ThroughInterface(value *int) int {
 }
 `)
 	for _, required := range []string{
-		"Read(value: Pointer<int> | undefined): int",
-		"return receiver.Read(addressOf<int>(current));",
-		"return receiver.Read(value);",
-		"this.$go$value.Read($argument0)",
+		"static Read($1: Reader, value: Pointer<int> | undefined): int",
+		"return Reader.Read(receiver, addressOf<int>(current));",
+		"return Reader.Read(receiver, value);",
+		"Reader__from_methodcall.Read(this.$go$value, $argument0)",
 		"goInterfaceNonNil<Contract>(contract).Read(value)",
 	} {
 		if !strings.Contains(target, required) {

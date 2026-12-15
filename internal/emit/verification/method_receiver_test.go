@@ -170,10 +170,10 @@ func assertWaveFiveShape(t *testing.T, printed string) {
 	t.Helper()
 	for _, required := range []string{
 		"export class Base",
-		"Read(): int32",
+		"static Read(base: Base): int32",
 		"static Add(base:",
 		"static Name(derived:",
-		".Read()",
+		"Base.Read(value.Base)",
 		"Base.Add(receiver",
 		"return Base.Name(base);",
 		"__go_constructor",
@@ -442,9 +442,9 @@ func TestUnnamedReceiversPrintAndTypecheck(t *testing.T) {
 	workingDirectory := t.TempDir()
 	artifacts := materializeArtifacts(t, emission, workingDirectory)
 	for _, required := range []string{
-		"Value(): int32",
+		"static Value($0: Token): int32",
 		"static Pointer($0: Pointer__from_tsonic_core<Token> | undefined)",
-		"value.Value()",
+		"Token.Value(value)",
 		"Token.Pointer(addressOf<Token>(value))",
 	} {
 		if !strings.Contains(artifacts.printed, required) {
