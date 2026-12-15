@@ -244,7 +244,7 @@ export class RuntimeType extends GoInterfaceValue implements Type {
       (yieldValue): void => {
         for (let index = 0; index < fields.length; index++) {
           if (yieldValue === undefined) {
-            GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+            GoPanic.nilPointer();
           }
           if (!yieldValue(this.Field(integerFromHost(index)))) return;
         }

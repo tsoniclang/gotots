@@ -252,7 +252,10 @@ For typed pointers, focused proof covers `addressOf`, `allocatePointer`,
 `loadPointer`, `storePointer`, and `equalPointer`; nil, alias identity, mutation
 through two aliases, argument/return transport, fresh allocation, and pointer equality;
 canonical marker AST shape; TypeScript-target location lowering; strict output;
-and Go-versus-output execution. A mutation that scalarizes one alias without
+and Go-versus-output execution. A dereference must call the zero-argument
+nil fault on its failure arm without copying the message. Two faults must
+produce distinct carriers and payloads and the exact Go error text.
+A mutation that scalarizes one alias without
 rewriting the complete flow must change behavior and fail. Broad searches must
 find no target-side marker spelling recognition, filesystem source reread,
 checker re-entry, or second pointer fact store.

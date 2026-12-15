@@ -28,7 +28,7 @@ export class ParseError extends ProviderInterfaceValue implements GoError {
 
   static Error(receiver: ParseError | undefined): gostring {
     if (receiver === undefined) {
-      return GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+      return GoPanic.nilPointer();
     }
     return receiver.Error();
   }

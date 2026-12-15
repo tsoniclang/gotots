@@ -273,7 +273,7 @@ function walk(
     if (failure !== undefined) {
       return failure;
     }
-    return GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    return GoPanic.nilPointer();
   }
   const isDirectory = entry.IsDir();
   if (failure !== undefined || !isDirectory) {
@@ -295,7 +295,7 @@ function walk(
   }
   for (const child of sliceValues(entries)) {
     if (child === undefined) {
-      return GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+      return GoPanic.nilPointer();
     }
     const childFailure = walk(
       fileSystem,
@@ -323,14 +323,14 @@ function invokeWalkDir(
   failure: ProviderErrorInterface | undefined,
 ): ProviderErrorInterface | undefined {
   if (visit === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return visit(path, entry, failure);
 }
 
 function requireFileSystem(fileSystem: ProviderFS | undefined): ProviderFS {
   if (fileSystem === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return fileSystem;
 }

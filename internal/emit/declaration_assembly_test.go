@@ -467,38 +467,6 @@ func measureDeclarationAssembly(
 	return measurement
 }
 
-func declarationClassStatement(
-	t *testing.T,
-	declaration *targetDeclaration,
-) tsgo.ClassDeclaration {
-	t.Helper()
-	var result tsgo.ClassDeclaration
-	for _, statement := range declaration.statements {
-		class, ok := statement.(tsgo.ClassDeclaration)
-		if !ok {
-			continue
-		}
-		if result != nil {
-			t.Fatalf("declaration %s has multiple class roots", declaration.name)
-		}
-		result = class
-	}
-	if result == nil {
-		t.Fatalf("declaration %s has no class root", declaration.name)
-	}
-	return result
-}
-
-func declarationClassCount(declaration *targetDeclaration) int {
-	count := 0
-	for _, statement := range declaration.statements {
-		if _, ok := statement.(tsgo.ClassDeclaration); ok {
-			count++
-		}
-	}
-	return count
-}
-
 func loadDeclarationAssemblyScalingFixture(
 	t *testing.T,
 	useCount int,

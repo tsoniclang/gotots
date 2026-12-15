@@ -9,6 +9,7 @@ import (
 const (
 	RaiseName         = "raise"
 	RaiseRuntimeName  = "raiseRuntime"
+	NilPointerName    = "nilPointer"
 	CreateRuntimeName = "createRuntime"
 	RethrowName       = "rethrow"
 	TakeName          = "take"
@@ -62,6 +63,10 @@ func CallValue(
 	return staticCall(factory, className, RaiseName, value)
 }
 
+func NilPointer(factory tsgo.Factory, className string) tsgo.CallExpression {
+	return staticCall(factory, className, NilPointerName)
+}
+
 func CreateRuntime(
 	factory tsgo.Factory,
 	className string,
@@ -81,7 +86,7 @@ func staticCall(
 	factory tsgo.Factory,
 	className string,
 	memberName string,
-	value tsgo.Expression,
+	arguments ...tsgo.Expression,
 ) tsgo.CallExpression {
 	return factory.CallExpression(
 		factory.PropertyAccessExpression(
@@ -92,7 +97,7 @@ func staticCall(
 		),
 		nil,
 		nil,
-		[]tsgo.Expression{value},
+		arguments,
 		tsgo.NodeFlagsNone,
 	)
 }
@@ -127,7 +132,9 @@ func panicCarrier(
 			),
 			createRuntime(factory, className, runtimeValueName),
 			raiseValue(factory, className, valueType),
-			raiseRuntime(factory, className, runtimeValueName),
+			raiseRuntime(factory, className),
+			staticNeverMethod(factory, NilPointerName, CreateRuntime(factory, className,
+				factory.StringLiteral("invalid memory address or nil pointer dereference", tsgo.TokenFlagsNone))),
 			rethrow(factory),
 		},
 	)
@@ -137,6 +144,7 @@ func rethrow(factory tsgo.Factory) tsgo.MethodDeclaration {
 	return staticNeverMethod(
 		factory,
 		RethrowName,
+		factory.Identifier("failure"),
 		parameter(
 			factory,
 			"failure",
@@ -144,7 +152,6 @@ func rethrow(factory tsgo.Factory) tsgo.MethodDeclaration {
 				tsgo.KeywordTypeSyntaxKindObjectKeyword,
 			),
 		),
-		factory.Identifier("failure"),
 	)
 }
 
@@ -201,23 +208,23 @@ func raiseValue(
 	return staticNeverMethod(
 		factory,
 		RaiseName,
-		parameter(factory, "value", valueType),
 		factory.NewExpression(
 			factory.Identifier(className),
 			nil,
 			[]tsgo.Expression{value},
 		),
+		parameter(factory, "value", valueType),
 	)
 }
 
 func raiseRuntime(
 	factory tsgo.Factory,
 	className string,
-	runtimeValueName string,
 ) tsgo.MethodDeclaration {
 	return staticNeverMethod(
 		factory,
 		RaiseRuntimeName,
+		CreateRuntime(factory, className, factory.Identifier("message")),
 		parameter(
 			factory,
 			"message",
@@ -225,25 +232,14 @@ func raiseRuntime(
 				tsgo.KeywordTypeSyntaxKindStringKeyword,
 			),
 		),
-		factory.NewExpression(
-			factory.Identifier(className),
-			nil,
-			[]tsgo.Expression{
-				factory.NewExpression(
-					factory.Identifier(runtimeValueName),
-					nil,
-					[]tsgo.Expression{factory.Identifier("message")},
-				),
-			},
-		),
 	)
 }
 
 func staticNeverMethod(
 	factory tsgo.Factory,
 	name string,
-	parameterDeclaration tsgo.ParameterDeclaration,
 	thrown tsgo.Expression,
+	parameters ...tsgo.ParameterDeclaration,
 ) tsgo.MethodDeclaration {
 	return factory.MethodDeclaration(
 		[]tsgo.ModifierLike{factory.StaticKeyword()},
@@ -251,7 +247,7 @@ func staticNeverMethod(
 		factory.Identifier(name),
 		nil,
 		nil,
-		[]tsgo.ParameterDeclaration{parameterDeclaration},
+		parameters,
 		factory.KeywordTypeNode(tsgo.KeywordTypeSyntaxKindNeverKeyword),
 		factory.Block(
 			[]tsgo.Statement{factory.ThrowStatement(thrown)},

@@ -168,14 +168,14 @@ export function floatRepresentationCopy(source: Float): Float {
 
 function requireInt(value: Int | undefined): Int {
   if (value === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return value;
 }
 
 function requireFloat(value: Float | undefined): Float {
   if (value === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return value;
 }

@@ -41,7 +41,7 @@ func Deferred(value *int) {
 `)
 	for _, required := range []string{
 		"export function Read(value: Pointer<int> | undefined): int",
-		"return loadPointer<int>((value ?? GoPanic.raiseRuntime",
+		"return loadPointer<int>((value ?? GoPanic.nilPointer()))",
 		"export function ReadThenCompute(value: Pointer<int> | undefined): int",
 		"return Read(addressOf<int>(current));",
 		"return Read(value);",
@@ -72,7 +72,7 @@ func Apply(counter Counter, value *int) {
 	`)
 	for _, required := range []string{
 		"static Increment($1: Counter, value: Pointer<int> | undefined): void",
-		"const storeTarget = (value ?? GoPanic.raiseRuntime",
+		"const storeTarget = (value ?? GoPanic.nilPointer())",
 		"storePointer(storeTarget, goInt64(loadPointer(storeTarget) + 1n));",
 		"Counter.Increment(counter, value);",
 	} {

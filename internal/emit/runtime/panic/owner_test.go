@@ -26,7 +26,7 @@ func TestBuildCreatesOneNonErasedPanicCarrierAndRecoveryAuthority(t *testing.T) 
 	carrier := carrierTarget.(tsgo.ClassDeclaration)
 	if className(carrier) != "GoPanic" ||
 		len(carrier.TypeParameters()) != 0 ||
-		len(carrier.Members()) != 6 {
+		len(carrier.Members()) != 7 {
 		t.Fatalf(
 			"panic class = %q, type parameters %d, members %d",
 			className(carrier),
@@ -34,8 +34,11 @@ func TestBuildCreatesOneNonErasedPanicCarrierAndRecoveryAuthority(t *testing.T) 
 			len(carrier.Members()),
 		)
 	}
-	for _, index := range []int{2, 3, 4} {
+	for _, index := range []int{2, 3, 4, 5} {
 		method := carrier.Members()[index].(tsgo.MethodDeclaration)
+		if index == 4 && (method.Name().(tsgo.Identifier).Text() != "nilPointer" || len(method.Parameters()) != 0) {
+			t.Fatal("nil addresses must use one argument-free runtime failure")
+		}
 		body := method.Body().(tsgo.Block).Statements()
 		if len(body) != 1 || body[0].Kind() != tsgo.SyntaxKindThrowStatement {
 			t.Fatalf("panic method %d does not throw exactly once", index)

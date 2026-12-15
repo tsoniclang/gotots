@@ -92,7 +92,7 @@ export class DirectPathError<Failure extends ProviderErrorInterface> {
     receiver: DirectPathError<Failure> | undefined,
   ): Failure | undefined {
     if (receiver === undefined) {
-      GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+      GoPanic.nilPointer();
     }
     return receiver.Unwrap();
   }

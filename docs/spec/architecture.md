@@ -1502,7 +1502,10 @@ remains one direct generic declaration.
 
 `runtime/panic.ts` owns one typed Go panic carrier. Generated Go runtime
 faults and source `panic` enter through that carrier; unrelated host
-exceptions are rethrown unchanged.
+exceptions are rethrown unchanged. Pointer dereferences use the lazy
+failure arm `pointer ?? GoPanic.nilPointer()`. The carrier owns the message
+once and creates a fresh Go runtime error on each fault. Taking an address
+does not itself authorize moving a check or sharing an error.
 
 A source callable containing `recover` has:
 

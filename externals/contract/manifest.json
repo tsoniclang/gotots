@@ -11,7 +11,7 @@
     "noasm"
   ],
   "providerIntegerRepresentation": "bigint",
-  "standardLibraryDigest": "2ad506d0a45b4da0e33a72f3c2249b1484f7fb207a2fa74ad17d37be056e68e7",
+  "standardLibraryDigest": "0253c3ec878610f4ca21f11d2c3f50926b47db1ce78ceb67bda306d12429940c",
   "providerDigest": "0708391e521e14cb7155112569c159e9dfcb36c642f6647f8f8e782ef606e849",
   "bindings": [
     {
@@ -117,5 +117,5 @@
       "targetFingerprint": "dfec101630ff03e42ce6deb72c0d47799ac2632e41e233881997134d617d1204"
     }
   ],
-  "manifestDigest": "1ee7d8716063e68bc21f928b2ba1fc28d78feafb34ab85b45ba26af8d11237a8"
+  "manifestDigest": "5f0545aa57c47c6e356c71a5d8817ec23c0434602702c81b252f9575da5b17ee"
 }

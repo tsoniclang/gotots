@@ -43,7 +43,10 @@ export class GoPanic {
         throw new GoPanic(value);
     }
     static raiseRuntime(message: string): never {
-        throw new GoPanic(new GoRuntimePanicValue(message));
+        throw GoPanic.createRuntime(message);
+    }
+    static nilPointer(): never {
+        throw GoPanic.createRuntime("invalid memory address or nil pointer dereference");
     }
     static rethrow(failure: object): never {
         throw failure;

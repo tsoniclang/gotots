@@ -17,14 +17,6 @@ func Guard(
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	raise := panicruntime.Call(
-		context.Factory(),
-		panicReference.Name(),
-		context.Factory().StringLiteral(
-			"invalid memory address or nil pointer dereference",
-			tsgo.TokenFlagsNone,
-		),
-	)
 	return api.NewExpressionEmission(
 		pointer.Before(),
 		context.Factory().ParenthesizedExpression(
@@ -35,7 +27,7 @@ func Guard(
 				context.Factory().BinaryOperatorToken(
 					tsgo.BinaryOperatorQuestionQuestionToken,
 				),
-				raise,
+				panicruntime.NilPointer(context.Factory(), panicReference.Name()),
 			),
 		),
 		api.CombineRequests(

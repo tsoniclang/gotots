@@ -536,7 +536,7 @@ export class Value {
       const count = this.NumField();
       for (let index = 0n; index < count; index++) {
         if (yieldValue === undefined) {
-          GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+          GoPanic.nilPointer();
         }
         if (!yieldValue(descriptor.Field(index), this.Field(index))) return;
       }
@@ -803,9 +803,7 @@ function mapIteratorState(
   operation: string,
 ): MapIterator {
   if (receiver === undefined) {
-    return GoPanic.raiseRuntime(
-      "invalid memory address or nil pointer dereference",
-    );
+    return GoPanic.nilPointer();
   }
   if (receiver.position < 0) {
     return GoPanic.raise(
@@ -831,9 +829,7 @@ export const MapIter = Object.freeze({
   },
   Next(receiver: MapIter | undefined): bool {
     if (receiver === undefined) {
-      return GoPanic.raiseRuntime(
-        "invalid memory address or nil pointer dereference",
-      );
+      return GoPanic.nilPointer();
     }
     if (receiver.position >= receiver.keys.length) {
       return GoPanic.raise(

@@ -83,7 +83,7 @@ export function NewBox(value: int32): Box {
     return new Box(fieldValue4, fieldValue3);
 }
 export function Snapshot(value: Pointer<Box> | undefined): Point {
-    return Point.$copy(loadPointer<Box>((value ?? GoPanic.raiseRuntime("invalid memory address or nil pointer dereference"))).Point);
+    return Point.$copy(loadPointer<Box>((value ?? GoPanic.nilPointer())).Point);
 }
 export function ReturnSnapshotResult(): int32 {
     let value: Box = NewBox(1);

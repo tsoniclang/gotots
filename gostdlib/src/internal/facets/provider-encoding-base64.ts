@@ -86,7 +86,7 @@ export function Base64NewEncoderDirect<
 
 function requireTarget<Target>(target: Target | undefined): Target {
   if (target === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return target;
 }

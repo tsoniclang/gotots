@@ -73,7 +73,7 @@ export function BinarySearchFunc<S, E, EStorage, Target>(
     const middle = Math.floor((low + high) / 2);
     const value = readElement(values, middle, copyElement, fromStorage);
     if (compare === undefined) {
-      GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+      GoPanic.nilPointer();
     }
     const order = compare(value, target);
     if (order < 0n) {
@@ -131,7 +131,7 @@ export function CompareFunc<
   compare: Comparison<E1, E2>,
 ): int64 {
   if (compare === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   const leftValues = leftSlice(left);
   const rightValues = rightSlice(right);
@@ -225,7 +225,7 @@ export function EqualFunc<
   equal: Equality<E1, E2>,
 ): bool {
   if (equal === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   const leftValues = leftSlice(left);
   const rightValues = rightSlice(right);
@@ -302,7 +302,7 @@ function indexFuncBy<E, EStorage>(
   predicate: Predicate<E>,
 ): int64 {
   if (predicate === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   for (let index = 0; index < source.length; index += 1) {
 	if (

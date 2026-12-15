@@ -54,11 +54,15 @@ test("AppendUint32 remains an unexported-receiver operation", (): void => {
 });
 
 test("structured I/O preserves Go nil-interface panics", (): void => {
+  let previous: GoPanic | undefined;
   for (const operation of [binary.Read, binary.Write]) {
     assert.throws(
       () => operation(undefined, undefined, undefined),
       (failure: unknown): boolean => {
         assert.ok(failure instanceof GoPanic);
+        assert.notEqual(failure, previous);
+        assert.notEqual(failure.value, previous?.value);
+        previous = failure;
         assert.equal(
           failure.value.$go$format("v", "", undefined),
           "invalid memory address or nil pointer dereference",

@@ -135,6 +135,10 @@ func Recover(header *Header) *Owner { return recoverAs[Owner](header) }
 	if !strings.Contains(printed, "Owner.$prefix(") {
 		test.Fatal("a later inverse cast did not register the promoted header address")
 	}
+	if !strings.Contains(printed, "record ?? GoPanic.nilPointer()") ||
+		strings.Count(printed, "invalid memory address or nil pointer dereference") != 1 {
+		test.Fatal("the field guard must not carry a copy of the failure message")
+	}
 	if strings.Contains(printed, "Peer.$prefix(") || strings.Count(printed, "const enclosingLocations") != 1 {
 		test.Fatal("taking a field address should not demand an inverse")
 	}

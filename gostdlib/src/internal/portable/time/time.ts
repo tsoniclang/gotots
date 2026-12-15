@@ -74,7 +74,7 @@ export class Time {
     source: RuntimeSlice<uint8>,
   ): GoError | undefined {
     if (receiver === undefined) {
-      return GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+      return GoPanic.nilPointer();
     }
     return receiver.UnmarshalText(source);
   }
@@ -84,7 +84,7 @@ export class Time {
     source: RuntimeSlice<uint8>,
   ): GoError | undefined {
     if (receiver === undefined) {
-      return GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+      return GoPanic.nilPointer();
     }
     return receiver.UnmarshalJSON(source);
   }
