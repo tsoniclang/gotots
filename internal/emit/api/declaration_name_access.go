@@ -523,16 +523,8 @@ func (t MethodTarget) UsesInstanceReceiver(method *types.Func) bool {
 	if owner == nil || t.kind != MethodTargetClassMember {
 		return false
 	}
-	return t.provider || !ConcreteRecord(owner.Type())
-}
-
-func ConcreteRecord(source types.Type) bool {
-	source = types.Unalias(source)
-	if named, ok := source.(*types.Named); ok && named.TypeParams().Len() != 0 {
-		return false
-	}
-	_, record := source.Underlying().(*types.Struct)
-	return record
+	_, record := owner.Type().Underlying().(*types.Struct)
+	return t.provider || !record
 }
 
 func (t MethodTarget) ProviderBoundary() bool {

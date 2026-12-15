@@ -488,7 +488,10 @@ type, and generated scalar support must contain neither the retired
 Both BigInt-carrier profiles additionally differentially prove fixed-width
 overflow for wide signed and unsigned binary operations, shifts, unary
 operations, division's minimum-value edge, compound assignments, and
-increments. The canonical `bigint` profile also proves the same operation
+increments. Include signed and unsigned defined aliases, receiver operations,
+and distinct map keys differing in the low bit above 2^53. Require direct
+scalar aliases and forbid wrapper construction on these paths.
+The canonical `bigint` profile also proves the same operation
 classes for every number-carried fixed width, including signed and unsigned
 8/16/32-bit results, defined integers, and a 32-bit multiplication whose low
 bits are lost by direct binary64 multiplication. Artifact inspection requires
@@ -639,8 +642,8 @@ Fixtures cover:
 - shadowing, ambiguous promotion, unexported methods, addressable receivers;
 - inheritance-eligible and composition-required spines.
 
-Artifact assertions require value receiver as `this`, pointer receiver as
-one explicit first parameter, exact `go/types.Selection` ownership, and no
+Artifact assertions require record value and pointer receivers as explicit
+first parameters, exact `go/types.Selection` ownership, and no
 prototype patch or duplicate top-level twin. Mutations force `extends` across
 a field-shadow/copy/nil counterexample, use virtual target selection for an
 ordinary concrete call, or copy every receiver unconditionally. A provider-
@@ -679,6 +682,11 @@ this includes a concrete record with value methods, even inside another
 record. Exercise a static value receiver, bound and unbound calls, interface
 dispatch and a receiver copy that escapes. A genuine nonidentity element
 such as a record with a blank slot still needs its marker and its view.
+Compare generic nested records containing slices, pointers and maps to Go,
+including address retention, shared slice data, bound and unbound methods,
+and independent receiver copies. Require the same direct layout at open and
+concrete uses. A field containing a type parameter by value, or a nested
+record containing such a field, must keep the projection for all uses.
 Require identity in both storage
 projections, no per-read allocation or accessors, strict rejection between
 distinct named records and ordinary views for real instance methods and

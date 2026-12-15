@@ -373,8 +373,9 @@ func Store(outer *Outer[int], value int) int {
 	}
 	workingDirectory := t.TempDir()
 	artifacts := materializeArtifacts(t, emission, workingDirectory)
-	if !strings.Contains(artifacts.printed, "Inner.$storageOf") ||
-		!strings.Contains(artifacts.printed, "Outer.$storageOf") {
+	if strings.Count(artifacts.printed, "Inner.$storageOf(loadPointer<Inner<int>>((loadPointer<Outer<int>>((outer ?? GoPanic.nilPointer())).Inner ?? GoPanic.nilPointer())))") != 2 ||
+		!strings.Contains(artifacts.printed, "addressOf<int>(storeTarget.Value)") ||
+		strings.Contains(artifacts.printed, "Outer.$storageOf") {
 		t.Fatalf("nested pointer field address bypassed canonical storage:\n%s", artifacts.printed)
 	}
 	waveThreeTypecheck(t, workingDirectory, artifacts.paths)

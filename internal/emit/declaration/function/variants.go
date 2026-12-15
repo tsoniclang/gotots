@@ -102,7 +102,7 @@ func emitCallableVariant(
 		genericParameters genericdeclaration.Parameters
 		err               error
 	)
-	if signature.Recv() == nil {
+	if !instance {
 		genericParameters, err = genericdeclaration.Enter(
 			context,
 			children,
@@ -111,7 +111,7 @@ func emitCallableVariant(
 			requirements,
 		)
 	} else {
-		genericParameters, err = genericdeclaration.EnterClassMethod(
+		genericParameters, err = genericdeclaration.EnterInstanceMethod(
 			context,
 			children,
 			source,

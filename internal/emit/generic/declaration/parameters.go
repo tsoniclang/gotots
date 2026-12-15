@@ -190,7 +190,7 @@ func enterTypeParameterScope(
 	return context, layout.Parameters(), layout.Arguments(), nil
 }
 
-func EnterClassMethod(
+func EnterInstanceMethod(
 	context api.Context,
 	children api.ChildEmitter,
 	source *ast.FuncDecl,
@@ -198,10 +198,10 @@ func EnterClassMethod(
 	requirements []api.DeclarationRequirement,
 ) (Parameters, error) {
 	signature, ok := owner.Type().(*types.Signature)
-	if !ok || signature.Recv() == nil {
+	if !ok || api.ValueReceiverTypeName(owner) == nil {
 		return Parameters{}, &api.InvariantError{
 			Role:   context.Role(),
-			Reason: "class-method generic identity is invalid",
+			Reason: "instance method generic identity is invalid",
 		}
 	}
 	parameters, err := Enter(
@@ -214,9 +214,7 @@ func EnterClassMethod(
 	if err != nil {
 		return Parameters{}, err
 	}
-	if api.ValueReceiverTypeName(owner) != nil {
-		parameters.classOwned = signature.RecvTypeParams().Len()
-	}
+	parameters.classOwned = signature.RecvTypeParams().Len()
 	return parameters, nil
 }
 

@@ -91,6 +91,7 @@ func TestIntegerBigIntCarrierProfilesWrapFixedWidthOperationsDifferentially(t *t
 				options,
 				"BigOverflowBinary",
 				"BigOverflowUpdate",
+				"DefinedWide",
 				"NativeInt",
 				"WideHash",
 			)
@@ -98,10 +99,17 @@ func TestIntegerBigIntCarrierProfilesWrapFixedWidthOperationsDifferentially(t *t
 			for _, required := range []string{
 				"goUint64(",
 				"goInt64(",
+				"export type WideIndex = uint64;",
+				"export type WideOffset = int64;",
 				test.nativeAlias,
 			} {
 				if !strings.Contains(printed, required) {
 					t.Fatalf("fixed-width artifact lacks %q:\n%s", required, printed)
+				}
+			}
+			for _, wrapper := range []string{"new WideIndex(", "new WideOffset("} {
+				if strings.Contains(printed, wrapper) {
+					t.Fatalf("defined wide integer still constructs %q", wrapper)
 				}
 			}
 			for _, definition := range []string{
@@ -287,6 +295,8 @@ import { GoString } from "./runtime/string-value.js";
 const row = (values: readonly bigint[]): string => values.map(String).join(" ");
 console.log(row(values.BigOverflowBinary(18446744073709551615n, -9223372036854775808n)));
 console.log(row(values.BigOverflowUpdate(18446744073709551615n)));
+console.log(row(values.DefinedWide(18446744073709551615n, -9223372036854775808n)));
+console.log(row(values.DefinedWide(9007199254740993n, 127n)));
 console.log(values.WideHash(GoString.fromText("a")).toString(), values.WideHash(GoString.fromText("b")).toString(), values.WideHash(GoString.fromText("cache-key")).toString());
 `)
 	return executeMaterializedTypeScript(
@@ -325,6 +335,8 @@ import (
 func main() {
 	fmt.Println(values.BigOverflowBinary(^uint64(0), -1<<63))
 	fmt.Println(values.BigOverflowUpdate(^uint64(0)))
+	fmt.Println(values.DefinedWide(^uint64(0), -1<<63))
+	fmt.Println(values.DefinedWide(1<<53+1, 127))
 	fmt.Println(values.WideHash("a"), values.WideHash("b"), values.WideHash("cache-key"))
 }
 `)

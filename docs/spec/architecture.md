@@ -84,14 +84,14 @@ uses the class's public `$fromStorage` operation with the one already-required
 named storage object, including `{}` for an empty struct; it never reaches
 through a constructor whose implementation may be private.
 
-When a concrete nonempty record has exactly its storage fields as its whole
+When a nonempty record has exactly its storage fields as its whole
 instance surface, the storage object **is** the logical value. For example,
 `type Counter struct { Count int32 }` needs no wrapper to read through a
 pointer. Both typed storage projections return their input; declared fields
 require no JavaScript accessors. A fresh construction or Go value copy still
 creates fresh storage. Distinct named records remain incompatible through an
 erased private brand; the storage shape itself is deliberately assignable.
-Eligibility is decided from the complete concrete declaration. Check embedded
+Eligibility is decided from the complete original declaration. Check embedded
 and other by-value record fields by the same rule, sharing the decision for
 repeated types. A pointer field is a leaf, not permission to follow the
 pointee. An identity projection inside another record needs no conversion.
@@ -100,14 +100,19 @@ and addresses. For example, an embedded direct record's promoted scalar is
 `pair.Left.Count`, without any storage calls. Addressing an enclosing
 prefix still registers the original parent before returning the address.
 Demand for an associated storage type does not itself add instance state:
-the two identity cases below use the logical type. Open or instantiated
-generic layouts, opaque layouts, extra instance contracts, blank slots and
-actual nonidentity fields preclude a direct view. A concrete record's methods
+the two identity cases below use the logical type. A parameter in a slice,
+pointer or ordinary map does not change that field's representation:
+`type Page[T any] struct { Data []T; Next *Page[T] }` needs no view. Decide
+this once for the open layout, including by-value children. In contrast,
+`struct { Value T }` requires a projection even when one use supplies
+`int32`: the same declaration must work for storage-changing arguments.
+Opaque layouts, extra instance contracts, blank slots and actual nonidentity
+fields preclude a direct view. A source record's methods
 are static operations and do not add instance state. External provider and
 physical memory contracts remain independent. Do not infer eligibility from
 printed shape, cache per-address wrappers or suppress an actual conversion.
 
-For an ordinary address of a stored concrete named record with this exact
+For an ordinary address of a stored named record with this exact
 identity layout, the storage location is the logical location. For example,
 `&pair.Left` with `Left Counter` returns the field address, not a projection
 calling two identity functions. This includes the forward address of an
@@ -728,7 +733,10 @@ assignability is deliberately not a second Go type checker. It is neither an
 intersection nor an enum: intersections propagate expensive structural facts
 through the target checker, while finite enums reject legal underlying values
 and can make valid continuation paths unreachable. Conversions and operation
-results remain direct scalar expressions. Methods on this representation are
+results remain direct scalar expressions. For example, `type Index uint64`
+becomes `type Index = uint64` on every integer profile. Only the underlying
+scalar owner selects the numeric carrier and normalization rules: neither a
+load nor a conversion constructs a record to carry that integer. Methods on this representation are
 module functions with one
 explicit receiver parameter; every direct call, method expression, method
 value, promoted selection, and interface adapter resolves that same source
@@ -1049,12 +1057,12 @@ an array of records), capture preceding values in order before those
 statements. The remaining fields stay direct constructor arguments. Retain
 the normal copy semantics for each field, never a shallow array alias.
 
-- source-owned non-generic records use class-owned static methods with the
+- source-owned records use class-owned static methods with the
   represented value as the first parameter. The same selection governs
   construction-independent direct calls, adapters, method values, expressions,
   generic methods and recovery. A selected private copy is made from that
-  parameter, never from the caller's later storage. Methods of a generic
-  value class use `this` so that class-bound type parameters remain in scope;
+  parameter, never from the caller's later storage. Static methods own
+  the receiver's type parameters just as pointer methods do;
   provider methods follow the provider's certified contract;
 - pointer-receiver methods are class-owned static/unbound methods whose first
   parameter is the represented receiver;
