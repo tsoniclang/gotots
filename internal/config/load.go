@@ -42,7 +42,6 @@ type goDocument struct {
 	Tags   []string `json:"tags"`
 }
 type semanticsDocument struct {
-	Integers        *string `json:"integers"`
 	EvaluationOrder *string `json:"evaluationOrder"`
 }
 type providersDocument struct {
@@ -50,9 +49,10 @@ type providersDocument struct {
 	Externals       *bool `json:"externals"`
 }
 type implementationsDocument struct {
-	CertificationSources []string `json:"certificationSources"`
-	Packages             []string `json:"packages"`
-	Root                 *string  `json:"root"`
+	Execution            *executionDocument `json:"execution"`
+	CertificationSources []string           `json:"certificationSources"`
+	Packages             []string           `json:"packages"`
+	Root                 *string            `json:"root"`
 }
 type outputDocument struct {
 	Directory *string `json:"directory"`
@@ -113,22 +113,10 @@ func rejectRemovedConfiguration(payload []byte) error {
 	if err := json.Unmarshal(payload, &probe); err != nil {
 		return projectError("decode config", "", err.Error())
 	}
-	if probe.SchemaVersion == 4 {
-		return projectError("migrate config", "schemaVersion", "schema 4 was replaced by schema 5; replace callable paths with implementations.root")
-	}
-	if probe.SchemaVersion == 3 {
-		return projectError(
-			"migrate config",
-			"schemaVersion",
-			"schema 3 was replaced by schema 5; select shared implementation declarations with implementations.certificationSources",
-		)
-	}
-	if probe.SchemaVersion == 2 {
-		return projectError(
-			"migrate config",
-			"schemaVersion",
-			"schema 2 was replaced by schema 5; split implementations.bundles and select shared implementation declarations explicitly",
-		)
+	if probe.SchemaVersion >= 2 && probe.SchemaVersion < SchemaVersion {
+		return projectError("migrate config", "schemaVersion", fmt.Sprintf(
+			"schema %d was replaced by schema %d; execution assumptions require implementations.execution",
+			probe.SchemaVersion, SchemaVersion))
 	}
 	if _, removed := probe.Implementations["callables"]; removed {
 		return projectError("migrate config", "implementations.callables", "select implementations.root")
@@ -184,7 +172,7 @@ func resolve(path string, selected document, overrides Overrides) (Project, erro
 	if err != nil {
 		return Project{}, projectError("resolve TS-Go tool", tsgoPath, err.Error())
 	}
-	integer, err := parseInteger(*selected.Semantics.Integers)
+	execution, err := resolveExecution(base, selected, overrides.ExecutionImplementation)
 	if err != nil {
 		return Project{}, err
 	}
@@ -254,7 +242,7 @@ func resolve(path string, selected document, overrides Overrides) (Project, erro
 		goTool:                 selectedGo,
 		tsgoTool:               selectedTSGo,
 		toolCacheRoot:          toolCacheRoot,
-		integer:                integer,
+		execution:              execution,
 		evaluation:             evaluation,
 		standardLibrary:        *selected.Providers.StandardLibrary,
 		externals:              *selected.Providers.Externals,
@@ -273,7 +261,6 @@ func applyDefaults(selected *document) {
 	if selected.Go.CGO == nil {
 		selected.Go.CGO = boolPointer(false)
 	}
-	defaultString(&selected.Semantics.Integers, "bigint")
 	defaultString(&selected.Semantics.EvaluationOrder, "preserve-go")
 	if selected.Providers.StandardLibrary == nil {
 		selected.Providers.StandardLibrary = boolPointer(false)
@@ -303,7 +290,6 @@ func applyOverrides(selected *document, overrides Overrides) {
 	if overrides.BuildTagsSet {
 		selected.Go.Tags = slices.Clone(overrides.BuildTags)
 	}
-	applyString(overrides.IntegerRepresentation, &selected.Semantics.Integers)
 	applyString(overrides.EvaluationOrder, &selected.Semantics.EvaluationOrder)
 	if overrides.StandardLibrary != nil {
 		selected.Providers.StandardLibrary = overrides.StandardLibrary
@@ -340,29 +326,29 @@ func (p Project) SemanticDigest(evidence EvidenceDigests) (string, error) {
 		return "", projectError("digest", "externals", "evidence is absent")
 	}
 	document := struct {
-		Schema                  int      `json:"schema"`
-		Package                 string   `json:"package"`
-		Mode                    RootMode `json:"mode"`
-		Toolchain               string   `json:"toolchain"`
-		GoTool                  string   `json:"goTool"`
-		TSGoTool                string   `json:"tsgoTool"`
-		GOOS                    string   `json:"goos"`
-		GOARCH                  string   `json:"goarch"`
-		CGO                     bool     `json:"cgo"`
-		Tags                    []string `json:"tags"`
-		Integer                 string   `json:"integer"`
-		Evaluation              string   `json:"evaluation"`
-		Source                  string   `json:"source"`
-		PackageImplementations  string   `json:"packageImplementations,omitempty"`
-		CallableImplementations string   `json:"callableImplementations,omitempty"`
-		StandardLibrary         string   `json:"standardLibrary,omitempty"`
-		Externals               string   `json:"externals,omitempty"`
+		Schema                  int                `json:"schema"`
+		Package                 string             `json:"package"`
+		Mode                    RootMode           `json:"mode"`
+		Toolchain               string             `json:"toolchain"`
+		GoTool                  string             `json:"goTool"`
+		TSGoTool                string             `json:"tsgoTool"`
+		GOOS                    string             `json:"goos"`
+		GOARCH                  string             `json:"goarch"`
+		CGO                     bool               `json:"cgo"`
+		Tags                    []string           `json:"tags"`
+		Execution               *executionDocument `json:"execution,omitempty"`
+		Evaluation              string             `json:"evaluation"`
+		Source                  string             `json:"source"`
+		PackageImplementations  string             `json:"packageImplementations,omitempty"`
+		CallableImplementations string             `json:"callableImplementations,omitempty"`
+		StandardLibrary         string             `json:"standardLibrary,omitempty"`
+		Externals               string             `json:"externals,omitempty"`
 	}{
 		Schema: SchemaVersion, Package: p.packagePattern, Mode: p.rootMode,
 		Toolchain: p.buildProfile.ToolchainVersion(), GOOS: p.buildProfile.GOOS(),
 		GoTool: p.goTool.Identity().String(), TSGoTool: p.tsgoTool.Identity().String(),
 		GOARCH: p.buildProfile.GOARCH(), CGO: p.buildProfile.CgoEnabled(), Tags: p.buildProfile.Tags(),
-		Integer: p.integer.String(), Evaluation: p.evaluation.String(),
+		Execution: p.execution, Evaluation: p.evaluation.String(),
 		Source:                  evidence.Source,
 		PackageImplementations:  evidence.PackageImplementations,
 		CallableImplementations: evidence.CallableImplementations,

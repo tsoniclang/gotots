@@ -361,6 +361,8 @@ const (
 type Options struct {
 	IntegerRepresentation   IntegerRepresentation
 	EvaluationOrder         EvaluationOrder
+	ExecutionSource         string
+	InlineGoroutines        bool
 	StandardLibrary         *gostdlibcertify.Certificate
 	ExternalProvider        *externalcertify.Certificate
 	SourceImplementations   *sourceimplementation.Certificate

@@ -9,7 +9,7 @@ import (
 	"github.com/tsoniclang/gotots/internal/toolchain"
 )
 
-const SchemaVersion = 5
+const SchemaVersion = 6
 
 type RootMode string
 
@@ -39,7 +39,7 @@ type Overrides struct {
 	CGOEnabled                *bool
 	BuildTags                 []string
 	BuildTagsSet              bool
-	IntegerRepresentation     *string
+	ExecutionImplementation   *string
 	EvaluationOrder           *string
 	StandardLibrary           *bool
 	Externals                 *bool
@@ -66,7 +66,7 @@ type Project struct {
 	goTool                 toolchain.Go
 	tsgoTool               tsgo.Tool
 	toolCacheRoot          string
-	integer                emit.IntegerRepresentation
+	execution              *executionDocument
 	evaluation             emit.EvaluationOrder
 	standardLibrary        bool
 	externals              bool
@@ -76,19 +76,21 @@ type Project struct {
 	outputDirectory        string
 }
 
-func (p Project) ConfigPath() string                                { return p.configPath }
-func (p Project) DistributionRoot() string                          { return p.distributionRoot }
-func (p Project) SourceRoot() string                                { return p.sourceRoot }
-func (p Project) PackagePattern() string                            { return p.packagePattern }
-func (p Project) RootMode() RootMode                                { return p.rootMode }
-func (p Project) BuildProfile() load.BuildProfile                   { return p.buildProfile }
-func (p Project) GoTool() toolchain.Go                              { return p.goTool }
-func (p Project) TSGoTool() tsgo.Tool                               { return p.tsgoTool }
-func (p Project) ToolCacheRoot() string                             { return p.toolCacheRoot }
-func (p Project) IntegerRepresentation() emit.IntegerRepresentation { return p.integer }
-func (p Project) EvaluationOrder() emit.EvaluationOrder             { return p.evaluation }
-func (p Project) StandardLibraryEnabled() bool                      { return p.standardLibrary }
-func (p Project) ExternalsEnabled() bool                            { return p.externals }
+func (p Project) ConfigPath() string              { return p.configPath }
+func (p Project) DistributionRoot() string        { return p.distributionRoot }
+func (p Project) SourceRoot() string              { return p.sourceRoot }
+func (p Project) PackagePattern() string          { return p.packagePattern }
+func (p Project) RootMode() RootMode              { return p.rootMode }
+func (p Project) BuildProfile() load.BuildProfile { return p.buildProfile }
+func (p Project) GoTool() toolchain.Go            { return p.goTool }
+func (p Project) TSGoTool() tsgo.Tool             { return p.tsgoTool }
+func (p Project) ToolCacheRoot() string           { return p.toolCacheRoot }
+func (p Project) IntegerRepresentation() emit.IntegerRepresentation {
+	return p.execution.integerLayout()
+}
+func (p Project) EvaluationOrder() emit.EvaluationOrder { return p.evaluation }
+func (p Project) StandardLibraryEnabled() bool          { return p.standardLibrary }
+func (p Project) ExternalsEnabled() bool                { return p.externals }
 func (p Project) PackageImplementations() []string {
 	return slices.Clone(p.packageImplementations)
 }

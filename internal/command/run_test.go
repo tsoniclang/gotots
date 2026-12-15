@@ -20,7 +20,7 @@ import (
 func TestRunPrintsResolvedConfigWithoutBuilding(t *testing.T) {
 	root := t.TempDir()
 	writeCommandFixture(t, filepath.Join(root, "gotots.json"), `{
-	  "schemaVersion": 5,
+	  "schemaVersion": 6,
   "distribution": {"root": "`+filepath.ToSlash(repositoryRoot(t))+`"},
   "source": {"root": ".", "package": ".", "mode": "main"},
   "go": {"goos": "`+runtime.GOOS+`", "goarch": "`+runtime.GOARCH+`", "cgo": false, "tags": []},
@@ -33,7 +33,7 @@ func TestRunPrintsResolvedConfigWithoutBuilding(t *testing.T) {
 	}, &output, &output); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(output.String(), `"integers": "bigint"`) ||
+	if strings.Contains(output.String(), `"integers"`) || strings.Contains(output.String(), `"execution"`) ||
 		!strings.Contains(output.String(), `"evaluationOrder": "preserve-go"`) ||
 		!strings.Contains(output.String(), `"directory": "`+filepath.ToSlash(filepath.Join(root, "generated"))+`"`) {
 		t.Fatalf("resolved config = %s", output.String())
@@ -45,11 +45,11 @@ func TestRunBuildsSimpleProgramThroughPinnedTSGo(t *testing.T) {
 	writeCommandFixture(t, filepath.Join(root, "go.mod"), "module example.test/app\n\ngo 1.28\n")
 	writeCommandFixture(t, filepath.Join(root, "main.go"), "package main\nfunc main() {}\n")
 	writeCommandFixture(t, filepath.Join(root, "gotots.json"), `{
-	  "schemaVersion": 5,
+	  "schemaVersion": 6,
   "distribution": {"root": "`+filepath.ToSlash(repositoryRoot(t))+`"},
   "source": {"root": ".", "package": ".", "mode": "main"},
   "go": {"goos": "`+runtime.GOOS+`", "goarch": "`+runtime.GOARCH+`", "cgo": false, "tags": []},
-  "semantics": {"integers": "number", "evaluationOrder": "direct"},
+  "semantics": {"evaluationOrder": "direct"},
   "providers": {"standardLibrary": false, "externals": false},
   "implementations": {"packages": []},
   "output": {"directory": "generated"}
@@ -112,11 +112,11 @@ func Increment(value int32) int32 {
 }
 `)
 	writeCommandFixture(t, filepath.Join(root, "gotots.json"), `{
-	  "schemaVersion": 5,
+	  "schemaVersion": 6,
   "distribution": {"root": "`+filepath.ToSlash(repositoryRoot(t))+`"},
   "source": {"root": ".", "package": ".", "mode": "exported"},
   "go": {"goos": "`+runtime.GOOS+`", "goarch": "`+runtime.GOARCH+`", "cgo": false, "tags": []},
-  "semantics": {"integers": "number", "evaluationOrder": "direct"},
+  "semantics": {"evaluationOrder": "direct"},
   "providers": {"standardLibrary": false, "externals": false},
   "implementations": {"packages": []},
   "output": {"directory": "generated"}

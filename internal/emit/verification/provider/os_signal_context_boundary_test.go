@@ -68,7 +68,7 @@ var _ context.Context = (*fixedContext)(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	// The context formatting family is implemented: the NotifyContext
 	// construction chain compiles through the used-provider closure with
@@ -130,7 +130,7 @@ func Listen(all bool) func() bool {
 	if err != nil {
 		t.Fatal(err)
 	}
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	root := mustProviderRoot(t, program.Roots()[0].Types().Scope().Lookup("Listen"))
 	emission, err := emit.CompileWithOptions(program, []emit.Root{root}, options)

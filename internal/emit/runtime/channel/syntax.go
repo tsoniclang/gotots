@@ -392,6 +392,14 @@ func (b builder) arrayLength(
 	return b.property(value, "length")
 }
 
+func (b builder) blocked(message string) tsgo.ThrowStatement {
+	return panicruntime.Rethrow(b.factory, b.factory.NewExpression(
+		b.property(b.id("globalThis"), "Error"),
+		nil,
+		[]tsgo.Expression{b.string(message)},
+	))
+}
+
 func (b builder) panic(value string) tsgo.CallExpression {
 	return b.staticCall(
 		b.panicName,

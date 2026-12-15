@@ -48,6 +48,7 @@ go 1.28
 			}
 			options := integerOptions(representation)
 			roots := matrixRoots(t, loaded, representation)
+			options.ExecutionSource = loaded.Program().SourceDigest()
 			emission, err := emit.CompileWithOptions(loaded.Program(), roots, options)
 			if err != nil {
 				t.Fatal(err)

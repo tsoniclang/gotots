@@ -41,12 +41,12 @@ func (box *Box) read(value bool) bool { return value }
 func negate(value bool) bool { return !value }
 `)
 	writeCommandFixture(t, filepath.Join(root, "gotots.json"), `{
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "implementations":{"root":"implementations","certificationSources":["core.d.ts"]},
   "distribution": {"root": "`+filepath.ToSlash(repositoryRoot(t))+`"},
   "source": {"root": ".", "package": ".", "mode": "exported"},
   "go": {"goos": "`+runtime.GOOS+`", "goarch": "`+runtime.GOARCH+`", "cgo": false, "tags": []},
-  "semantics": {"integers": "number", "evaluationOrder": "direct"},
+  "semantics": {"evaluationOrder": "direct"},
   "providers": {"standardLibrary": false, "externals": false},
   "tools": {"cache": "`+filepath.ToSlash(t.TempDir())+`"},
   "output": {"directory": "generated"}

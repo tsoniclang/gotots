@@ -178,7 +178,7 @@ serial envelope:
   non-concurrent profile;
 - buffered channel send, receive, close, range, and atomic ready/default
   `select` operations;
-- typed serial-blocking panics for every operation that would suspend;
+- host errors distinct from recoverable Go panics for operations that would suspend;
 - the narrow close-observer capability required by synchronous context and
   signal providers; and
 - synchronous provider/facade/kernel certification.

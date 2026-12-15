@@ -153,6 +153,7 @@ func TestNumberProfileCompoundIdentifierAssignmentWrapsAtGoWidth(t *testing.T) {
 	loaded := loadProject(t)
 	options := emit.DefaultOptions()
 	options.IntegerRepresentation = emit.IntegerRepresentationNumber
+	options.ExecutionSource = loaded.Program().SourceDigest()
 	options.EvaluationOrder = emit.EvaluationOrderDirect
 	targetFile := emitProjectWithOptions(
 		t,
@@ -206,6 +207,7 @@ func Update(value Count, delta Count) Count {
 	}
 	options := emit.DefaultOptions()
 	options.IntegerRepresentation = emit.IntegerRepresentationNumber
+	options.ExecutionSource = loaded.Program().SourceDigest()
 	targetFile := emitProjectWithOptions(t, loaded, options)
 	function := assignmentFunctionByName(t, targetFile, "Update")
 	assignments := 0

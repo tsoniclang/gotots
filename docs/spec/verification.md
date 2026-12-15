@@ -1030,9 +1030,14 @@ search rejects the former conditional and assertion paths.
 
 ## Serial-Execution Proof
 
-The fixed execution contract proves immediate goroutine evaluation, ready
+Verify that a waiting goroutine is rejected by default rather than run
+inline. Exercise a source-bound execution declaration and reject wrong
+roots, stale source, unknown domains, and unrestricted profile switches.
+Only the selected inline execution contract proves immediate goroutine evaluation, ready
 buffered channel send/receive, ready and default select, close/len/cap, closed
-receive, and a loud typed boundary for every operation that would suspend.
+receive, and a host error for every operation that would suspend. Exercise
+nil send and receive, empty receive, full send and an unready select under
+deferred `recover`. Only the closed-channel control may recover a Go panic.
 Generated artifacts must contain no `Promise`, `async`, `await`, awaitable
 union, execution scheduler, host task dispatch, blocked sender/receiver queue,
 or callable-effect variant. Mutations that restore any one of those paths,

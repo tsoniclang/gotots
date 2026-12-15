@@ -453,8 +453,9 @@ them before runtime execution. Provider source itself never imports or calls
 ### Basic Types
 
 Go basic identities map to GoToTS-owned aliases over the selected exact carrier.
-The default integer profile is `bigint`; the explicit `number` and
-`fixed64-bigint` executable profiles retain their named precision envelopes.
+The default integer ABI is `bigint`. A source-bound execution extension
+can select the restricted `number` and `fixed64-bigint` layouts by declaring
+which 64-bit domains are bounded.
 No runtime marker compensates for values already lost by an executable
 carrier. Such an artifact cannot serve as canonical input to another target.
 
@@ -1650,14 +1651,16 @@ entry, while absence uses the ordinary provider callable.
 
 ### Channels, Goroutines, And Select
 
-Channel types use one typed GoToTS runtime identity for the selected serial
+The statement owner rejects a reached goroutine without the program's
+inline execution extension. Channel types use one typed GoToTS runtime identity for the selected serial
 profile. A goroutine is emitted as a call to `goSpawn`, the single runtime owner
 that executes the operation immediately in that profile; the helper is not a
 portable marker. Ready
 buffered send/receive and ready/default select complete synchronously. A nil,
 unbuffered, full, empty, or otherwise unready operation that would suspend
-raises the typed serial-blocking panic in that envelope instead of fabricating
-progress. Canonical callable signatures contain no `Promise`, `async`, or
+throws a host error outside the Go panic carrier. A real closed-channel
+panic remains recoverable; an unsupported suspension never is.
+Canonical callable signatures contain no `Promise`, `async`, or
 `await`. This serial artifact is not input to another target. A future native
 concurrency profile requires an accepted neutral concurrency contract before
 GoToTS releases its Go evidence; it cannot infer scheduler, task, thread, or

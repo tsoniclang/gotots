@@ -18,7 +18,7 @@ const (
 	OptionExternals
 	OptionStandardLibrary
 	OptionEvaluationOrder
-	OptionIntegers
+	OptionExecutionImplementation
 	OptionRootMode
 	OptionPackage
 	OptionSourceRoot
@@ -46,13 +46,13 @@ var descriptors = []Descriptor{
 	{OptionGOOS, "go.goos", "goos", false},
 	{OptionTags, "go.tags", "tag", true},
 	{OptionImplementationCertificationSources, "implementations.certificationSources", "implementation-certification-source", true},
+	{OptionExecutionImplementation, "implementations.execution", "execution-implementation", false},
 	{OptionPackageImplementations, "implementations.packages", "package-implementation", true},
 	{OptionImplementationRoot, "implementations.root", "implementation-root", false},
 	{OptionOutputDirectory, "output.directory", "output", false},
 	{OptionExternals, "providers.externals", "externals", false},
 	{OptionStandardLibrary, "providers.standardLibrary", "standard-library", false},
 	{OptionEvaluationOrder, "semantics.evaluationOrder", "evaluation-order", false},
-	{OptionIntegers, "semantics.integers", "integer", false},
 	{OptionRootMode, "source.mode", "root-mode", false},
 	{OptionPackage, "source.package", "package", false},
 	{OptionSourceRoot, "source.root", "project-root", false},

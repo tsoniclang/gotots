@@ -62,7 +62,7 @@ func TestWaveNineSerialExecutionCompilesWithoutAsyncArtifacts(t *testing.T) {
 	emission, err := emit.CompileWithOptions(
 		program,
 		roots,
-		waveNineOptions(),
+		inlineOptions(program),
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -123,7 +123,7 @@ func TestDeferredCloseCapturesOriginalChannel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	emission, err := emit.CompileWithOptions(program, []emit.Root{root}, waveNineOptions())
+	emission, err := emit.CompileWithOptions(program, []emit.Root{root}, inlineOptions(program))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +157,7 @@ func TestWaveNineSynchronousCallableIsRootStable(t *testing.T) {
 	synchronousOnly, err := emit.CompileWithOptions(
 		program,
 		[]emit.Root{synchronousRoot},
-		waveNineOptions(),
+		inlineOptions(program),
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -169,7 +169,7 @@ func TestWaveNineSynchronousCallableIsRootStable(t *testing.T) {
 	withChannels, err := emit.CompileWithOptions(
 		program,
 		[]emit.Root{auditRoot, synchronousRoot},
-		waveNineOptions(),
+		inlineOptions(program),
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -221,7 +221,7 @@ func TestImmediateFunctionLiteralAndDeferRemainSynchronous(t *testing.T) {
 	emission, err := emit.CompileWithOptions(
 		program,
 		[]emit.Root{root},
-		waveNineOptions(),
+		inlineOptions(program),
 	)
 	if err != nil {
 		t.Fatal(err)

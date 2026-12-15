@@ -110,7 +110,7 @@ func (b builder) sendMethod() tsgo.MethodDeclaration {
 				b.id("prepared"),
 			)),
 			b.factory.Block([]tsgo.Statement{
-				b.expression(b.panic("serial channel send would block")),
+				b.blocked("serial channel send would block"),
 			}, true),
 			nil,
 		),
@@ -138,7 +138,7 @@ func (b builder) receiveMethod() tsgo.MethodDeclaration {
 		b.factory.IfStatement(
 			b.strictUndefined(b.id("immediate")),
 			b.factory.Block([]tsgo.Statement{
-				b.expression(b.panic("serial channel receive would block")),
+				b.blocked("serial channel receive would block"),
 			}, true),
 			nil,
 		),

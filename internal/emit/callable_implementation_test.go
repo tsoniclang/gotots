@@ -31,7 +31,7 @@ func TestCallableImplementationsReplaceOnlyExactSelectedBodies(t *testing.T) {
 		method,
 	}
 	certificate := fixture.certificate(t, callables)
-	options := numberDirectOptions()
+	options := numberDirectOptions(fixture.program.SourceDigest())
 	options.CallableImplementations = certificate
 	emission, err := CompileWithOptions(fixture.program, fixture.roots(t), options)
 	if err != nil {
@@ -100,7 +100,7 @@ func TestCallableImplementationRequiresExactSourceDependencies(t *testing.T) {
 		t.Fatalf("missing dependency error = %v", err)
 	}
 	method.SourceDependencies = []string{unused}
-	options := numberDirectOptions()
+	options := numberDirectOptions(fixture.program.SourceDigest())
 	options.CallableImplementations = fixture.certificate(t, []callableimplementation.CallableDocument{method})
 	_, err := CompileWithOptions(fixture.program, fixture.roots(t), options)
 	if err == nil || !strings.Contains(err.Error(), "not requested by its source body") {
@@ -122,7 +122,7 @@ func TestCallableImplementationRejectsWrongVariantAndUnconsumedClaim(t *testing.
 
 	wrongVariant := fixture.callable(t, fixture.function("Add"), "addFast")
 	wrongVariant.Variant = callableimplementation.VariantKernel
-	options := numberDirectOptions()
+	options := numberDirectOptions(fixture.program.SourceDigest())
 	options.CallableImplementations = fixture.certificate(
 		t,
 		[]callableimplementation.CallableDocument{wrongVariant},
@@ -209,7 +209,7 @@ func TestCallableImplementationSelectsExactKernelVariant(t *testing.T) {
 	fixture := loadCallableImplementationFixture(t)
 	claim := fixture.callable(t, fixture.method("NumberBox", "Twice"), "numberBoxTwiceFast")
 	claim.Variant = callableimplementation.VariantKernel
-	options := numberDirectOptions()
+	options := numberDirectOptions(fixture.program.SourceDigest())
 	options.CallableImplementations = fixture.certificate(
 		t,
 		[]callableimplementation.CallableDocument{claim},
@@ -250,8 +250,9 @@ func TestCallableImplementationSelectsExactKernelVariant(t *testing.T) {
 	}
 }
 
-func numberDirectOptions() Options {
+func numberDirectOptions(source string) Options {
 	return Options{
+		ExecutionSource:       source,
 		IntegerRepresentation: IntegerRepresentationNumber,
 		EvaluationOrder:       EvaluationOrderDirect,
 	}

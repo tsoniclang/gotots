@@ -176,6 +176,7 @@ func compileStructFixtureWithOptions(
 ) emit.ProgramEmission {
 	t.Helper()
 	program, roots := loadStructFixture(t)
+	options.ExecutionSource = program.SourceDigest()
 	emission, err := emit.CompileWithOptions(program, roots, options)
 	if err != nil {
 		t.Fatal(err)

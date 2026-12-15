@@ -53,6 +53,7 @@ type programSession struct {
 	scalar                         api.ScalarABI
 	providerScalar                 api.ScalarABI
 	evaluationOrder                api.EvaluationOrder
+	inlineGoroutines               bool
 	registry                       *emitnaming.Registry
 	scheduler                      *scheduler
 	requirements                   *declarationRequirementScheduler
@@ -126,6 +127,13 @@ func CompileWithOptions(
 	if source == nil {
 		return ProgramEmission{},
 			&ScheduleError{Reason: "source program is nil"}
+	}
+	if options.InlineGoroutines || options.IntegerRepresentation != IntegerRepresentationBigInt || options.ExecutionSource != "" {
+		if options.ExecutionSource == "" || options.ExecutionSource != source.SourceDigest() {
+			return ProgramEmission{}, &OptionsError{
+				Field: "execution", Reason: "assumptions require the selected source digest",
+			}
+		}
 	}
 	if len(roots) == 0 {
 		return ProgramEmission{},
@@ -307,13 +315,14 @@ func newProgramSessionWithRegistry(
 	}
 	compareArtifactOwners := sourceArtifactOwnerOrder(sites)
 	session := &programSession{
-		source:          source,
-		factory:         tsgo.NewFactory(),
-		scalar:          scalar,
-		providerScalar:  providerScalar,
-		evaluationOrder: options.EvaluationOrder,
-		registry:        registry,
-		scheduler:       newScheduler(),
+		source:           source,
+		factory:          tsgo.NewFactory(),
+		scalar:           scalar,
+		providerScalar:   providerScalar,
+		evaluationOrder:  options.EvaluationOrder,
+		inlineGoroutines: options.InlineGoroutines,
+		registry:         registry,
+		scheduler:        newScheduler(),
 		requirements: newDeclarationRequirementScheduler(
 			compareArtifactOwners,
 		),
@@ -365,6 +374,7 @@ func newProgramSessionWithRegistry(
 			scalar,
 			providerScalar,
 			options.EvaluationOrder,
+			options.InlineGoroutines,
 			session,
 			session,
 			session,

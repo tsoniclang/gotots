@@ -156,6 +156,7 @@ func TestMapValuesStrictTypecheckUnderBigIntProfile(t *testing.T) {
 	}
 	options := mapNumberOptions()
 	options.IntegerRepresentation = emit.IntegerRepresentationBigInt
+	options.ExecutionSource = loaded.Program().SourceDigest()
 	emission, err := emit.CompileWithOptions(loaded.Program(), roots, options)
 	if err != nil {
 		t.Fatal(err)
@@ -212,10 +213,12 @@ func compileExportedResult(
 	if err != nil {
 		return emit.ProgramEmission{}, err
 	}
+	selectedOptions := mapNumberOptions()
+	selectedOptions.ExecutionSource = loaded.Program().SourceDigest()
 	emission, err := emit.CompileWithOptions(
 		loaded.Program(),
 		roots,
-		mapNumberOptions(),
+		selectedOptions,
 	)
 	if err != nil {
 		return emit.ProgramEmission{}, err

@@ -34,6 +34,7 @@ func TestAggregateMapsCompileAndExecuteDifferentially(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			testCase.options.ExecutionSource = loaded.Program().SourceDigest()
 			emission, err := emit.CompileWithOptions(
 				loaded.Program(),
 				roots,
@@ -68,10 +69,12 @@ func TestAggregateMapArtifactsIgnoreRootOrderAndUnreachableShapes(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
+	options := mapNumberOptions()
+	options.ExecutionSource = loaded.Program().SourceDigest()
 	first, err := emit.CompileWithOptions(
 		loaded.Program(),
 		roots,
-		mapNumberOptions(),
+		options,
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -81,7 +84,7 @@ func TestAggregateMapArtifactsIgnoreRootOrderAndUnreachableShapes(t *testing.T) 
 	second, err := emit.CompileWithOptions(
 		loaded.Program(),
 		reversed,
-		mapNumberOptions(),
+		options,
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -112,10 +115,11 @@ func TestAggregateMapArtifactsIgnoreRootOrderAndUnreachableShapes(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
+	options.ExecutionSource = reached.Program().SourceDigest()
 	withoutUnreachable, err := emit.CompileWithOptions(
 		reached.Program(),
 		reachedRoots,
-		mapNumberOptions(),
+		options,
 	)
 	if err != nil {
 		t.Fatal(err)

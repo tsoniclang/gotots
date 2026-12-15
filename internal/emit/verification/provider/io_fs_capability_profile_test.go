@@ -104,7 +104,7 @@ func ReadProviderDir(root string) (string, int64, error) {
 		t.Fatal(err)
 	}
 	scope := program.Roots()[0].Types().Scope()
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	emission, err := emit.CompileWithOptions(
 		program,

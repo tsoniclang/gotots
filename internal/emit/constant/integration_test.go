@@ -202,10 +202,12 @@ func TestUntypedConstantNumberProjectionUsesDeclaredApproximateProfile(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
+	selectedOptions := numberOptions()
+	selectedOptions.ExecutionSource = loaded.Program().SourceDigest()
 	emission, err := emit.CompileWithOptions(
 		loaded.Program(),
 		[]emit.Root{root},
-		numberOptions(),
+		selectedOptions,
 	)
 	if err != nil {
 		t.Fatal(err)

@@ -24,7 +24,7 @@ func TestWaveNineSerialTerminationBoundariesAreExplicit(t *testing.T) {
 		{
 			"nil-receive",
 			"DeadlockNilReceive",
-			"panic:serial channel receive would block",
+			"blocked:serial channel receive would block",
 		},
 		{
 			"goroutine-panic",
@@ -34,7 +34,7 @@ func TestWaveNineSerialTerminationBoundariesAreExplicit(t *testing.T) {
 		{
 			"blocked-goroutine",
 			"ReturnWithBlockedGoroutine",
-			"panic:serial channel receive would block",
+			"blocked:serial channel receive would block",
 		},
 	}
 	program, err := load.Load(context.Background(), load.Request{
@@ -56,7 +56,7 @@ func TestWaveNineSerialTerminationBoundariesAreExplicit(t *testing.T) {
 	emission, err := emit.CompileWithOptions(
 		program,
 		roots,
-		waveNineOptions(),
+		inlineOptions(program),
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -114,7 +114,7 @@ try {
         failure instanceof GoPanic &&
             failure.value instanceof GoRuntimePanicValue
             ? "panic:" + failure.value.message
-            : "wrong failure",
+            : failure instanceof Error ? "blocked:" + failure.message : "wrong failure",
     );
 }
 `
@@ -122,6 +122,45 @@ try {
 
 func waveNineOptions() emit.Options {
 	return emit.DefaultOptions()
+}
+
+func inlineOptions(program *load.Program) emit.Options {
+	options := emit.DefaultOptions()
+	options.ExecutionSource = program.SourceDigest()
+	options.InlineGoroutines = true
+	return options
+}
+
+func TestExecutionAssumptionsRequireTheSelectedProgram(t *testing.T) {
+	program, err := load.Load(context.Background(), load.Request{
+		Directory: waveNineConcurrencyDirectory(),
+		Pattern:   ".",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := emit.NewRoot(program.Roots()[0].Types().Scope().Lookup("ReturnWithBlockedGoroutine"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	roots := []emit.Root{root}
+	if _, err := emit.Compile(program, roots); err == nil || !strings.Contains(err.Error(), "GoStmt") {
+		t.Fatalf("unconfigured inline execution: %v", err)
+	}
+	for _, layout := range []emit.IntegerRepresentation{
+		emit.IntegerRepresentationBigInt, emit.IntegerRepresentationNumber, emit.IntegerRepresentationFixed64BigInt,
+	} {
+		for _, source := range []string{"", strings.Repeat("0", 64)} {
+			options := emit.DefaultOptions()
+			options.IntegerRepresentation = layout
+			options.InlineGoroutines = layout == emit.IntegerRepresentationBigInt
+			options.ExecutionSource = source
+			if _, err := emit.CompileWithOptions(program, roots, options); err == nil ||
+				!strings.Contains(err.Error(), "selected source digest") {
+				t.Fatalf("invalid execution identity %q for %s: %v", source, layout, err)
+			}
+		}
+	}
 }
 
 func TestWaveNineSerialPreemptionBoundaryAddsNoYieldHeuristic(t *testing.T) {
@@ -141,7 +180,7 @@ func TestWaveNineSerialPreemptionBoundaryAddsNoYieldHeuristic(t *testing.T) {
 	emission, err := emit.CompileWithOptions(
 		program,
 		[]emit.Root{root},
-		waveNineOptions(),
+		inlineOptions(program),
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -279,7 +318,7 @@ func SelectScale(
 	emission, err := emit.CompileWithOptions(
 		program,
 		roots,
-		waveNineOptions(),
+		inlineOptions(program),
 	)
 	if err != nil {
 		t.Fatal(err)

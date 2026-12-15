@@ -168,7 +168,7 @@ func LocalBuilder() string {
 		t.Fatal(err)
 	}
 	certificate := linkedProviderCertificate(t)
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = certificate
 	emission, err := emit.CompileWithOptions(
 		program,
@@ -306,7 +306,7 @@ func Use(mutex *sync.Mutex, builder *strings.Builder) int {
 	if err != nil {
 		t.Fatal(err)
 	}
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	emission, err := emit.CompileWithOptions(
 		program,

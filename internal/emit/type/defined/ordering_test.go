@@ -30,6 +30,7 @@ func TestAccessorCompoundPreserveGoOrderExecutesDifferentially(t *testing.T) {
 		loaded.Program(),
 		roots,
 		emit.Options{
+			ExecutionSource:       loaded.Program().SourceDigest(),
 			IntegerRepresentation: emit.IntegerRepresentationNumber,
 			EvaluationOrder:       emit.EvaluationOrderPreserveGo,
 		},

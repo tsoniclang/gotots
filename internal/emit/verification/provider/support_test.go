@@ -29,8 +29,9 @@ var (
 	linkedCertificateError error
 )
 
-func providerNumberOptions() emit.Options {
+func providerNumberOptions(source string) emit.Options {
 	return emit.Options{
+		ExecutionSource:       source,
 		IntegerRepresentation: emit.IntegerRepresentationNumber,
 		EvaluationOrder:       emit.EvaluationOrderDirect,
 	}

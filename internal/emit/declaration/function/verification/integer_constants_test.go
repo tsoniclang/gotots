@@ -383,6 +383,7 @@ func compileIntegerRootError(
 		loaded.Program(),
 		[]emit.Root{root},
 		emit.Options{
+			ExecutionSource:       loaded.Program().SourceDigest(),
 			IntegerRepresentation: emit.IntegerRepresentationNumber,
 			EvaluationOrder:       emit.EvaluationOrderDirect,
 		},

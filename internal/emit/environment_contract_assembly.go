@@ -362,6 +362,7 @@ func (s *programSession) requireEnvironmentPackage(
 		s.scalar,
 		s.providerScalar,
 		s.evaluationOrder,
+		s.inlineGoroutines,
 		s,
 		s,
 		s,

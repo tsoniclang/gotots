@@ -233,7 +233,7 @@ func TestDefinedLiteralOperationHasNoTransientWrapper(t *testing.T) {
 	if strings.Contains(artifacts.printed, "new Count(") ||
 		!strings.Contains(
 			artifacts.printed,
-			"return value + 2;",
+			"return value + 2 | 0;",
 		) {
 		t.Fatalf(
 			"defined literal operation is not direct:\n%s",
@@ -443,6 +443,7 @@ func compileDefinedFixture(
 	if err != nil {
 		t.Fatal(err)
 	}
+	options.ExecutionSource = loaded.Program().SourceDigest()
 	emission, err := emit.CompileWithOptions(
 		loaded.Program(),
 		roots,

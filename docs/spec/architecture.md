@@ -647,9 +647,8 @@ The representation owner chooses the smallest exact canonical preservation
 shape. Defaults preserve every selected Go distinction before a target chooses
 an executable representation:
 
-- integer representation defaults to `bigint`; `number` and
-  `fixed64-bigint` are explicit executable profiles with their named
-  precision envelopes;
+- integers preserve Go width. Only a consumer-owned execution extension can
+  assert a bounded 64-bit domain and thereby select a narrower carrier;
 - evaluation defaults to `preserve-go`; `direct` is an explicit executable
   profile and is not admissible as canonical input to another target;
 - copy, pointer, interface, map, channel, and runtime support is demanded only
@@ -1572,8 +1571,10 @@ already-created TS-Go statements. No CFG or control IR is retained.
 
 ## Selected Serial Concurrency Envelope
 
-The selected TSTS profile has one direct synchronous callable ABI and an
-explicit non-concurrent execution envelope. A `go` statement evaluates the
+Ordinary translation rejects a reached `go` statement before lowering its
+call: synchronous TypeScript cannot supply the required scheduling. A
+consumer that owns the single-threaded entry can explicitly attest to an
+inline execution envelope. Only under that contract a `go` statement evaluates the
 callee and arguments in Go order and calls the exact `goSpawn` runtime
 declaration; that declaration executes the operation immediately. `goSpawn` is
 the single GoToTS runtime owner of this selected serial behavior. Its spelling
@@ -1592,7 +1593,9 @@ One `GoChannel<T>` identity owns capacity, FIFO buffered values, close state,
 length, capacity, copy/zero behavior, and ready select operations. A send,
 receive, range step, or select completes only when its result is immediately
 determined by that state. An operation that would suspend in Go instead raises
-the typed serial-blocking panic at the channel runtime owner. This includes a
+an unsupported-execution error at the channel runtime owner, never a Go
+panic. A deferred `recover` cannot turn the lack of a scheduler into an
+apparently successful result. This includes a
 nil-channel operation, receive from an empty open channel, send to a full
 buffer, any unbuffered transfer, and a select with no ready case and no
 default. Send on closed, receive from closed, and close errors preserve their
@@ -2267,7 +2270,7 @@ Real path/name collisions add the shortest deterministic source-derived
 qualifier. This layout uses no runtime registry, dynamic import, bundler
 dependency, erased lookup, digest-sharded fallback, or hash-named support path.
 
-Project schema 5 selects distribution, source, go, semantics, providers,
+Project schema 6 selects distribution, source, go, semantics, providers,
 implementations, output and tools. The distribution root and tool paths are
 operational, not semantic. One source pattern and root mode select the Go
 program. Shared declaration inputs (implementations.certificationSources)
@@ -2276,6 +2279,28 @@ The optional implementations.root (--implementation-root) selects a dedicated
 callable source directory, never a list of contracts. Prior project schemas,
 implementations.bundles, implementations.callables, their flags, and the
 single-function override command are errors.
+
+An optional `implementations.execution` declaration selects consumer-owned
+assumptions, not a general-purpose accuracy switch. The CLI equivalent
+`--execution-implementation` takes the path to one complete declaration.
+The resolved project carries the declaration by value into the compiler
+worker. Its package selector, root mode and sourceProgramDigest must match
+the selected program, including the toolchain and build profile. Recheck
+before emission and implementation authoring. An explicit source change
+requires the consumer to review the assumptions again; no automatic repin.
+The execution choice participates in the semantic digest.
+
+`boundedIntegers` is `none`, `native` or `all`. The consumer asserts that
+every reached operation on the specified 64-bit domain (native aliases or
+native plus fixed aliases) is exact with the number carrier, including
+intermediates, conversions, keys, shifts and bit operations. Fitting a final
+result in 53 bits alone does not establish this. The corresponding internal
+ABIs are `bigint`, `fixed64-bigint` and `number`. `goroutines` is `reject` or
+`inline`. The two promises are independent. Without a declaration there is
+no bounded domain and no permission to inline. Empty, stale, malformed and
+redundant declarations fail. Neither `semantics.integers` nor `--integer` is
+a supported input. The compiler verifies identity, not the truth of the
+consumer's promises about its inputs or execution environment.
 
 The loader owns one immutable selected-source snapshot before emission starts.
 Its canonical digest covers every translated source package's stable package

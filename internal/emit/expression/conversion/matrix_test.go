@@ -53,6 +53,7 @@ go 1.28
 		},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
+			testCase.options.ExecutionSource = loaded.Program().SourceDigest()
 			emission, err := emit.CompileWithOptions(
 				loaded.Program(),
 				roots,

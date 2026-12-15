@@ -169,6 +169,7 @@ export function Sum(value: string): number { return value.length; }
 	}
 	options := DefaultOptions()
 	options.IntegerRepresentation = IntegerRepresentationNumber
+	options.ExecutionSource = program.SourceDigest()
 	options.EvaluationOrder = EvaluationOrderDirect
 	options.SourceImplementations = certificate
 	contractSession, err := newProgramSession(program, options)

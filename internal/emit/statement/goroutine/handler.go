@@ -11,8 +11,9 @@ func Emit(
 	context api.Context,
 	children api.ChildEmitter,
 	source *ast.GoStmt,
+	inline bool,
 ) (api.StatementEmission, error) {
-	if source == nil || source.Call == nil {
+	if !inline || source == nil || source.Call == nil {
 		return api.StatementEmission{},
 			api.Unsupported(context, api.CategoryStatement, source)
 	}

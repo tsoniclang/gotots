@@ -18,7 +18,7 @@ func TestReflectTypeForUsesCanonicalGeneratedMetadata(t *testing.T) {
 		t,
 		program.Roots()[0].Types().Scope().Lookup("ReflectStatic"),
 	)
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	emission, err := emit.CompileWithOptions(program, []emit.Root{root}, options)
 	if err != nil {
@@ -121,7 +121,7 @@ func TestReflectTypeOfUsesRegisteredCanonicalDynamicType(t *testing.T) {
 		t,
 		program.Roots()[0].Types().Scope().Lookup("ReflectDynamicFacts"),
 	)
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	emission, err := emit.CompileWithOptions(program, []emit.Root{root}, options)
 	if err != nil {
@@ -208,7 +208,7 @@ func TestReflectTypeForOpenGenericUsesPrivateCapability(t *testing.T) {
 		t,
 		program.Roots()[0].Types().Scope().Lookup("ReflectGenericString"),
 	)
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	emission, err := emit.CompileWithOptions(program, []emit.Root{root}, options)
 	if err != nil {
@@ -257,7 +257,7 @@ func TestSelectedProviderContributesCertifiedRuntimeClosure(t *testing.T) {
 		program.Roots()[0].Types().Scope().Lookup("ReflectType"),
 	)
 	certificate := linkedProviderCertificate(t)
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = certificate
 	emission, err := emit.CompileWithOptions(program, []emit.Root{root}, options)
 	if err != nil {
@@ -288,7 +288,7 @@ func TestUnselectedProviderDoesNotExpandRuntimeClosure(t *testing.T) {
 		t,
 		program.Roots()[0].Types().Scope().Lookup("Identity"),
 	)
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	emission, err := emit.CompileWithOptions(program, []emit.Root{root}, options)
 	if err != nil {
@@ -307,7 +307,7 @@ func TestSelectedProviderSupportsCertifiedBigIntProfile(t *testing.T) {
 		t,
 		program.Roots()[0].Types().Scope().Lookup("ReflectStatic"),
 	)
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.IntegerRepresentation = emit.IntegerRepresentationBigInt
 	options.StandardLibrary = linkedProviderCertificate(t)
 	emission, err := emit.CompileWithOptions(program, []emit.Root{root}, options)
@@ -377,7 +377,7 @@ func TestProviderStructFieldsProjectEveryValueOperation(t *testing.T) {
 		t,
 		program.Roots()[0].Types().Scope().Lookup("ProviderStructFields"),
 	)
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	emission, err := emit.CompileWithOptions(program, []emit.Root{root}, options)
 	if err != nil {
@@ -437,7 +437,7 @@ func TestProviderVariadicSliceProjectsDirectNamedPointers(t *testing.T) {
 		t,
 		program.Roots()[0].Types().Scope().Lookup("UnicodeDecimal"),
 	)
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	emission, err := emit.CompileWithOptions(program, []emit.Root{root}, options)
 	if err != nil {

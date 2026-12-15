@@ -132,8 +132,8 @@ func bindDescriptor(
 		flags.Var(newBoolValue(&overrides.StandardLibrary), descriptor.Flag(), description)
 	case config.OptionEvaluationOrder:
 		flags.Var(newStringValue(&overrides.EvaluationOrder), descriptor.Flag(), description)
-	case config.OptionIntegers:
-		flags.Var(newStringValue(&overrides.IntegerRepresentation), descriptor.Flag(), description)
+	case config.OptionExecutionImplementation:
+		flags.Var(newStringValue(&overrides.ExecutionImplementation), descriptor.Flag(), description)
 	case config.OptionRootMode:
 		flags.Var(newStringValue(&overrides.RootMode), descriptor.Flag(), description)
 	case config.OptionPackage:
