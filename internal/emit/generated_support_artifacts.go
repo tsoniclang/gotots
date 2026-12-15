@@ -348,7 +348,7 @@ func (s *programSession) buildGenericConcretizationRevision(
 	if err != nil {
 		return artifactRevision{}, err
 	}
-	statements, requests, err := genericconcretization.Build(
+	definition, requests, err := genericconcretization.Build(
 		context,
 		builder.emitter,
 		artifact,
@@ -363,13 +363,13 @@ func (s *programSession) buildGenericConcretizationRevision(
 	if err != nil {
 		return artifactRevision{}, err
 	}
-	contract, err := artifactstate.ProjectContract(s.factory, statements)
+	contract, err := artifactstate.ProjectContract(s.factory, definition.Facades)
 	if err != nil {
 		return artifactRevision{}, err
 	}
 	replayCommitted = true
 	return artifactRevision{
-		statements:     statements,
+		statements:     definition.Statements(),
 		placement:      placement,
 		dependencies:   dependencies,
 		requestRoots:   requirements,

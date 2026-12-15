@@ -19,14 +19,6 @@ const (
 	constructionFormProviderFacet
 )
 
-type constructionCaptureReason uint8
-
-const (
-	constructionCaptureNone constructionCaptureReason = iota
-	constructionCapturePrerequisite
-	constructionCaptureProviderOrder
-)
-
 type arrangedField struct {
 	index int
 	value tsgo.Expression
@@ -140,7 +132,7 @@ func arrange(
 		}
 		zeroByField[fieldIndex] = zero
 	}
-	captureThrough, _ := constructionCaptureBoundary(
+	captureThrough := constructionCaptureBoundary(
 		context,
 		structType,
 		elements,
@@ -199,30 +191,46 @@ func constructionCaptureBoundary(
 	elements []element,
 	zeros map[int]api.ExpressionEmission,
 	form constructionForm,
-) (int, constructionCaptureReason) {
+) int {
+	for _, zero := range zeros {
+		if len(zero.Before()) != 0 {
+			return len(elements) - 1
+		}
+	}
 	boundary := -1
-	reason := constructionCaptureNone
+	previous, previousField := -1, -1
+	crossed := -1
+	onlyReads := true
 	for index, element := range elements {
 		if len(element.value.Before()) != 0 {
 			boundary = index
-			reason = constructionCapturePrerequisite
+		}
+		if form == constructionFormStorageObject {
 			continue
 		}
-		if (form == constructionFormDirectPositional ||
-			form == constructionFormProviderFacet) &&
-			(element.path[0].Index() != index ||
-				structType.Field(element.path[0].Index()).Name() == "_") &&
-			context.EvaluationOrder() == api.EvaluationOrderPreserveGo {
+		field := element.path[0].Index()
+		if structType.Field(field).Name() == "_" {
 			boundary = index
-			if reason == constructionCaptureNone {
-				reason = constructionCaptureProviderOrder
+		}
+		if context.EvaluationOrder() == api.EvaluationOrderPreserveGo {
+			if field != index {
+				boundary = index
 			}
+			continue
 		}
-	}
-	for _, zero := range zeros {
-		if len(zero.Before()) != 0 && len(elements) != 0 {
-			return len(elements) - 1, constructionCapturePrerequisite
+		if element.value.IsLiteralValue() {
+			continue
 		}
+		if !element.value.IsSimpleValue() {
+			onlyReads = false
+		}
+		if field < previousField {
+			crossed = previous
+		}
+		previous, previousField = index, field
 	}
-	return boundary, reason
+	if onlyReads {
+		return boundary
+	}
+	return max(boundary, crossed)
 }

@@ -55,8 +55,7 @@ func emitVariantParameters(
 	signature *types.Signature,
 	genericParameters genericdeclaration.Parameters,
 	targetSignature callable.SignatureEmission,
-	valueReceiver bool,
-	receiverAsParameter bool,
+	instance bool,
 ) (
 	[]tsgo.ParameterDeclaration,
 	[]api.RootRequest,
@@ -100,7 +99,7 @@ func emitVariantParameters(
 			return nil, nil, err
 		}
 	}
-	if signature.Recv() != nil && (!valueReceiver || receiverAsParameter) {
+	if signature.Recv() != nil && !instance {
 		receiver, receiverRequests, err := emitReceiver(
 			context,
 			children,
@@ -148,6 +147,7 @@ func prependValueReceiverCopy(
 	source *ast.FuncDecl,
 	signature *types.Signature,
 	body api.BlockEmission,
+	instance bool,
 ) (api.BlockEmission, error) {
 	receiver := signature.Recv()
 	if source.Recv == nil || len(source.Recv.List) != 1 {
@@ -173,6 +173,16 @@ func prependValueReceiverCopy(
 	)
 	if err != nil {
 		return api.BlockEmission{}, err
+	}
+	if !instance {
+		factory := context.Factory()
+		statements := append([]tsgo.Statement(nil), copied.Before()...)
+		statements = append(statements, factory.ExpressionStatement(factory.BinaryExpression(
+			nil, binding.Value(), nil, factory.BinaryOperatorToken(tsgo.BinaryOperatorEqualsToken),
+			copied.Value(),
+		)))
+		statements = append(statements, body.Value().Statements()...)
+		return api.DirectBlock(factory.Block(statements, true), api.CombineRequests(copied.Requests(), body.Requests())...), nil
 	}
 	receiverType, err := children.RepresentedType(
 		context.WithRole(api.RoleReceiverType),

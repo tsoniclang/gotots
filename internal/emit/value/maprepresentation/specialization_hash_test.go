@@ -44,3 +44,42 @@ func (v staticSpecializationValues) Hash(
 	))
 	return api.DirectExpression(hash), nil
 }
+
+func (v staticSpecializationValues) Equal(
+	context api.Context,
+	_ ast.Node,
+	sourceType types.Type,
+	left tsgo.Expression,
+	right tsgo.Expression,
+) (api.ExpressionEmission, error) {
+	if sourceType != v.key {
+		panic("unexpected specialization equality type")
+	}
+	return api.DirectExpression(
+		context.Factory().BinaryExpression(
+			nil,
+			context.Factory().BinaryExpression(
+				nil,
+				staticField(context, left, "x"),
+				nil,
+				context.Factory().BinaryOperatorToken(
+					tsgo.BinaryOperatorEqualsEqualsEqualsToken,
+				),
+				staticField(context, right, "x"),
+			),
+			nil,
+			context.Factory().BinaryOperatorToken(
+				tsgo.BinaryOperatorAmpersandAmpersandToken,
+			),
+			context.Factory().BinaryExpression(
+				nil,
+				staticField(context, left, "y"),
+				nil,
+				context.Factory().BinaryOperatorToken(
+					tsgo.BinaryOperatorEqualsEqualsEqualsToken,
+				),
+				staticField(context, right, "y"),
+			),
+		),
+	), nil
+}

@@ -183,6 +183,21 @@ func CompareUnsigned(left, right uint64) (bool, bool, bool, bool, bool, bool) {
 		left >= right
 }
 
+type WideIndex uint64
+type WideOffset int64
+
+func (index WideIndex) Advance() WideIndex { return index + 1 }
+
+func (offset WideOffset) Negate() WideOffset { return -offset }
+
+func DefinedWide(unsigned uint64, signed int64) (uint64, int64, int64, int64) {
+	index := WideIndex(unsigned)
+	offset := WideOffset(signed)
+	entries := map[WideIndex]WideOffset{index: offset, index - 1: offset + 1}
+	index = index.Advance()
+	return uint64(index), int64(offset.Negate()), int64(entries[index-1]), int64(entries[index-2])
+}
+
 func BigOverflowBinary(unsigned uint64, signed int64) (uint64, uint64, uint64, int64, int64, int64) {
 	return unsigned + 1,
 		unsigned * 3,

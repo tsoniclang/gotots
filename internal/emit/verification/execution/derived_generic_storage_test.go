@@ -97,6 +97,49 @@ func artifactSection(t *testing.T, text, start, end string) string {
 	return text[startIndex : startIndex+endIndex]
 }
 
+func TestGenericRecordStorageFollowsDeclaration(t *testing.T) {
+	program, err := load.Load(context.Background(), load.Request{
+		Directory: filepath.Join(repositoryRoot(), "testdata", "constructs", "value", "arraystorage"),
+		Pattern:   ".",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := emit.NewRoot(program.Roots()[0].Types().Scope().Lookup("GenericPageReplacement"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	emission, err := emit.Compile(program, []emit.Root{root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	workingDirectory := t.TempDir()
+	artifacts := materializeArtifacts(t, emission, workingDirectory)
+	for _, required := range []string{
+		"declare Data:",
+		"declare Page:",
+		"static Update",
+		"private readonly $storage: Holder$Storage<T>",
+		"private readonly $storage: Envelope$Storage<T>",
+	} {
+		if !strings.Contains(artifacts.printed, required) {
+			t.Fatalf("generic record layout lacks %q:\n%s", required, artifacts.printed)
+		}
+	}
+	for _, forbidden := range []string{
+		"$storage: Page$Storage",
+		"$storage: Store$Storage",
+		"Page.$storageOf(page)",
+		"Store.$storageOf(store)",
+	} {
+		if strings.Contains(artifacts.printed, forbidden) {
+			t.Fatalf("generic record layout contains %q", forbidden)
+		}
+	}
+	writeProgramFile(t, filepath.Join(workingDirectory, "package.json"), "{\"type\":\"module\"}\n")
+	waveThreeTypecheck(t, workingDirectory, artifacts.paths)
+}
+
 func TestNestedNamedStructStorageZeroIsDirectAndDifferential(t *testing.T) {
 	project := t.TempDir()
 	writeProgramFile(

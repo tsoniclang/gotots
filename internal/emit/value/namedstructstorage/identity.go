@@ -12,18 +12,19 @@ func Identity(context api.Context, sourceType types.Type) (bool, error) {
 
 func identityRecord(context api.Context, sourceType types.Type, proven map[types.Type]bool) (bool, error) {
 	sourceType = types.Unalias(sourceType)
+	named, _ := sourceType.(*types.Named)
+	if named != nil {
+		named = named.Origin()
+		sourceType = named
+	}
 	if proven[sourceType] {
 		return true, nil
 	}
 	structure, ok := sourceType.Underlying().(*types.Struct)
-	if !ok || structure.NumFields() == 0 || types.NewMethodSet(sourceType).Len() != 0 {
+	if !ok || structure.NumFields() == 0 {
 		return false, nil
 	}
-	named, _ := sourceType.(*types.Named)
 	if named != nil {
-		if named.TypeParams().Len() != 0 {
-			return false, nil
-		}
 		if owner := named.Obj(); owner.Pkg() != nil && owner.Parent() == owner.Pkg().Scope() {
 			external, err := context.Names().EnvironmentOwnedDeclaration(owner)
 			if err != nil || external {

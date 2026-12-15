@@ -58,7 +58,7 @@ function write<
 
 function requireWriter<Target>(writer: Target | undefined): Target {
   if (writer === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return writer;
 }

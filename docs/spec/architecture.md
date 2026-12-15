@@ -76,34 +76,44 @@ One fact may have many references but one producer. A second workaround in the
 same semantic class reopens its owner.
 
 Source-owned named and anonymous structs have one ordinary public constructor
-whose parameters use canonical source-field names in declaration order. A
-direct profile calls it without an intermediate object. A preserve-Go profile
-captures only the source expressions needed before declaration-order argument
-placement. When exact demand selects canonical storage, source construction
+whose parameters use canonical source-field names in declaration order.
+Both profiles preserve source evaluation order when placing arguments.
+The direct profile can leave an ordered suffix inline; it cannot reverse
+calls, receiver updates or prerequisite statements. When exact demand selects
+canonical storage, source construction
 uses the class's public `$fromStorage` operation with the one already-required
 named storage object, including `{}` for an empty struct; it never reaches
 through a constructor whose implementation may be private.
 
-When a concrete nonempty record has exactly its storage fields as its whole
+When a nonempty record has exactly its storage fields as its whole
 instance surface, the storage object **is** the logical value. For example,
 `type Counter struct { Count int32 }` needs no wrapper to read through a
 pointer. Both typed storage projections return their input; declared fields
 require no JavaScript accessors. A fresh construction or Go value copy still
 creates fresh storage. Distinct named records remain incompatible through an
 erased private brand; the storage shape itself is deliberately assignable.
-Eligibility is decided from the complete concrete declaration. Check embedded
+Eligibility is decided from the complete original declaration. Check embedded
 and other by-value record fields by the same rule, sharing the decision for
 repeated types. A pointer field is a leaf, not permission to follow the
 pointee. An identity projection inside another record needs no conversion.
+Use the ordinary field path for identity storage, including reads, writes,
+and addresses. For example, an embedded direct record's promoted scalar is
+`pair.Left.Count`, without any storage calls. Addressing an enclosing
+prefix still registers the original parent before returning the address.
 Demand for an associated storage type does not itself add instance state:
-the two identity cases below use the logical type. Open or instantiated
-generic layouts, opaque layouts, extra instance contracts, value methods,
-blank slots and actual nonidentity fields preclude a direct view. A pointer receiver is
-a static operation and does not add instance state. External provider and
+the two identity cases below use the logical type. A parameter in a slice,
+pointer or ordinary map does not change that field's representation:
+`type Page[T any] struct { Data []T; Next *Page[T] }` needs no view. Decide
+this once for the open layout, including by-value children. In contrast,
+`struct { Value T }` requires a projection even when one use supplies
+`int32`: the same declaration must work for storage-changing arguments.
+Opaque layouts, extra instance contracts, blank slots and actual nonidentity
+fields preclude a direct view. A source record's methods
+are static operations and do not add instance state. External provider and
 physical memory contracts remain independent. Do not infer eligibility from
 printed shape, cache per-address wrappers or suppress an actual conversion.
 
-For an ordinary address of a stored concrete named record with this exact
+For an ordinary address of a stored named record with this exact
 identity layout, the storage location is the logical location. For example,
 `&pair.Left` with `Left Counter` returns the field address, not a projection
 calling two identity functions. This includes the forward address of an
@@ -724,7 +734,10 @@ assignability is deliberately not a second Go type checker. It is neither an
 intersection nor an enum: intersections propagate expensive structural facts
 through the target checker, while finite enums reject legal underlying values
 and can make valid continuation paths unreachable. Conversions and operation
-results remain direct scalar expressions. Methods on this representation are
+results remain direct scalar expressions. For example, `type Index uint64`
+becomes `type Index = uint64` on every integer profile. Only the underlying
+scalar owner selects the numeric carrier and normalization rules: neither a
+load nor a conversion constructs a record to carry that integer. Methods on this representation are
 module functions with one
 explicit receiver parameter; every direct call, method expression, method
 value, promoted selection, and interface adapter resolves that same source
@@ -836,6 +849,10 @@ reuse of the stateless storage conversions. It contains no second cell,
 layout or address identity. Recovery evaluates the operand once, preserves
 nil without loading it, and queries only the requested enclosing declaration.
 Intermediate declarations require no tables merely to reach that declaration.
+Taking a prefix address observes the enclosing declaration's static surface
+even when no inverse is selected. This is a dependency, not a demand for
+storage or an inverse. A later inverse selection reconstructs the address
+producer even if its field access needs no storage conversion.
 A missing relationship fails before access; it cannot
 manufacture a parent. No content test, kind tag, type assertion or byte view
 can substitute for the original location. Storage members outside the path
@@ -1018,6 +1035,16 @@ non-bijective defined keys use typed hash/equality buckets because JavaScript
 `Map` identity is not Go equality for those classes. Both representations
 retain the same nil, zero-on-miss, comma-ok, copy, mutation, and iteration
 contracts; neither is selected by a source spelling or use site.
+Hashed lookups borrow the matching stored entry and copy only the result
+required by Go. Insertions start a bucket with its first owned entry. Only
+deletion tracks the position in a collision chain; it drops a singleton
+bucket directly. No lookup exposes the stored entry to its caller.
+
+Hashed Go maps must validate dynamic keys even on a nil map. In
+`var values map[any]int; _ = values[[]int{}]` lookup panics rather than
+returning the zero value. The same applies to presence tests and deletion,
+including an interface inside an aggregate key. A nil store still fails
+as a nil assignment before hashing.
 
 Native storage compares the already-selected primitive carrier. Consequently,
 wide integer keys under the `number` profile retain that profile's declared
@@ -1037,7 +1064,13 @@ an array of records), capture preceding values in order before those
 statements. The remaining fields stay direct constructor arguments. Retain
 the normal copy semantics for each field, never a shallow array alias.
 
-- value-receiver methods are instance methods using `this`;
+- source-owned records use class-owned static methods with the
+  represented value as the first parameter. The same selection governs
+  construction-independent direct calls, adapters, method values, expressions,
+  generic methods and recovery. A selected private copy is made from that
+  parameter, never from the caller's later storage. Static methods own
+  the receiver's type parameters just as pointer methods do;
+  provider methods follow the provider's certified contract;
 - pointer-receiver methods are class-owned static/unbound methods whose first
   parameter is the represented receiver;
 - nil pointer receivers enter the body; dereference panics only where Go would;
@@ -1382,16 +1415,17 @@ first-class operation bag, or runtime selection. Kernel, facade, and operation
 identities derive from Go declaration identity plus exact type arguments, not
 source position or target spelling.
 
-An exact concrete operation is emitted as one typed inline arrow at that facade
-call when no separately shared semantic owner is required. It does not create a
-standalone capability declaration or module. Constraint-method dispatch and a
-transported deferred-callable registry remain named only when their independent
-effect or registry contract is itself the shared owner. Thus `Add[int32]` calls
-its kernel with `(left, right) => left + right`; it does not import a generated
-`$goCapability_*` function. The child-emission boundary owns this operation
-construction for every call, value, method, provider, and nested-generic path;
-the generated-artifact builder rejects an ordinary concrete operation rather
-than recreating the removed standalone route.
+Each closed facade binds its exact operations once in its own scope. A typed
+private function next to the facade supplies each ordinary operation, including
+to the deferred entry when present. Function declarations are available during
+cyclic module evaluation. They belong to the same artifact, are not exported,
+and do not enter the facade's observable contract. Operations for a local type
+stay beside its lexical facade. Only the function is shared: its body,
+including any allocation, panic or conversion, runs on each kernel request.
+Open forwarding retains the enclosing operation parameters and lexical scope.
+Constraint methods and deferred registries retain their own required shared
+identities. The child-emission boundary constructs the exact operation once;
+no standalone ordinary capability artifact or import is permitted.
 
 Concretization and operation display names are semantic and source-derived. A
 function uses its declaration name, a method also uses its receiver, concrete
@@ -1487,7 +1521,10 @@ remains one direct generic declaration.
 
 `runtime/panic.ts` owns one typed Go panic carrier. Generated Go runtime
 faults and source `panic` enter through that carrier; unrelated host
-exceptions are rethrown unchanged.
+exceptions are rethrown unchanged. Pointer dereferences use the lazy
+failure arm `pointer ?? GoPanic.nilPointer()`. The carrier owns the message
+once and creates a fresh Go runtime error on each fault. Taking an address
+does not itself authorize moving a check or sharing an error.
 
 A source callable containing `recover` has:
 
@@ -1593,6 +1630,16 @@ profile reports the selected Node memory snapshot, not Go allocator samples.
 Under serial execution sync.OnceFunc, OnceValue and OnceValues share a single
 completion or panic. A tuple carrier is not shared mutable return storage.
 WithoutCancel carries parent values but never a deadline, done, error or cause.
+
+The serial `sync.Map` provider indexes keys by their Go interface hash and
+resolves collisions by Go interface equality. A fresh box of the same value
+finds the same mapping. Nil keys are valid, and a present nil value is
+distinct from a miss. Even a miss in an empty map hashes the key: an
+unhashable dynamic value must panic. Lookup, insertion and deletion must not
+compare unrelated hashes. Range visits at most one entry per key, permits
+mutation by its callback, and stops immediately on false. A nil callback
+fails only if a visit actually invokes it. Its order is
+unspecified. A used map cannot be copied.
 
 The Linux Node profile distinguishes a present empty environment entry from
 an absent entry. Paths at the filesystem boundary are Go string bytes. One

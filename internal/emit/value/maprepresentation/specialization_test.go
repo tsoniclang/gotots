@@ -135,9 +135,25 @@ console.log(
 );
 first.delete(key(1, 2));
 console.log(first.lookup(key(3, 4)).value, first.length());
+first.store(key(5, 6), new Box(50));
+first.store(key(7, 8), new Box(70));
+first.store(key(2, 3), new Box(15));
+const replacement = new Box(51);
+first.store(key(5, 6), replacement);
+replacement.value = 52;
+console.log(first.lookupOk(key(5, 6))[0].value, first.length());
+first.delete(key(9, 8));
+first.delete(key(5, 6));
+console.log(first.lookupOk(key(5, 6))[1], first.lookup(key(7, 8)).value, first.length());
+first.delete(key(7, 8));
+first.delete(key(3, 4));
+first.delete(key(3, 4));
+console.log(first.lookupOk(key(3, 4))[1], first.lookup(key(2, 3)).value, first.length());
+first.store(key(3, 4), new Box(4));
+console.log(first.lookup(key(3, 4)).value, first.length());
 `
 	if output := compileAndRunSpecialization(t, runner); output !=
-		"0 false 0 true\n10 20 2 30\n20 1\n" {
+		"0 false 0 true\n10 20 2 30\n20 1\n51 4\nfalse 70 3\nfalse 15 1\n4 2\n" {
 		t.Fatalf("specialization output = %q", output)
 	}
 }
@@ -210,6 +226,8 @@ func assertStaticSpecializationArtifact(t *testing.T, source string) {
 		"StaticMap.$equal(entry[0], key)",
 		"StaticMap.$copyKey(key)",
 		"StaticMap.$copyValue(value)",
+		"return entry;",
+		"buckets.set(hash, [entry])",
 		"for (const entry of bucket)",
 	} {
 		if !strings.Contains(source, required) {
@@ -236,6 +254,8 @@ func assertStaticSpecializationArtifact(t *testing.T, source string) {
 		"private readonly equal",
 		"private readonly copyKey",
 		"private readonly copyValue",
+		"[entry, bucket, index]",
+		"bucket = []",
 		"=>",
 		"any",
 		"unknown",
@@ -555,43 +575,4 @@ func (v staticSpecializationValues) Assign(
 	api.ExpressionEmission,
 ) (api.ExpressionEmission, error) {
 	panic("unused")
-}
-
-func (v staticSpecializationValues) Equal(
-	context api.Context,
-	_ ast.Node,
-	sourceType types.Type,
-	left tsgo.Expression,
-	right tsgo.Expression,
-) (api.ExpressionEmission, error) {
-	if sourceType != v.key {
-		panic("unexpected specialization equality type")
-	}
-	return api.DirectExpression(
-		context.Factory().BinaryExpression(
-			nil,
-			context.Factory().BinaryExpression(
-				nil,
-				staticField(context, left, "x"),
-				nil,
-				context.Factory().BinaryOperatorToken(
-					tsgo.BinaryOperatorEqualsEqualsEqualsToken,
-				),
-				staticField(context, right, "x"),
-			),
-			nil,
-			context.Factory().BinaryOperatorToken(
-				tsgo.BinaryOperatorAmpersandAmpersandToken,
-			),
-			context.Factory().BinaryExpression(
-				nil,
-				staticField(context, left, "y"),
-				nil,
-				context.Factory().BinaryOperatorToken(
-					tsgo.BinaryOperatorEqualsEqualsEqualsToken,
-				),
-				staticField(context, right, "y"),
-			),
-		),
-	), nil
 }

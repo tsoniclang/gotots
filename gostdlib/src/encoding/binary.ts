@@ -68,9 +68,7 @@ export function Read(
   data: GoInterfaceValue | undefined,
 ): GoError | undefined {
   if (order === undefined) {
-    return GoPanic.raiseRuntime(
-      "invalid memory address or nil pointer dereference",
-    );
+    return GoPanic.nilPointer();
   }
   const boxed = reflect.ValueOf(data);
   let target = boxed;
@@ -108,9 +106,7 @@ export function Write(
   data: GoInterfaceValue | undefined,
 ): GoError | undefined {
   if (writer === undefined || order === undefined) {
-    return GoPanic.raiseRuntime(
-      "invalid memory address or nil pointer dereference",
-    );
+    return GoPanic.nilPointer();
   }
   const value = reflect.Indirect(reflect.ValueOf(data));
   const size = encodedSize(value);

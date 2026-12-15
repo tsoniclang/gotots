@@ -163,7 +163,10 @@ An expression switch compares each reached case at the checked tag
 representation, including the dynamic type of a concrete interface operand.
 A constant tag has the domain of its checked Go type, not a TypeScript
 singleton. Tag evaluation is once, case expressions remain conditional,
-and fallthrough does not re-evaluate a case.
+and fallthrough does not re-evaluate a case. In both native selection forms
+materialize constant case keys directly in that domain. For example, with
+`type Kind int16; const Ident Kind = 79`, `case Ident:` selects `case 79:`,
+not a callable, variable or wrapper. Dynamic case keys stay in source order.
 
 Reverse slice iteration captures the slice header, not a reversed copy.
 It yields the original int index and a Go value read from current storage
@@ -188,8 +191,8 @@ becoming an ESM temporal-dead-zone failure.
 
 ```go
 // compact.go
-type ID uint16
-func Use() uint16 { return Value.Value() }
+type ID float64
+func Use() ID { return Value }
 
 // tables.go
 const Value ID = 7
@@ -200,7 +203,7 @@ const Value ID = 7
 export function Value$constant(): ID { return new ID(7); }
 
 // compact.ts
-export function Use(): uint16 { return Value$constant().Value(); }
+export function Use(): ID { return Value$constant(); }
 
 // package.ts: no constructor executes during ESM evaluation
 export let Value: ReturnType<typeof Value$constant>;
@@ -209,7 +212,10 @@ export function $initialize(): void {
 }
 ```
 
-Primitive package constants stay direct immutable bindings, and local
+Primitive package constants, including generated numeric aliases whose
+initializers require no runtime representation, stay direct immutable
+bindings (`export const Ident: Kind = 79`). No thunk, public mutable mirror
+or initializer work is generated for them. Local
 constants stay at their lexical execution boundary. The compiler does not
 inline repeated large values merely to avoid a module cycle: constant payload
 size remains `O(value bytes + uses)`, not `O(value bytes * uses)`.
@@ -664,7 +670,7 @@ maps to:
 
 ```ts
 class Animal {
-  Speak(): gostring { /* value receiver body */ }
+  static Speak(animal: Animal): gostring { /* value receiver body */ }
 
   static Rename(animal: Animal | undefined, name: gostring): void {
     /* nil may enter; Go body decides where dereference panics */
@@ -732,9 +738,18 @@ function NewPoint(): Point {
 
 The constructor's parameters are the complete declaration field set and create
 the fields directly without an argument-object allocation. Under the
-preserve-Go profile, the call captures only the expressions needed to retain
-source evaluation order before placing arguments in declaration order. The
-direct profile omits those captures by explicit project choice. If a later
+preserve-Go profile, the call captures the source prefix affected by
+declaration-order placement. The direct profile can shorten this prefix only
+when the remaining evaluations stay in source order. For example,
+`Pair{Right: next(2), Left: next(1)}` captures the right operand before
+calling the positional constructor with the left operand. Constant fields
+need not constrain the order, and reordering only simple identifier reads
+without intervening effects needs no temporary. Promoted fields interleaved
+with another group must be evaluated before regrouping in either profile.
+Likewise, the first argument of `complex` precedes prerequisite statements
+of the second, and a compound update evaluates a potentially effectful
+right operand after securing its target but before reading that location.
+If a later
 semantic demand selects canonical storage, every subscribed construction is
 rebuilt to the stable public storage factory instead:
 
@@ -1395,11 +1410,17 @@ function Add$kernel<T>(
 }
 
 function Add$int(left: int, right: int): int {
-  return Add$kernel((a, b) => a + b, left, right);
+  return Add$kernel(addInt, left, right);
+}
+function addInt(a: int, b: int): int {
+  return a + b;
 }
 
 function Add$string(left: gostring, right: gostring): gostring {
-  return Add$kernel((a, b) => a + b, left, right);
+  return Add$kernel(addString, left, right);
+}
+function addString(a: gostring, b: gostring): gostring {
+  return GoString.fromText(a.text() + b.text());
 }
 ```
 

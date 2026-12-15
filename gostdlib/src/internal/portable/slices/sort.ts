@@ -125,7 +125,7 @@ export function sortValues<E>(
     return [...values];
   }
   if (compare === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   let source = [...values];
   let target = new Array<E>(values.length);

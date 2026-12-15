@@ -39,8 +39,8 @@ export class Box {
         $target.Active = $value.Active;
     }
     declare private readonly then?: never;
-    WithX(value: int32): Box {
-        let box: Box = Box.$copy(this);
+    static WithX(box: Box, value: int32): Box {
+        box = Box.$copy(box);
         box.Point.X = value;
         return Box.$copy(box);
     }
@@ -83,7 +83,7 @@ export function NewBox(value: int32): Box {
     return new Box(fieldValue4, fieldValue3);
 }
 export function Snapshot(value: Pointer<Box> | undefined): Point {
-    return Point.$copy(loadPointer<Box>((value ?? GoPanic.raiseRuntime("invalid memory address or nil pointer dereference"))).Point);
+    return Point.$copy(loadPointer<Box>((value ?? GoPanic.nilPointer())).Point);
 }
 export function ReturnSnapshotResult(): int32 {
     let value: Box = NewBox(1);
@@ -121,7 +121,7 @@ export function Equal(left: Box, right: Box): bool {
     return Box.$equal(left, right);
 }
 export function Invoke(value: Box, next: int32): Box {
-    return value.WithX(next);
+    return Box.WithX(value, next);
 }
 export function CopyResult(): int32 {
     return CopyIsolated(NewBox(4));

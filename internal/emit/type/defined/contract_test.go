@@ -132,7 +132,10 @@ func (value Methodful) IsZero() bool { return value == 0 }
 		!strings.Contains(fallback, "export function Methodful_IsZero(") {
 		t.Fatalf("method-bearing fixed numeric lost native representation:\n%s", fallback)
 	}
-	for _, name := range []string{"Native", "Wide", "Generic"} {
+	if !strings.Contains(fallback, "export type Wide = uint64;") {
+		t.Fatalf("fixed wide integer lost its scalar carrier:\n%s", fallback)
+	}
+	for _, name := range []string{"Native", "Generic"} {
 		if !strings.Contains(fallback, "export class "+name) {
 			t.Fatalf("non-native defined numeric %s lost its wrapper:\n%s", name, fallback)
 		}

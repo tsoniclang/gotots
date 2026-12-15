@@ -162,7 +162,7 @@ function requireFailure<Failure>(failure: Failure | undefined): Failure {
 
 function requireSource<Source>(source: Source | undefined): Source {
   if (source === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return source;
 }
@@ -174,7 +174,7 @@ function requireScanner<
   receiver: DirectBufioScanner<Failure, Source> | undefined,
 ): DirectBufioScanner<Failure, Source> {
   if (receiver === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return receiver;
 }

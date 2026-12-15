@@ -14,11 +14,7 @@ type ExpressionEmission struct {
 	requests []RootRequest
 }
 
-func NewExpressionEmission(
-	before []tsgo.Statement,
-	value tsgo.Expression,
-	requests []RootRequest,
-) (ExpressionEmission, error) {
+func NewExpressionEmission(before []tsgo.Statement, value tsgo.Expression, requests []RootRequest) (ExpressionEmission, error) {
 	if value == nil {
 		return ExpressionEmission{}, &ResultError{
 			Result: "expression",
@@ -32,17 +28,11 @@ func NewExpressionEmission(
 	}, nil
 }
 
-func DirectExpression(
-	value tsgo.Expression,
-	requests ...RootRequest,
-) ExpressionEmission {
+func DirectExpression(value tsgo.Expression, requests ...RootRequest) ExpressionEmission {
 	if value == nil {
 		panic("direct expression target is nil")
 	}
-	return ExpressionEmission{
-		value:    value,
-		requests: slices.Clone(requests),
-	}
+	return ExpressionEmission{value: value, requests: slices.Clone(requests)}
 }
 
 func (e ExpressionEmission) Before() []tsgo.Statement {
@@ -51,6 +41,19 @@ func (e ExpressionEmission) Before() []tsgo.Statement {
 
 func (e ExpressionEmission) Value() tsgo.Expression {
 	return e.value
+}
+
+func (e ExpressionEmission) IsLiteralValue() bool {
+	switch e.value.(type) {
+	case tsgo.NumericLiteral, tsgo.BigIntLiteral, tsgo.StringLiteral, tsgo.BooleanLiteral:
+		return true
+	}
+	return false
+}
+
+func (e ExpressionEmission) IsSimpleValue() bool {
+	_, identifier := e.value.(tsgo.Identifier)
+	return identifier || e.IsLiteralValue()
 }
 
 func (e ExpressionEmission) Requests() []RootRequest {

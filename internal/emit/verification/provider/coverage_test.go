@@ -399,13 +399,22 @@ func assertProviderGrowCapabilityABI(
 					len(call.Arguments()),
 				)
 			}
-			for index := range 6 {
-				if _, ok := call.Arguments()[index].(tsgo.ArrowFunction); !ok {
-					t.Fatalf(
-						"Grow capability %d = %T",
-						index,
-						call.Arguments()[index],
-					)
+			private := make(map[string]tsgo.FunctionDeclaration)
+			for _, sibling := range file.SourceFile().Statements() {
+				operation, ok := sibling.(tsgo.FunctionDeclaration)
+				if ok && len(operation.Modifiers()) == 0 {
+					private[operation.Name().Text()] = operation
+				}
+			}
+			for index, arity := range []int{1, 1, 1, 1, 1, 0} {
+				reference, ok := call.Arguments()[index].(tsgo.Identifier)
+				if !ok {
+					t.Fatalf("Grow capability %d = %T, want a private function reference", index, call.Arguments()[index])
+				}
+				operation := private[reference.Text()]
+				if operation == nil || len(operation.Parameters()) != arity ||
+					operation.Type() == nil || operation.Body() == nil {
+					t.Fatalf("Grow capability %d lacks a typed private implementation of arity %d", index, arity)
 				}
 			}
 			kernelCallFound = true

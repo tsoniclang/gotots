@@ -189,10 +189,12 @@ func assertWaveSevenGenericFoundationShape(t *testing.T, printed string) {
 	}
 	zeroFromNew := concreteFunctionText(t, printed, "ZeroFromNew")
 	if !strings.Contains(zeroFromNew, "ZeroFromNew$kernel<") ||
-		!strings.Contains(zeroFromNew, "(): int32 =>") ||
+		!strings.Contains(zeroFromNew, ">(op, op2)") ||
+		!strings.Contains(zeroFromNew, "\nfunction op2(): int32 {") ||
+		strings.Contains(zeroFromNew, "=>") ||
 		!strings.Contains(zeroFromNew, "return 0") {
 		t.Fatalf(
-			"generic *new(T) wrapper did not delegate with one inline zero operation:\n%s",
+			"generic *new(T) must call its kernel with one private zero operation:\n%s",
 			zeroFromNew,
 		)
 	}

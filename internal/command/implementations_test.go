@@ -158,7 +158,7 @@ export function hidden(value: boolean): boolean { return !value; }
 		t.Fatal(err)
 	}
 	output := readGeneratedTypeScript(t, filepath.Join(root, "generated"))
-	for _, name := range []string{"fastKeep", "Flip", "Other", "$state.ready = Enabled", "hidden", "Flag.$copy(this)", "return fastVerify(flag, value)"} {
+	for _, name := range []string{"fastKeep", "Flip", "Other", "$state.ready = Enabled", "hidden", "flag = Flag.$copy(flag)", "return fastVerify(flag, value)"} {
 		if !strings.Contains(output, name) {
 			t.Fatalf("missing generated or authored binding %s", name)
 		}

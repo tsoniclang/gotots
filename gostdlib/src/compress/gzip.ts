@@ -84,7 +84,7 @@ export const Reader = Object.freeze({
 
 function requireReader(receiver: Reader | undefined): Reader {
   if (receiver === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return receiver;
 }

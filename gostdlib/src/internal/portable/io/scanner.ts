@@ -177,7 +177,7 @@ function scanLine(source: readonly uint8[], terminated: boolean): gostring {
 
 function requireSource<Source>(source: Source | undefined): Source {
   if (source === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return source;
 }

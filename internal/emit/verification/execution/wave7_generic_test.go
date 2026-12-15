@@ -230,9 +230,10 @@ func TestWaveSevenGenericNamedTypesCompileThroughPublicPipeline(t *testing.T) {
 			) || strings.Contains(
 				local,
 				"export function GenericMapValue$Named_entry",
-			) || !strings.Contains(local, "): GoMapValue<entry, int32> =>") {
+			) || !strings.Contains(local, "function op") ||
+				!strings.Contains(local, "): GoMapValue<entry, int32> {") {
 				t.Fatalf(
-					"local-type concretization is not lexical, unexported, and inline:\n%s",
+					"local-type concretization and its operations must stay lexical and private:\n%s",
 					local,
 				)
 			}

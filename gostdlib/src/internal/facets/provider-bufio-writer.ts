@@ -265,7 +265,7 @@ export function NewWriterDirect<
 
 function requireTarget<Target>(target: Target | undefined): Target {
   if (target === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return target;
 }
@@ -284,7 +284,7 @@ function requireDirectWriter<
   receiver: DirectBufioWriter<Failure, Target> | undefined,
 ): DirectBufioWriter<Failure, Target> {
   if (receiver === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return receiver;
 }

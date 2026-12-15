@@ -4,6 +4,7 @@ import (
 	environmentcontract "github.com/tsoniclang/gotots/internal/contracts/environment"
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	constantbinding "github.com/tsoniclang/gotots/internal/emit/constant"
+	definedtype "github.com/tsoniclang/gotots/internal/emit/type/defined"
 	"github.com/tsoniclang/gotots/internal/output"
 	"go/ast"
 	"go/types"
@@ -98,10 +99,26 @@ type constantProjectionImport struct {
 	projection types.BasicKind
 }
 
+func (n *File) RequiresDeferredBinding(selected *types.Const) bool {
+	return n.owner.registry.RequiresDeferredBinding(selected)
+}
+
+func (r *Registry) RequiresDeferredBinding(selected *types.Const) bool {
+	if selected == nil || selected.Pkg() == nil || selected.Parent() != selected.Pkg().Scope() {
+		return false
+	}
+	model, ok := definedtype.ResolveBasic(selected.Type())
+	if !ok {
+		return false
+	}
+	owner := model.TypeName()
+	return !r.byObject[owner].sourceOwned() || !generatedNumericDefinedValue(owner)
+}
+
 func (n *File) ConstantValue(
 	selected *types.Const,
 ) (api.NameReference, bool, error) {
-	if selected == nil || !constantbinding.RequiresDeferredBinding(selected) {
+	if !n.RequiresDeferredBinding(selected) {
 		return api.NameReference{}, false, &api.NameError{
 			Reason: "deferred constant identity is invalid",
 		}

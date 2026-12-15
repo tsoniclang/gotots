@@ -109,11 +109,20 @@ func assertClassMemberMethodAST(
 	}
 	bumpBody := methods["Bump"].Body().(tsgo.Block).Statements()
 	readBody := methods["Read"].Body().(tsgo.Block).Statements()
-	if _, ok := bumpBody[0].(tsgo.VariableStatement); !ok {
+	statement, ok := bumpBody[0].(tsgo.ExpressionStatement)
+	if !ok {
 		t.Fatalf("Counter.Bump first statement = %T, want receiver copy", bumpBody[0])
 	}
+	copy := statement.Expression().(tsgo.BinaryExpression)
+	call := copy.Right().(tsgo.CallExpression)
+	if copy.OperatorToken().Kind() != tsgo.SyntaxKindEqualsToken ||
+		copy.Left().(tsgo.Identifier).Text() != "counter" ||
+		call.Expression().(tsgo.PropertyAccessExpression).Name().(tsgo.Identifier).Text() != "$copy" ||
+		len(call.Arguments()) != 1 || call.Arguments()[0].(tsgo.Identifier).Text() != "counter" {
+		t.Fatal("Counter.Bump must copy the incoming value before updating it")
+	}
 	if _, ok := readBody[0].(tsgo.ReturnStatement); !ok {
-		t.Fatalf("Counter.Read first statement = %T, want direct this read", readBody[0])
+		t.Fatalf("Counter.Read first statement = %T, want direct receiver read", readBody[0])
 	}
 	readReturn := readBody[0].(tsgo.ReturnStatement)
 	readCall, ok := readReturn.Expression().(tsgo.CallExpression)
@@ -125,13 +134,13 @@ func assertClassMemberMethodAST(
 		t.Fatalf("Counter.Read target = %T, want property access", readCall.Expression())
 	}
 	readName, named := readTarget.Name().(tsgo.Identifier)
-	if !named ||
-		readTarget.Expression().Kind() != tsgo.SyntaxKindThisKeyword ||
+	if !named || readTarget.Expression().(tsgo.Identifier).Text() != "Counter" ||
+		len(readCall.Arguments()) != 1 || readCall.Arguments()[0].(tsgo.Identifier).Text() != "counter" ||
 		readName.Text() != "value" {
-		t.Fatalf("Counter.Read target = %T, want this.value", readCall.Expression())
+		t.Fatalf("Counter.Read target = %T, want Counter.value(counter)", readCall.Expression())
 	}
-	if hasStaticModifier(methods["Bump"]) ||
-		hasStaticModifier(methods["Read"]) ||
+	if !hasStaticModifier(methods["Bump"]) ||
+		!hasStaticModifier(methods["Read"]) ||
 		!hasStaticModifier(methods["Reset"]) {
 		t.Fatal("class receiver method staticness differs")
 	}

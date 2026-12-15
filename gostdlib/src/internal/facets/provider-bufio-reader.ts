@@ -248,7 +248,7 @@ function readBuffer(): RuntimeSlice<uint8> {
 
 function requireSource<Source>(source: Source | undefined): Source {
   if (source === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return source;
 }
@@ -267,7 +267,7 @@ function requireDirectReader<
   receiver: DirectBufioReader<Failure, Source> | undefined,
 ): DirectBufioReader<Failure, Source> {
   if (receiver === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return receiver;
 }

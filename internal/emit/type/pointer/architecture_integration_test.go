@@ -60,8 +60,8 @@ func Boolean(value bool) (bool, bool) {
 	for _, required := range []string{
 		"function NewBox(value: int32): Pointer<Box> | undefined",
 		"allocatePointer<Box>(new Box(value))",
-		"Box.$assign(loadPointer((pointer ?? GoPanic.raiseRuntime",
-		"const storeTarget = (pointer ?? GoPanic.raiseRuntime",
+		"Box.$assign(loadPointer((pointer ?? GoPanic.nilPointer()))",
+		"const storeTarget = (pointer ?? GoPanic.nilPointer())",
 		"storePointer(storeTarget, $go$assign$T0_T0_to_T0(loadPointer(storeTarget),",
 		"pointer: Pointer<T> | undefined",
 		"export class Box",
@@ -125,7 +125,10 @@ func Package(value int32) (int32, bool) {
 	)
 	for _, required := range []string{
 		"let pointer: Pointer<Child> | undefined",
-		"addressOf<Child$Storage>(storeTarget.Child)",
+		"addressOf<Child>(storeTarget.Child)",
+		"Parent.$assign(parent,",
+		"Child.$assign(parent.Child,",
+		"Parent.$assign(Parent.$fromStorage($state.Global),",
 		"loadPointer<Child>",
 		"equalPointer<Child>",
 	} {

@@ -75,7 +75,7 @@ func TestDirectRecordStorage(t *testing.T) {
 type Flags uint32
 type Record struct { Count Flags; Next *Record }
 type Peer struct { Count Flags; Next *Record }
-type WithMethod struct { Count Flags }
+type WithMethod struct { Count Flags; _ uint32 }
 func (r WithMethod) Read() Flags { return r.Count }
 type Composite struct { Part WithMethod }
 type Entry = Record
@@ -173,4 +173,55 @@ const crossed: Peer = value;
 		!strings.Contains(compilerError.Diagnostics, "$goType") {
 		t.Fatalf("expected distinct nominal records, got %v", err)
 	}
+}
+
+func TestConcreteMethodDoesNotRequireStorageView(t *testing.T) {
+	project, emission := compileValueSourceProgram(t, `package valuesource
+
+type Span struct { Start int32; End int32 }
+func (span Span) Pos() int32 { return span.Start }
+func (span Span) Move(delta int32) int32 {
+	span.Start += delta
+	return span.Start
+}
+type Node struct { Span }
+func Position(node Node) int32 { return node.Start }
+type reader interface { Pos() int32 }
+func read(value reader) int32 { return value.Pos() }
+func slot[T any](value T) *T { items := []T{value}; return &items[0] }
+func Address(value Node) *Node { return slot(value) }
+func Escape(value Span) *int32 { return &value.Start }
+func Run(seed int32) int32 {
+	node := Node{Span{seed+4, 9}}
+	bound := node.Pos
+	unbound := Span.Pos
+	moved := node.Move(2)
+	node.Start += 3
+	return bound()*1000 + unbound(node.Span)*100 + read(node)*10 + moved
+}
+`)
+	source := structTargetSource(t, emission)
+	for _, name := range []string{"Span", "Node"} {
+		class := targetClass(t, source, name)
+		method := targetMethod(t, class, "$fromStorage")
+		result := method.Body().(tsgo.Block).Statements()[0].(tsgo.ReturnStatement).Expression()
+		if _, ok := result.(tsgo.Identifier); !ok {
+			t.Errorf("%s allocates a logical wrapper on read", name)
+		}
+	}
+	for _, name := range []string{"Pos", "Move"} {
+		method := targetMethod(t, targetClass(t, source, "Span"), name)
+		if !hasModifier(method.Modifiers(), tsgo.SyntaxKindStaticKeyword) || len(method.Parameters()) == 0 {
+			t.Errorf("Span.%s does not take its value receiver explicitly", name)
+		}
+	}
+	result := targetFunction(t, source, "Position").Body().(tsgo.Block).Statements()[0].(tsgo.ReturnStatement).Expression()
+	outer, ok := result.(tsgo.PropertyAccessExpression)
+	if !ok || targetName(outer.Name()) != "Start" {
+		t.Fatalf("unexpected promoted read %T", result)
+	}
+	if base, field := targetProperty(outer.Expression()); base != "node" || field != "Span" {
+		t.Fatalf("direct promoted receiver is %s.%s, want node.Span", base, field)
+	}
+	compareValueSourceRun(t, project, emission)
 }

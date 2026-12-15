@@ -54,7 +54,7 @@ export class ExitError extends GoInterfaceValue implements GoError {
   }
 
   static Error(receiver: ExitError | undefined): gostring {
-    const failure = receiver ?? GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    const failure = receiver ?? GoPanic.nilPointer();
     return ProcessState.String(failure.ProcessState);
   }
 
@@ -80,7 +80,7 @@ export class ExitError extends GoInterfaceValue implements GoError {
 }
 
 function required(receiver: Cmd | undefined): Cmd {
-  return receiver ?? GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+  return receiver ?? GoPanic.nilPointer();
 }
 
 export class Cmd {

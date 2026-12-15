@@ -43,7 +43,7 @@ export class URL {
   OmitHost: bool = false;
 
   static String(receiver: URL | undefined): gostring {
-    const url = receiver ?? GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    const url = receiver ?? GoPanic.nilPointer();
     let result = url.Scheme.text() ? url.Scheme.text() + ":" : "";
     if (url.Opaque.text()) {
       result += url.Opaque.text();

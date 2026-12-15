@@ -82,6 +82,10 @@ func BuildSpecialization(
 	if err != nil {
 		return Specialization{}, err
 	}
+	comparableConstraint, ok := types.Universe.Lookup("comparable").Type().Underlying().(*types.Interface)
+	if !ok {
+		return Specialization{}, &api.InvariantError{Role: context.Role(), Reason: "comparable constraint is not an interface"}
+	}
 	builder := specializationBuilder{
 		factory:        context.Factory(),
 		className:      className,
@@ -97,6 +101,7 @@ func BuildSpecialization(
 		projectKey:     operations.projectKey,
 		reifyKey:       operations.reifyKey,
 		keyProjection:  operations.keyProjection,
+		dynamicKey:     model.Storage() == StorageHashed && !types.Implements(mapType.Key(), comparableConstraint),
 		stringKey:      operations.stringKey,
 		members:        memberNames,
 	}

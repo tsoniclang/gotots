@@ -80,7 +80,7 @@ function write(
   text: string,
 ): [int, GoError | undefined] {
   if (writer === undefined) {
-    return GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    return GoPanic.nilPointer();
   }
   return writer.Write(byteSlice(toHostBytes(GoString.fromText(text))));
 }

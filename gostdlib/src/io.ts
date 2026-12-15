@@ -66,7 +66,7 @@ export function ReadFull(
   buffer: RuntimeSlice<uint8>,
 ): [int, GoError | undefined] {
   if (reader === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return readFullSync(
     (destination) => reader.Read(destination),

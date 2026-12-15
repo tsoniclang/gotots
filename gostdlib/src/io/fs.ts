@@ -185,7 +185,7 @@ export class PathError extends WrappedProviderError {
 
   static Unwrap(receiver: PathError | undefined): GoError | undefined {
     if (receiver === undefined) {
-      GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+      GoPanic.nilPointer();
     }
     return receiver.Unwrap();
   }
@@ -359,7 +359,7 @@ function invokeWalkDir(
   failure: GoError | undefined,
 ): GoError | undefined {
   if (visit === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return visit(path, entry, failure);
 }

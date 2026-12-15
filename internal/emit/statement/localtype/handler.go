@@ -264,7 +264,7 @@ func emitLexicalGeneratedArtifact(
 		if err != nil {
 			return api.DeclarationEmission{}, err
 		}
-		statements, requests, err := genericconcretization.Build(
+		definition, requests, err := genericconcretization.Build(
 			context.WithRole(api.RoleLocalDeclaration),
 			children,
 			artifact,
@@ -274,7 +274,7 @@ func emitLexicalGeneratedArtifact(
 		if err != nil {
 			return api.DeclarationEmission{}, err
 		}
-		return api.NewDeclarationEmission(statements, requests)
+		return api.NewDeclarationEmission(definition.Statements(), requests)
 	default:
 		anchor := artifact.LexicalAnchor()
 		anchorName := "<unknown>"

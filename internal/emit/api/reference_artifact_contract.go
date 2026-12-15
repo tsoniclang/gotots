@@ -73,6 +73,7 @@ const (
 	TemporaryChannelResult
 	TemporarySelectCase
 	TemporaryRangeReturn
+	TemporaryGenericOperation
 	temporaryKindLimit
 )
 

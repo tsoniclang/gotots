@@ -180,7 +180,7 @@ func (s *programSession) publishPackageExports(
 			byPath[binding.SourcePath] = make(map[string]struct{})
 		}
 		selected, deferred := object.(*types.Const)
-		deferred = deferred && constantbinding.RequiresDeferredBinding(selected)
+		deferred = deferred && s.registry.RequiresDeferredBinding(selected)
 		if deferred {
 			deferredName, err := constantbinding.DeferredBindingName(binding.Name)
 			if err != nil {

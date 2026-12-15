@@ -166,7 +166,7 @@ func EmitDeferredBinding(
 	typeRole api.Role,
 	valueRole api.Role,
 ) (DeferredBindingEmission, error) {
-	if sourceName == nil || !RequiresDeferredBinding(selected) {
+	if sourceName == nil || !context.Names().RequiresDeferredBinding(selected) {
 		return DeferredBindingEmission{}, &api.InvariantError{
 			Role:   context.Role(),
 			Reason: "deferred constant binding identity is invalid",

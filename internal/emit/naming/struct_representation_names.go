@@ -83,7 +83,8 @@ func generatedNumericDefinedValue(typeName *types.TypeName) bool {
 	switch basic.Kind() {
 	case types.Int8, types.Uint8,
 		types.Int16, types.Uint16,
-		types.Int32, types.Uint32:
+		types.Int32, types.Uint32,
+		types.Int64, types.Uint64:
 	default:
 		return false
 	}

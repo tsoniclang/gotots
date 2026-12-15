@@ -24,7 +24,7 @@ func EmitUse(
 			Reason: "constant use identity is invalid",
 		}
 	}
-	if RequiresDeferredBinding(selected) {
+	if !IsUntyped(selected.Type()) && context.Names().RequiresDeferredBinding(selected) {
 		reference, invoke, err := context.Names().ConstantValue(selected)
 		if err != nil {
 			return api.ExpressionEmission{}, err

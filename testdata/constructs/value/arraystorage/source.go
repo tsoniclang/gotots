@@ -152,6 +152,46 @@ func DuplicateElementAddress() bool {
 
 type Holder[T any] struct{ Value T }
 
+type Page[T any] struct {
+	Data []T
+	Next *Page[T]
+}
+type Store[T any] struct {
+	Page  Page[T]
+	Index map[int32]*T
+}
+type Envelope[T any] struct{ Box Holder[T] }
+
+func (page Page[T]) Update(value T) *Page[T] {
+	page.Data[0] = value
+	page.Next = nil
+	return &page
+}
+
+func selectPage[T any](store *Store[T]) *Page[T] { return &store.Page }
+func read[T any](pair Envelope[T]) T             { return pair.Box.Value }
+
+func GenericPageReplacement() int32 {
+	values := []Store[int32]{{}}
+	slot := selectPage(&values[0])
+	next := Page[int32]{Data: []int32{7}}
+	values[0] = Store[int32]{
+		Page:  Page[int32]{Data: []int32{1}, Next: &next},
+		Index: map[int32]*int32{},
+	}
+	update := slot.Update
+	copied := values[0]
+	copied.Index[1] = &copied.Page.Data[0]
+	other := Page[int32].Update(*slot, 3)
+	first := *values[0].Index[1]
+	saved := update(5)
+	if saved.Next != nil || other.Next != nil || slot.Next != &next {
+		return -1
+	}
+	pairs := []Envelope[int32]{{Box: Holder[int32]{Value: 11}}}
+	return first + *copied.Index[1] + slot.Next.Data[0] + read(pairs[0])
+}
+
 func GenericRecordReplacement() uint32 {
 	value := Record{Values: [2]uint32{1, 2}, Count: 3}
 	element := &value.Values[0]

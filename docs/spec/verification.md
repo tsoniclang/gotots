@@ -252,10 +252,18 @@ For typed pointers, focused proof covers `addressOf`, `allocatePointer`,
 `loadPointer`, `storePointer`, and `equalPointer`; nil, alias identity, mutation
 through two aliases, argument/return transport, fresh allocation, and pointer equality;
 canonical marker AST shape; TypeScript-target location lowering; strict output;
-and Go-versus-output execution. A mutation that scalarizes one alias without
+and Go-versus-output execution. A dereference must call the zero-argument
+nil fault on its failure arm without copying the message. Two faults must
+produce distinct carriers and payloads and the exact Go error text.
+A mutation that scalarizes one alias without
 rewriting the complete flow must change behavior and fail. Broad searches must
 find no target-side marker spelling recognition, filesystem source reread,
 checker re-entry, or second pointer fact store.
+
+Settle an owner's direct storage first, then emit pointer, value and nested
+prefix addresses before introducing the inverse. Each prefix producer must
+be reconstructed; an unrelated field address must not. A separately selected
+generic inverse must register only its own parent, not a same-layout peer.
 
 The canonical pointer boundary is exact-joined before target optimization.
 Tests enumerate every row owned by the architecture table (`*T`, address,
@@ -480,7 +488,10 @@ type, and generated scalar support must contain neither the retired
 Both BigInt-carrier profiles additionally differentially prove fixed-width
 overflow for wide signed and unsigned binary operations, shifts, unary
 operations, division's minimum-value edge, compound assignments, and
-increments. The canonical `bigint` profile also proves the same operation
+increments. Include signed and unsigned defined aliases, receiver operations,
+and distinct map keys differing in the low bit above 2^53. Require direct
+scalar aliases and forbid wrapper construction on these paths.
+The canonical `bigint` profile also proves the same operation
 classes for every number-carried fixed width, including signed and unsigned
 8/16/32-bit results, defined integers, and a 32-bit multiplication whose low
 bits are lost by direct binary64 multiplication. Artifact inspection requires
@@ -490,6 +501,13 @@ restore direct multiplication, direct `++`/`--`, direct compound update, or
 omit result normalization must change the Go differential.
 Broad ownership inspection must find one number width/sign normalization
 implementation shared by result and conversion paths.
+
+Exercise both evaluation profiles against native Go with effectful
+out-of-order keyed fields, promoted fields interleaved with other fields,
+prerequisites in a second complex component, and a compound update whose
+right-hand call mutates its destination. Verify the effect trace as well as
+the returned value. A constructor retaining declaration-order arguments is
+not sufficient evidence of source evaluation order.
 
 The `number` and `fixed64-bigint` profiles retain direct narrow/native number
 carriers and are checked against an artifact-shape gate. Wide normalization
@@ -631,8 +649,8 @@ Fixtures cover:
 - shadowing, ambiguous promotion, unexported methods, addressable receivers;
 - inheritance-eligible and composition-required spines.
 
-Artifact assertions require value receiver as `this`, pointer receiver as
-one explicit first parameter, exact `go/types.Selection` ownership, and no
+Artifact assertions require record value and pointer receivers as explicit
+first parameters, exact `go/types.Selection` ownership, and no
 prototype patch or duplicate top-level twin. Mutations force `extends` across
 a field-shadow/copy/nil counterexample, use virtual target selection for an
 ordinary concrete call, or copy every receiver unconditionally. A provider-
@@ -667,7 +685,15 @@ Check canonical records with direct scalar and nested record fields through
 construction, pointer loads, independent copying and mutation. Exercise
 repeated children, aliases, embedding and a recursive pointer. A concrete
 identity element passed through an open generic container needs no marker;
-an element requiring a value method still needs its marker and its view.
+this includes a concrete record with value methods, even inside another
+record. Exercise a static value receiver, bound and unbound calls, interface
+dispatch and a receiver copy that escapes. A genuine nonidentity element
+such as a record with a blank slot still needs its marker and its view.
+Compare generic nested records containing slices, pointers and maps to Go,
+including address retention, shared slice data, bound and unbound methods,
+and independent receiver copies. Require the same direct layout at open and
+concrete uses. A field containing a type parameter by value, or a nested
+record containing such a field, must keep the projection for all uses.
 Require identity in both storage
 projections, no per-read allocation or accessors, strict rejection between
 distinct named records and ordinary views for real instance methods and
@@ -896,8 +922,10 @@ The gate exact-joins every concretization to one
 its source-substituted signature. Direct generic bodies remain one definition.
 Concretization count grows with distinct necessary instances, not calls.
 
-The same gate separately counts concrete inline operations and standalone
-generic-capability files. Ordinary exact zero/copy/arithmetic/comparison/
+The same gate distinguishes private facade operations from standalone
+generic-capability files. Exercise ordinary and local types, verify the kernel
+receives stable typed references rather than fresh operation closures, and
+check that repeated operations still produce independent results. Ordinary exact zero/copy/arithmetic/comparison/
 conversion/storage/index/slice operations must contribute zero standalone
 files; only a fixture's explicitly shared constraint-method or deferred
 registry owners may remain. Every call, value, method, provider, and nested
@@ -1277,10 +1305,14 @@ module and rebuilding removes its emitted JavaScript and declaration files.
 Constant verification includes an executing two-file same-package cycle where
 a defined-basic constant depends on its class while a method in the class file
 uses that constant. The emitted source artifact must contain a deferred typed
-value thunk, the package assembly must expose an ordinary `const`, strict ESM
+value thunk, the package assembly must expose the initialized value, strict ESM
 must typecheck, and Node execution must match Go. A direct eager constructor in
 the provider file is the required mutation foil. Large-value scaling separately
 proves payload bytes are materialized once rather than once per use.
+In contrast, prove same- and cross-package defined fixed integer constants
+use direct bindings, with no thunk or package initializer. Check named,
+folded, signed and untyped literal keys and a reached dynamic case in both
+forms of native switch selection, comparing results and effects with Go.
 
 ## Environment And Obligation Proof
 

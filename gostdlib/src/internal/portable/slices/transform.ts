@@ -86,7 +86,7 @@ export function CompactFunc<S, E, EStorage>(
     return source;
   }
   if (equal === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return compact(
     fromSlice,
@@ -186,7 +186,7 @@ export function DeleteFunc<S, E, EStorage>(
   predicate: Predicate<E>,
 ): S {
   if (predicate === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   const values = toSlice(source);
   let write = 0;

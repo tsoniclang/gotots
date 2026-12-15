@@ -63,7 +63,7 @@ export const Reader = Object.freeze({
 
 function requireReader(receiver: Reader | undefined): Reader {
   if (receiver === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return receiver;
 }
@@ -96,7 +96,7 @@ export class Scanner {
 
 function requireScanner(receiver: Scanner | undefined): Scanner {
   if (receiver === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return receiver;
 }
@@ -154,7 +154,7 @@ export const Writer = Object.freeze({
 
 function requireWriter(receiver: Writer | undefined): Writer {
   if (receiver === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   return receiver;
 }

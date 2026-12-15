@@ -88,7 +88,7 @@ func TestNamedStructOperationsAreUniqueAndOwnedByClass(t *testing.T) {
 		t,
 		source,
 		"Box",
-		[]string{"$zero", "$copy", "$equal", "$assign"},
+		[]string{"$zero", "$copy", "$equal", "$assign", "WithX"},
 	)
 	assertStaticOperationSequence(
 		t,
@@ -110,9 +110,7 @@ func TestNamedStructValuesDirectProfileUsesDirectConstruction(t *testing.T) {
 		},
 	))
 	for _, name := range []string{
-		"NewBox",
 		"CompositeArgument",
-		"CompositeCalls",
 		"CompositeSecondArgument",
 		"CompositeField",
 	} {
@@ -124,8 +122,23 @@ func TestNamedStructValuesDirectProfileUsesDirectConstruction(t *testing.T) {
 			t.Fatalf("%s statement = %T, want direct return", name, statements[0])
 		}
 	}
-	direct := targetFunction(t, source, "CompositeCalls").
-		Body().(tsgo.Block).Statements()[0].(tsgo.ReturnStatement).
+	box := targetFunction(t, source, "NewBox").Body().(tsgo.Block).Statements()
+	if len(box) != 2 {
+		t.Fatalf("NewBox statements = %d, want the leading evaluation and a direct return", len(box))
+	}
+	capturedValue(t, box[0])
+	if _, ok := box[1].(tsgo.ReturnStatement).Expression().(tsgo.NewExpression); !ok {
+		t.Fatal("NewBox did not return a direct construction")
+	}
+	calls := targetFunction(t, source, "CompositeCalls").Body().(tsgo.Block).Statements()
+	if len(calls) != 2 {
+		t.Fatalf("CompositeCalls statements = %d, want one capture and a direct return", len(calls))
+	}
+	first := capturedValue(t, calls[0]).(tsgo.CallExpression)
+	if targetName(first.Expression()) != "DirectVisible" {
+		t.Fatal("direct constructor did not begin with the first source call")
+	}
+	direct := calls[1].(tsgo.ReturnStatement).
 		Expression().(tsgo.PropertyAccessExpression).Expression().(tsgo.NewExpression)
 	if targetName(direct.Expression()) != "Point" || len(direct.Arguments()) != 2 {
 		t.Fatal("direct constructor is not one source-named positional new Point")
@@ -133,8 +146,9 @@ func TestNamedStructValuesDirectProfileUsesDirectConstruction(t *testing.T) {
 	if targetName(direct.Arguments()[0].(tsgo.CallExpression).Expression()) != "DirectX" {
 		t.Fatal("direct constructor did not select declaration-order X")
 	}
-	if targetName(direct.Arguments()[1].(tsgo.CallExpression).Expression()) != "DirectVisible" {
-		t.Fatal("direct constructor did not select declaration-order Visible")
+	captured := calls[0].(tsgo.VariableStatement).DeclarationList().Declarations()[0]
+	if targetName(direct.Arguments()[1]) != targetName(captured.Name()) {
+		t.Fatal("direct constructor did not place the captured Visible value")
 	}
 }
 
@@ -210,39 +224,39 @@ func TestNamedStructValuesUseStaticallySelectedClassOperations(t *testing.T) {
 	source := structTargetSource(t, compileStructFixture(t))
 	invoke := targetFunction(t, source, "Invoke")
 	call := invoke.Body().(tsgo.Block).Statements()[0].(tsgo.ReturnStatement).Expression().(tsgo.CallExpression)
-	if receiver, member := targetProperty(call.Expression()); receiver != "value" ||
+	if receiver, member := targetProperty(call.Expression()); receiver != "Box" ||
 		member != "WithX" {
-		t.Fatalf("receiver call target = %s.%s, want value.WithX", receiver, member)
+		t.Fatalf("receiver call target = %s.%s, want Box.WithX", receiver, member)
 	}
-	if len(call.Arguments()) != 1 || targetName(call.Arguments()[0]) != "next" {
+	if len(call.Arguments()) != 2 || targetName(call.Arguments()[0]) != "value" || targetName(call.Arguments()[1]) != "next" {
 		t.Fatal("value-receiver copy leaked into the call site")
 	}
 
 	class := targetClass(t, source, "Box")
 	method := targetMethod(t, class, "WithX")
-	if hasModifier(method.Modifiers(), tsgo.SyntaxKindStaticKeyword) {
-		t.Fatal("value receiver method was emitted as a static class member")
+	if !hasModifier(method.Modifiers(), tsgo.SyntaxKindStaticKeyword) {
+		t.Fatal("record dispatch requires a class-owned static method")
 	}
-	if len(method.Parameters()) != 1 || targetName(method.Parameters()[0].Name()) != "value" {
-		t.Fatal("value receiver remained an explicit target parameter")
+	if len(method.Parameters()) != 2 || targetName(method.Parameters()[0].Name()) != "box" || targetName(method.Parameters()[1].Name()) != "value" {
+		t.Fatal("record receiver must precede the source arguments")
 	}
 	methodStatements := method.Body().(tsgo.Block).Statements()
 	if len(methodStatements) != 3 {
 		t.Fatalf("receiver body statements = %d, want copy, source store, and return", len(methodStatements))
 	}
-	copyDeclaration, ok := methodStatements[0].(tsgo.VariableStatement)
+	copyDeclaration, ok := methodStatements[0].(tsgo.ExpressionStatement)
 	if !ok {
-		t.Fatalf("receiver copy statement = %T, want variable declaration", methodStatements[0])
+		t.Fatalf("receiver copy statement = %T, want assignment", methodStatements[0])
 	}
-	copy := copyDeclaration.DeclarationList().Declarations()[0]
-	copyCall, ok := copy.Initializer().(tsgo.CallExpression)
-	if !ok || targetName(copy.Name()) != "box" {
+	copy, ok := copyDeclaration.Expression().(tsgo.BinaryExpression)
+	if !ok || copy.OperatorToken().Kind() != tsgo.SyntaxKindEqualsToken || targetName(copy.Left()) != "box" {
 		t.Fatal("value receiver does not begin with its local Go copy")
 	}
+	copyCall := copy.Right().(tsgo.CallExpression)
 	if receiver, member := targetProperty(copyCall.Expression()); receiver != "Box" ||
 		member != "$copy" || len(copyCall.Arguments()) != 1 ||
-		copyCall.Arguments()[0].Kind() != tsgo.SyntaxKindThisKeyword {
-		t.Fatal("value receiver copy is not Box.$copy(this)")
+		targetName(copyCall.Arguments()[0]) != "box" {
+		t.Fatal("value receiver copy is not Box.$copy(box)")
 	}
 	if _, ok := methodStatements[1].(tsgo.ExpressionStatement); !ok {
 		t.Fatal("receiver source store is absent after the copy")

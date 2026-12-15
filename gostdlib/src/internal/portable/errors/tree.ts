@@ -102,7 +102,7 @@ export class JoinedError extends MultipleCauses {
     const causes = this.Unwrap();
     const messages: string[] = [];
     for (let index = 0; index < causes.length; index++) {
-      const cause = causes.get(index) ?? GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+      const cause = causes.get(index) ?? GoPanic.nilPointer();
       const message = cause.Error();
       if (causes.length === 1) {
         return message;

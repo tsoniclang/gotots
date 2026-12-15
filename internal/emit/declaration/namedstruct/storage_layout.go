@@ -71,7 +71,7 @@ func emitLayout(
 		context.Factory().Identifier(storageName),
 		typeArguments,
 	)
-	kind, err := storageLayout(context, sourceType, len(selected), len(typeParameters) != 0)
+	kind, err := storageLayout(context, sourceType, len(selected))
 	if err != nil {
 		return layoutEmission{}, err
 	}
@@ -107,9 +107,9 @@ func emitLayout(
 	}, nil
 }
 
-func storageLayout(context api.Context, sourceType types.Type, fields int, generic bool) (recordLayout, error) {
+func storageLayout(context api.Context, sourceType types.Type, fields int) (recordLayout, error) {
 	structure, ok := sourceType.Underlying().(*types.Struct)
-	if !ok || generic || fields != structure.NumFields() {
+	if !ok || fields != structure.NumFields() {
 		return projectedStorage, nil
 	}
 	direct, err := namedstructstorage.Identity(context, sourceType)

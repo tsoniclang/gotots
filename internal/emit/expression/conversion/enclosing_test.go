@@ -106,12 +106,50 @@ func Recover(tag *Tag) *Container { return (*Container)(unsafe.Pointer(tag)) }
 	}
 }
 
+func TestGenericInverseRegistersOnlyTheSelectedOwner(test *testing.T) {
+	loaded := loadMemoryStorageCase(test, `
+type Header struct{ Kind int }
+type Base struct{ Header }
+type Owner struct{ Base; Value int }
+type Peer struct{ Base; Value int }
+func Address(record *Owner) *Header {
+	record.Kind = 1
+	return &record.Header
+}
+func Plain(record *Peer) *Header { return &record.Header }
+func recoverAs[T any](header *Header) *T { return (*T)(unsafe.Pointer(header)) }
+func Recover(header *Header) *Owner { return recoverAs[Owner](header) }
+`)
+	roots, err := emit.ExportedAPIRoots(loaded)
+	if err != nil {
+		test.Fatal(err)
+	}
+	emission, err := emit.Compile(loaded.Program(), roots)
+	if err != nil {
+		test.Fatal(err)
+	}
+	_, _, printed := printConversions(test, test.TempDir(), emission)
+	if !strings.Contains(printed, "Owner__from_conversion.$enclosing(") {
+		test.Fatal("the generic cast did not select the enclosing owner")
+	}
+	if !strings.Contains(printed, "Owner.$prefix(") {
+		test.Fatal("a later inverse cast did not register the promoted header address")
+	}
+	if !strings.Contains(printed, "record ?? GoPanic.nilPointer()") ||
+		strings.Count(printed, "invalid memory address or nil pointer dereference") != 1 {
+		test.Fatal("the field guard must not carry a copy of the failure message")
+	}
+	if strings.Contains(printed, "Peer.$prefix(") || strings.Count(printed, "const enclosingLocations") != 1 {
+		test.Fatal("taking a field address should not demand an inverse")
+	}
+}
+
 func TestStoredRecordAddressUsesItsExactLayout(test *testing.T) {
 	loaded := loadMemoryStorageCase(test, `
 type Header struct{ Value int }
 type Alias = Header
 type Outer struct{ Alias; Other Header; Mixed Mixed }
-type Measured struct{ Value int }
+type Measured struct{ Value int; _ uint32 }
 func (m Measured) Read() int { return m.Value }
 type Mixed struct{ Child Measured }
 func Head(x *Outer) *Header { return &x.Alias }

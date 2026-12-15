@@ -164,7 +164,7 @@ export function Backward<S, E, EStorage>(
   return new Seq2<int, E>((yieldValue): void => {
     for (let index = values.length - 1; index >= 0; index--) {
       if (yieldValue === undefined) {
-        GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+        GoPanic.nilPointer();
       }
       if (!yieldValue(integerFromHost(index), readElement(values, index, copyElement, fromStorage))) {
         return;
@@ -221,7 +221,7 @@ export function Values<S, E, EStorage>(
   const values = toSlice(source);
   return new Seq<E>((yieldValue): void => {
     if (yieldValue === undefined) {
-      GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+      GoPanic.nilPointer();
     }
     for (let index = 0; index < values.length; index += 1) {
       if (!yieldValue(readElement(values, index, copyElement, fromStorage))) {
@@ -236,7 +236,7 @@ function runSequence<T>(
   yieldValue: (value: T) => bool,
 ): void {
   if (sequence.value === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   sequence.value(yieldValue);
 }

@@ -39,7 +39,7 @@ func groupFields(
 		groups[index] = append(group, position)
 	}
 	var before []tsgo.Statement
-	if captureThrough >= 0 && context.EvaluationOrder() == api.EvaluationOrderPreserveGo {
+	if captureThrough >= 0 {
 		var err error
 		before, err = captureElements(context, elements[:captureThrough+1])
 		if err != nil {

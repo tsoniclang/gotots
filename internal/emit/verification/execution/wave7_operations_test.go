@@ -109,7 +109,7 @@ func assertGenericMethodAdapterShape(t *testing.T, printed string) {
 	for _, required := range []string{
 		"export function AuditGenericMethodAdapters",
 		"$go$binary_equal$",
-		"Same$kernel",
+		"static Same$kernel<",
 		"ComparableBox$Same$int32",
 		"=>",
 	} {
@@ -124,12 +124,14 @@ func assertGenericMethodAdapterShape(t *testing.T, printed string) {
 		t.Fatalf("generic method adapter uses dynamic callable APIs:\n%s", printed)
 	}
 	ordinaryKernelCapability := regexp.MustCompile(
-		`\.Same\$kernel\(\(\$argument0: int32, \$argument1: int32\): bool =>`,
+		`\.Same\$kernel<int32>\([$\w]+, (op[0-9]*),`,
 	)
-	if count := len(ordinaryKernelCapability.FindAllString(printed, -1)); count != 1 {
+	matches := ordinaryKernelCapability.FindAllStringSubmatch(printed, -1)
+	if len(matches) != 1 || !strings.Contains(printed,
+		"\nfunction "+matches[0][1]+"($argument0: int32, $argument1: int32): bool {") {
 		t.Fatalf(
-			"generic method ordinary kernel ABI has %d capability calls, want 1:\n%s",
-			count,
+			"generic method requires one shared typed operation, got %d references:\n%s",
+			len(matches),
 			printed,
 		)
 	}

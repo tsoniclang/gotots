@@ -76,7 +76,7 @@ export function EqualFunc<M1, M2, K, L, R>(
   equal: Equality<L, R>,
 ): bool {
   if (equal === undefined) {
-    GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    GoPanic.nilPointer();
   }
   const leftValue = leftMap(left);
   const rightValue = rightMap(right);
@@ -106,7 +106,7 @@ export function Keys<M, K, V>(
   const sourceValue = sourceMap(source);
   return new Seq<K>((yieldValue): void => {
     if (yieldValue === undefined) {
-      GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+      GoPanic.nilPointer();
     }
     for (const key of sourceValue.keys()) {
       if (!yieldValue(copyKey(key))) {
@@ -124,7 +124,7 @@ export function Values<M, K, V>(
   const sourceValue = sourceMap(source);
   return new Seq<V>((yieldValue): void => {
     if (yieldValue === undefined) {
-      GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+      GoPanic.nilPointer();
     }
     for (const key of sourceValue.keys()) {
       if (!yieldValue(copyValue(sourceValue.lookup(key)))) {

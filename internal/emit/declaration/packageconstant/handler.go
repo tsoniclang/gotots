@@ -89,7 +89,7 @@ func emitTypedBinding(
 	sourceName *ast.Ident,
 	selected *types.Const,
 ) (api.DeclarationEmission, error) {
-	if constantbinding.RequiresDeferredBinding(selected) {
+	if context.Names().RequiresDeferredBinding(selected) {
 		deferred, err := constantbinding.EmitDeferredBinding(
 			context,
 			children,

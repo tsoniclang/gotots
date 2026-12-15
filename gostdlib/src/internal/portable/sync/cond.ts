@@ -85,7 +85,7 @@ function requireCond(receiver: Cond | undefined): Cond {
 
 function requireLocker(locker: Locker | undefined): Locker {
   if (locker === undefined) {
-    return GoPanic.raiseRuntime("invalid memory address or nil pointer dereference");
+    return GoPanic.nilPointer();
   }
   return locker;
 }
