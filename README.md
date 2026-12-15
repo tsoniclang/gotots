@@ -20,6 +20,22 @@ strict ESM TypeScript
 There is no custom semantic IR, planning IR, lowering IR, or text emitter.
 The governing contract is [`docs/spec/`](docs/spec/README.md).
 
+## Compiler and project boundaries
+
+GoToTS translates the selected Go program. The pinned TS-Go tools supply
+the output syntax, printer and TypeScript checks; compiling those tools as
+input grants their Go packages no privileges. The optional Go ABI plugin
+describes source layouts to consumers, not rules for a particular input.
+
+General optimizations must preserve the selected language contract for
+every input. A profile is not permission to reorder effects. For example,
+`Pair{Right: next(), Left: next()}` must call `next` for `Right` first,
+even when the constructor takes `Left` first. Project-specific algorithms
+and assumptions belong in explicitly selected project implementations,
+not in checks for a package name, identifier or observed usage pattern.
+An optimized implementation must preserve observable behavior across
+callers, including aliases shared with any individually replaced routines.
+
 ## Replace Go functions in TypeScript
 
 Set `implementations.root` to a dedicated directory, for example

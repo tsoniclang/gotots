@@ -738,9 +738,18 @@ function NewPoint(): Point {
 
 The constructor's parameters are the complete declaration field set and create
 the fields directly without an argument-object allocation. Under the
-preserve-Go profile, the call captures only the expressions needed to retain
-source evaluation order before placing arguments in declaration order. The
-direct profile omits those captures by explicit project choice. If a later
+preserve-Go profile, the call captures the source prefix affected by
+declaration-order placement. The direct profile can shorten this prefix only
+when the remaining evaluations stay in source order. For example,
+`Pair{Right: next(2), Left: next(1)}` captures the right operand before
+calling the positional constructor with the left operand. Constant fields
+need not constrain the order, and reordering only simple identifier reads
+without intervening effects needs no temporary. Promoted fields interleaved
+with another group must be evaluated before regrouping in either profile.
+Likewise, the first argument of `complex` precedes prerequisite statements
+of the second, and a compound update evaluates a potentially effectful
+right operand after securing its target but before reading that location.
+If a later
 semantic demand selects canonical storage, every subscribed construction is
 rebuilt to the stable public storage factory instead:
 

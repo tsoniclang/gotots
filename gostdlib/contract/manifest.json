@@ -13,7 +13,7 @@
     "noasm"
   ],
   "runtimeDigest": "49901b19ebbd819543a90eabb0cf115c03688cf14527f5b250765b243bc77545",
-  "providerDigest": "fd30868cee3426c8ac38183d8509e9f6915b76fd037ff7bf1b7db2de9090979f",
+  "providerDigest": "8164a622e23ff0b5428e8b4541bc5565ca78c6ee3f3e9739be6de233e1733727",
   "modules": [
     {
       "goImportPath": "bufio",
@@ -15786,7 +15786,7 @@
           "targetFingerprint": "6615ec43b81c6d443b6b6518ebce18cf9a6a16dbb7ff501c76ad4ccc095ecedc",
           "disposition": "implemented",
           "implementationSites": [
-            "src/internal/portable/sync/map.ts#Map@50"
+            "src/internal/portable/sync/map.ts#Map@57"
           ]
         },
         {
@@ -15947,10 +15947,10 @@
           "targetFingerprint": "a9bcd9bc81a89a10d7275c2916c1097c97b20bcf318d415ca844fa15ca17d361",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/sync/map.ts#Map@50"
+            "src/internal/portable/sync/map.ts#Map@57"
           ],
           "implementationSites": [
-            "src/internal/portable/sync/map.ts#Clear@149"
+            "src/internal/portable/sync/map.ts#Clear@159"
           ]
         },
         {
@@ -15966,11 +15966,10 @@
           "targetFingerprint": "db8459b03a0f5b5fceecf0ab97458092d47edd63358043d91c11eb60a2cb374f",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/sync/map.ts#LoadAndDelete@208",
-            "src/internal/portable/sync/map.ts#Map@50"
+            "src/internal/portable/sync/map.ts#Map@57"
           ],
           "implementationSites": [
-            "src/internal/portable/sync/map.ts#Delete@178"
+            "src/internal/portable/sync/map.ts#Delete@187"
           ]
         },
         {
@@ -15986,11 +15985,10 @@
           "targetFingerprint": "d448225c4795b5a967f80bd00c9826abcb56e63569f2bb90ee368116ed31f2dc",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/sync/map.ts#Map@50",
-            "src/internal/runtime/interface.ts#goInterfaceEqual@10"
+            "src/internal/portable/sync/map.ts#Map@57"
           ],
           "implementationSites": [
-            "src/internal/portable/sync/map.ts#Load@315"
+            "src/internal/portable/sync/map.ts#Load@289"
           ]
         },
         {
@@ -16006,11 +16004,10 @@
           "targetFingerprint": "ca45cae8bdab2d95b9b17d2b0dda4053e4d1e5882b277170e7bd66b72043a60e",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/sync/map.ts#Map@50",
-            "src/internal/runtime/interface.ts#goInterfaceEqual@10"
+            "src/internal/portable/sync/map.ts#Map@57"
           ],
           "implementationSites": [
-            "src/internal/portable/sync/map.ts#LoadAndDelete@208"
+            "src/internal/portable/sync/map.ts#LoadAndDelete@223"
           ]
         },
         {
@@ -16026,11 +16023,10 @@
           "targetFingerprint": "afd91d25f19e0941393b79dc2703796e7a26d2c79cad99e1c70caaf9cd5644d3",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/sync/map.ts#Map@50",
-            "src/internal/runtime/interface.ts#goInterfaceEqual@10"
+            "src/internal/portable/sync/map.ts#Map@57"
           ],
           "implementationSites": [
-            "src/internal/portable/sync/map.ts#LoadOrStore@392"
+            "src/internal/portable/sync/map.ts#LoadOrStore@355"
           ]
         },
         {
@@ -16052,10 +16048,10 @@
           "targetFingerprint": "1aaf391bcfb0fa39b91d327ad84bd9b6364f7c2ced5f9ff5155da6945449deb5",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/sync/map.ts#Map@50"
+            "src/internal/portable/sync/map.ts#Map@57"
           ],
           "implementationSites": [
-            "src/internal/portable/sync/map.ts#Range@497"
+            "src/internal/portable/sync/map.ts#Range@428"
           ]
         },
         {
@@ -16071,11 +16067,10 @@
           "targetFingerprint": "51b855edf1cf603a3948c0e2bbd402358272c3d4358a1565350ea81e70970983",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/sync/map.ts#Map@50",
-            "src/internal/runtime/interface.ts#goInterfaceEqual@10"
+            "src/internal/portable/sync/map.ts#Map@57"
           ],
           "implementationSites": [
-            "src/internal/portable/sync/map.ts#Store@582"
+            "src/internal/portable/sync/map.ts#Store@562"
           ]
         },
         {
@@ -29149,8 +29144,8 @@
       "identity": "src/internal/facets/named-sync.ts#SyncMapOperations@169",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/sync/map.ts#$assign@98",
-        "src/internal/portable/sync/map.ts#$copy@67",
+        "src/internal/portable/sync/map.ts#$assign@109",
+        "src/internal/portable/sync/map.ts#$copy@78",
         "src/sync.ts#Map@16"
       ]
     },
@@ -35026,15 +35021,15 @@
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/portable/sync/map.ts#$assign@98",
+      "identity": "src/internal/portable/sync/map.ts#$assign@109",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/portable/sync/map.ts#$copy@67",
+      "identity": "src/internal/portable/sync/map.ts#$copy@78",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/sync/map.ts#$assign@98",
-        "src/internal/portable/sync/map.ts#Map@50"
+        "src/internal/portable/sync/map.ts#$assign@109",
+        "src/internal/portable/sync/map.ts#Map@57"
       ]
     },
     {
@@ -37460,5 +37455,5 @@
       "disposition": "implemented"
     }
   ],
-  "manifestDigest": "0253c3ec878610f4ca21f11d2c3f50926b47db1ce78ceb67bda306d12429940c"
+  "manifestDigest": "252ee544cbd66642dc6425a060295126fd94846d286f330b996b39913364c263"
 }

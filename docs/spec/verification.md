@@ -502,6 +502,13 @@ omit result normalization must change the Go differential.
 Broad ownership inspection must find one number width/sign normalization
 implementation shared by result and conversion paths.
 
+Exercise both evaluation profiles against native Go with effectful
+out-of-order keyed fields, promoted fields interleaved with other fields,
+prerequisites in a second complex component, and a compound update whose
+right-hand call mutates its destination. Verify the effect trace as well as
+the returned value. A constructor retaining declaration-order arguments is
+not sufficient evidence of source evaluation order.
+
 The `number` and `fixed64-bigint` profiles retain direct narrow/native number
 carriers and are checked against an artifact-shape gate. Wide normalization
 requires exactly one demand-generated definition per selected signedness rather

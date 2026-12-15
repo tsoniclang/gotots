@@ -75,7 +75,7 @@ func emitCompound(
 		if err != nil {
 			return api.StatementEmission{}, err
 		}
-		if len(value.Before()) == 0 {
+		if len(value.Before()) == 0 && value.IsSimpleValue() {
 			expression := context.Factory().BinaryExpression(
 				nil,
 				target.Value(),
@@ -157,7 +157,7 @@ func emitCustomCompound(
 			return api.StatementEmission{}, err
 		}
 	}
-	if context.EvaluationOrder() == api.EvaluationOrderPreserveGo {
+	if context.EvaluationOrder() == api.EvaluationOrderPreserveGo || !right.IsSimpleValue() {
 		right, err = captureCompoundRight(context, right)
 		if err != nil {
 			return api.StatementEmission{}, err

@@ -110,9 +110,7 @@ func TestNamedStructValuesDirectProfileUsesDirectConstruction(t *testing.T) {
 		},
 	))
 	for _, name := range []string{
-		"NewBox",
 		"CompositeArgument",
-		"CompositeCalls",
 		"CompositeSecondArgument",
 		"CompositeField",
 	} {
@@ -124,8 +122,23 @@ func TestNamedStructValuesDirectProfileUsesDirectConstruction(t *testing.T) {
 			t.Fatalf("%s statement = %T, want direct return", name, statements[0])
 		}
 	}
-	direct := targetFunction(t, source, "CompositeCalls").
-		Body().(tsgo.Block).Statements()[0].(tsgo.ReturnStatement).
+	box := targetFunction(t, source, "NewBox").Body().(tsgo.Block).Statements()
+	if len(box) != 2 {
+		t.Fatalf("NewBox statements = %d, want the leading evaluation and a direct return", len(box))
+	}
+	capturedValue(t, box[0])
+	if _, ok := box[1].(tsgo.ReturnStatement).Expression().(tsgo.NewExpression); !ok {
+		t.Fatal("NewBox did not return a direct construction")
+	}
+	calls := targetFunction(t, source, "CompositeCalls").Body().(tsgo.Block).Statements()
+	if len(calls) != 2 {
+		t.Fatalf("CompositeCalls statements = %d, want one capture and a direct return", len(calls))
+	}
+	first := capturedValue(t, calls[0]).(tsgo.CallExpression)
+	if targetName(first.Expression()) != "DirectVisible" {
+		t.Fatal("direct constructor did not begin with the first source call")
+	}
+	direct := calls[1].(tsgo.ReturnStatement).
 		Expression().(tsgo.PropertyAccessExpression).Expression().(tsgo.NewExpression)
 	if targetName(direct.Expression()) != "Point" || len(direct.Arguments()) != 2 {
 		t.Fatal("direct constructor is not one source-named positional new Point")
@@ -133,8 +146,9 @@ func TestNamedStructValuesDirectProfileUsesDirectConstruction(t *testing.T) {
 	if targetName(direct.Arguments()[0].(tsgo.CallExpression).Expression()) != "DirectX" {
 		t.Fatal("direct constructor did not select declaration-order X")
 	}
-	if targetName(direct.Arguments()[1].(tsgo.CallExpression).Expression()) != "DirectVisible" {
-		t.Fatal("direct constructor did not select declaration-order Visible")
+	captured := calls[0].(tsgo.VariableStatement).DeclarationList().Declarations()[0]
+	if targetName(direct.Arguments()[1]) != targetName(captured.Name()) {
+		t.Fatal("direct constructor did not place the captured Visible value")
 	}
 }
 

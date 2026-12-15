@@ -76,10 +76,11 @@ One fact may have many references but one producer. A second workaround in the
 same semantic class reopens its owner.
 
 Source-owned named and anonymous structs have one ordinary public constructor
-whose parameters use canonical source-field names in declaration order. A
-direct profile calls it without an intermediate object. A preserve-Go profile
-captures only the source expressions needed before declaration-order argument
-placement. When exact demand selects canonical storage, source construction
+whose parameters use canonical source-field names in declaration order.
+Both profiles preserve source evaluation order when placing arguments.
+The direct profile can leave an ordered suffix inline; it cannot reverse
+calls, receiver updates or prerequisite statements. When exact demand selects
+canonical storage, source construction
 uses the class's public `$fromStorage` operation with the one already-required
 named storage object, including `{}` for an empty struct; it never reaches
 through a constructor whose implementation may be private.
@@ -1039,6 +1040,12 @@ required by Go. Insertions start a bucket with its first owned entry. Only
 deletion tracks the position in a collision chain; it drops a singleton
 bucket directly. No lookup exposes the stored entry to its caller.
 
+Hashed Go maps must validate dynamic keys even on a nil map. In
+`var values map[any]int; _ = values[[]int{}]` lookup panics rather than
+returning the zero value. The same applies to presence tests and deletion,
+including an interface inside an aggregate key. A nil store still fails
+as a nil assignment before hashing.
+
 Native storage compares the already-selected primitive carrier. Consequently,
 wide integer keys under the `number` profile retain that profile's declared
 precision collision envelope, including `uint64` values immediately above
@@ -1623,6 +1630,16 @@ profile reports the selected Node memory snapshot, not Go allocator samples.
 Under serial execution sync.OnceFunc, OnceValue and OnceValues share a single
 completion or panic. A tuple carrier is not shared mutable return storage.
 WithoutCancel carries parent values but never a deadline, done, error or cause.
+
+The serial `sync.Map` provider indexes keys by their Go interface hash and
+resolves collisions by Go interface equality. A fresh box of the same value
+finds the same mapping. Nil keys are valid, and a present nil value is
+distinct from a miss. Even a miss in an empty map hashes the key: an
+unhashable dynamic value must panic. Lookup, insertion and deletion must not
+compare unrelated hashes. Range visits at most one entry per key, permits
+mutation by its callback, and stops immediately on false. A nil callback
+fails only if a visit actually invokes it. Its order is
+unspecified. A used map cannot be copied.
 
 The Linux Node profile distinguishes a present empty environment entry from
 an absent entry. Paths at the filesystem boundary are Go string bytes. One

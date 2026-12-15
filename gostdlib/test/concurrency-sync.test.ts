@@ -1,4 +1,5 @@
 import { GoString } from "@gotots/runtime/string-value.js";
+import type { GoInterfaceValue } from "@gotots/runtime/interface-value.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { GoPanic } from "@gotots/runtime/panic.js";
@@ -202,6 +203,107 @@ test("sync Map and Pool preserve stored interface values", () => {
   Pool.Put(pool, first);
   assert.equal(Pool.Get(pool), first);
   assert.equal(Pool.Get(pool), second);
+});
+
+class MapKey extends ProviderInterfaceValue {
+  static readonly comparable = true;
+  comparisons = 0;
+
+  constructor(readonly id: number) {
+    super(MapKey);
+  }
+
+  override $go$hash(): number {
+    return this.id & 1023;
+  }
+
+  override $go$equal(other: GoInterfaceValue): boolean {
+    this.comparisons++;
+    return other instanceof MapKey && this.id === other.id;
+  }
+}
+
+class UnhashableKey extends ProviderInterfaceValue {
+  constructor() {
+    super({ comparable: false });
+  }
+
+  override $go$hash(): never {
+    return GoPanic.raiseRuntime("runtime error: hash of unhashable dynamic interface value");
+  }
+}
+
+test("sync Map.Range invokes a nil callback only for a present entry", () => {
+  const values = new SyncMap();
+  SyncMap.Range(values, undefined);
+  SyncMap.Store(values, undefined, undefined);
+  assert.throws(() => SyncMap.Range(values, undefined), panicWith(/nil function/));
+  SyncMap.Clear(values);
+  SyncMap.Range(values, undefined);
+});
+
+test("sync Map compares only candidates with the requested Go hash", () => {
+  const values = new SyncMap();
+  const keys = Array.from({ length: 1024 }, (_, index) => new MapKey(index));
+  for (const key of keys) SyncMap.Store(values, key, key);
+  assert.equal(keys.reduce((sum, key) => sum + key.comparisons, 0), 0);
+  for (const key of keys) {
+    const [found, present] = SyncMap.Load(values, new MapKey(key.id));
+    assert.equal(present, true);
+    assert.equal(found === key, true);
+    assert.equal(SyncMap.LoadOrStore(values, new MapKey(key.id), undefined)[0] === key, true);
+    assert.equal(SyncMap.LoadAndDelete(values, new MapKey(key.id))[0] === key, true);
+  }
+  assert.equal(keys.reduce((sum, key) => sum + key.comparisons, 0), 3 * keys.length);
+});
+
+test("sync Map distinguishes colliding boxed keys, nil keys and stored nil values", () => {
+  const values = new SyncMap();
+  const first = new MapKey(0);
+  const second = new MapKey(1024);
+  const third = new MapKey(2048);
+  SyncMap.Store(values, undefined, undefined);
+  SyncMap.Store(values, first, second);
+  assert.deepEqual(SyncMap.LoadOrStore(values, second, undefined), [undefined, false]);
+  SyncMap.Store(values, third, first);
+  SyncMap.Store(values, new MapKey(0), third);
+  assert.equal(SyncMap.Load(values, first)[0] === third, true);
+  assert.deepEqual(SyncMap.LoadAndDelete(values, new MapKey(1024)), [undefined, true]);
+  assert.deepEqual(SyncMap.Load(values, second), [undefined, false]);
+  assert.deepEqual(SyncMap.LoadAndDelete(values, undefined), [undefined, true]);
+  assert.equal(SyncMap.Load(values, third)[0] === first, true);
+  const seen = new Set<number>();
+  SyncMap.Range(values, (key) => {
+    assert.ok(key instanceof MapKey);
+    assert.equal(seen.has(key.id), false);
+    seen.add(key.id);
+    SyncMap.Delete(values, key);
+    return true;
+  });
+  assert.deepEqual(seen, new Set([0, 2048]));
+  SyncMap.Range(values, () => assert.fail("deleted entry survived range"));
+  SyncMap.Store(values, first, second);
+  SyncMap.Store(values, second, first);
+  let visits = 0;
+  SyncMap.Range(values, () => {
+    visits++;
+    return false;
+  });
+  assert.equal(visits, 1);
+  SyncMap.Clear(values);
+  assert.deepEqual(SyncMap.Load(values, second), [undefined, false]);
+});
+
+test("sync Map rejects unhashable keys even on an empty map", () => {
+  const values = new SyncMap();
+  const key = new UnhashableKey();
+  const unhashable = panicWith(/hash of unhashable/);
+  assert.throws(() => SyncMap.Load(values, key), unhashable);
+  assert.throws(() => SyncMap.Store(values, key, undefined), unhashable);
+  assert.throws(() => SyncMap.LoadOrStore(values, key, undefined), unhashable);
+  assert.throws(() => SyncMap.Delete(values, key), unhashable);
+  assert.throws(() => SyncMap.LoadAndDelete(values, key), unhashable);
+  SyncMap.Range(values, () => assert.fail("failed insertion published an entry"));
 });
 
 function panicWith(pattern: RegExp): (failure: object) => boolean {

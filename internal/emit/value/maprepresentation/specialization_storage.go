@@ -13,6 +13,16 @@ func (b specializationBuilder) matchesEntry(key tsgo.Expression) tsgo.Expression
 	)
 }
 
+func (b specializationBuilder) nilMapMiss(key tsgo.Expression, result tsgo.Expression) tsgo.Block {
+	if !b.dynamicKey {
+		return b.returnBlock(result)
+	}
+	return b.factory.Block([]tsgo.Statement{
+		b.factory.ExpressionStatement(b.staticCall(specializationHashOperation, key)),
+		b.factory.ReturnStatement(result),
+	}, true)
+}
+
 func (b specializationBuilder) findMethod() tsgo.MethodDeclaration {
 	buckets := b.id("buckets")
 	bucket := b.id("bucket")
@@ -29,7 +39,7 @@ func (b specializationBuilder) findMethod() tsgo.MethodDeclaration {
 		),
 		b.factory.IfStatement(
 			b.undefined(buckets),
-			b.returnBlock(b.id("undefined")),
+			b.nilMapMiss(b.id("key"), b.id("undefined")),
 			nil,
 		),
 		b.variable(
@@ -249,7 +259,7 @@ func (b specializationBuilder) deleteMethod() tsgo.MethodDeclaration {
 		),
 		b.factory.IfStatement(
 			b.undefined(buckets),
-			b.factory.Block([]tsgo.Statement{b.factory.ReturnStatement(nil)}, true),
+			b.nilMapMiss(storageKey, nil),
 			nil,
 		),
 		b.variable(tsgo.NodeFlagsConst, "hash", nil, b.staticCall(specializationHashOperation, storageKey)),

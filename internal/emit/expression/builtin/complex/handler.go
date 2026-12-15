@@ -6,6 +6,7 @@ import (
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
 	constantvalue "github.com/tsoniclang/gotots/internal/emit/constant"
+	builtinargument "github.com/tsoniclang/gotots/internal/emit/expression/builtin/argument"
 	runtimecomplex "github.com/tsoniclang/gotots/internal/emit/runtime/complex"
 	definedtype "github.com/tsoniclang/gotots/internal/emit/type/defined"
 	complexvalue "github.com/tsoniclang/gotots/internal/emit/value/complex"
@@ -93,19 +94,17 @@ func emitConstruct(
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	firstValue, before, err := orderedFirst(
-		context,
-		first,
-		second,
-	)
-	if err != nil {
-		return api.ExpressionEmission{}, err
+	if len(second.Before()) != 0 {
+		first, err = builtinargument.Capture(context, first)
+		if err != nil {
+			return api.ExpressionEmission{}, err
+		}
 	}
-	before = append(before, second.Before()...)
+	before := append(first.Before(), second.Before()...)
 	target, err := complexvalue.Construct(
 		context,
 		carrier,
-		firstValue,
+		first.Value(),
 		second.Value(),
 		api.CombineRequests(first.Requests(), second.Requests())...,
 	)
@@ -117,40 +116,6 @@ func emitConstruct(
 		target.Value(),
 		target.Requests(),
 	)
-}
-
-func orderedFirst(
-	context api.Context,
-	first api.ExpressionEmission,
-	second api.ExpressionEmission,
-) (tsgo.Expression, []tsgo.Statement, error) {
-	before := first.Before()
-	if context.EvaluationOrder() != api.EvaluationOrderPreserveGo ||
-		len(second.Before()) == 0 {
-		return first.Value(), before, nil
-	}
-	name, err := context.Names().Temporary(api.TemporaryCallArgument)
-	if err != nil {
-		return nil, nil, err
-	}
-	before = append(
-		before,
-		context.Factory().VariableStatement(
-			nil,
-			context.Factory().VariableDeclarationList(
-				[]tsgo.VariableDeclaration{
-					context.Factory().VariableDeclaration(
-						context.Factory().Identifier(name),
-						nil,
-						nil,
-						first.Value(),
-					),
-				},
-				tsgo.NodeFlagsConst,
-			),
-		),
-	)
-	return context.Factory().Identifier(name), before, nil
 }
 
 func emitComponent(

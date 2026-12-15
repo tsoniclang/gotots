@@ -75,7 +75,7 @@ func Build(first int32, second bool) Record {
 }
 
 func TestNamedConstructionOrderMatchesGoWithoutUnneededCaptures(t *testing.T) {
-	project, emission := compileValueSourceProgramWithOptions(t, `package valuesource
+	const sourceText = `package valuesource
 
 var trace int32
 
@@ -94,7 +94,8 @@ func Run(fieldValue int32) int32 {
 	value := Record{Second: mark(2), First: mark(1)}
 	return trace*100 + value.First*10 + value.Second
 }
-`, emit.Options{
+`
+	project, emission := compileValueSourceProgramWithOptions(t, sourceText, emit.Options{
 		IntegerRepresentation: emit.IntegerRepresentationNumber,
 		EvaluationOrder:       emit.EvaluationOrderPreserveGo,
 	})
@@ -127,10 +128,15 @@ func Run(fieldValue int32) int32 {
 	}
 
 	compareValueSourceRun(t, project, emission)
+	project, emission = compileValueSourceProgramWithOptions(t, sourceText, emit.Options{
+		IntegerRepresentation: emit.IntegerRepresentationNumber,
+		EvaluationOrder:       emit.EvaluationOrderDirect,
+	})
+	compareValueSourceRun(t, project, emission)
 }
 
 func TestPromotedLiteralPreservesLeafTypesAndOrder(t *testing.T) {
-	project, emission := compileValueSourceProgram(t, `package valuesource
+	const sourceText = `package valuesource
 
 type Inner[T any] struct { Left, Right, Omitted T }
 type Pair = Inner[int32]
@@ -152,8 +158,67 @@ func Run(seed int32) int32 {
 	return trace*100000 + value.Left*10000 + value.Tag*1000 + value.Right*100 +
 		other[0].Left*10 + other[0].Tag + value.Omitted + other[0].Right
 }
-`)
+`
+	project, emission := compileValueSourceProgram(t, sourceText)
 	compareValueSourceRun(t, project, emission)
+	project, emission = compileValueSourceProgramWithOptions(t, sourceText, emit.Options{
+		IntegerRepresentation: emit.IntegerRepresentationNumber,
+		EvaluationOrder:       emit.EvaluationOrderDirect,
+	})
+	compareValueSourceRun(t, project, emission)
+}
+
+func TestComplexComponentsRespectSecondArgumentPrerequisites(t *testing.T) {
+	compareOrderProfiles(t, `package valuesource
+
+type Pair struct { Left, Right float64 }
+var trace int32
+
+func component(value int32) float64 {
+	trace = trace*10 + value
+	return float64(value)
+}
+
+func Run(seed int32) int32 {
+	trace = seed
+	result := complex(component(1), Pair{Right: component(2), Left: component(3)}.Left)
+	return trace*100 + int32(real(result))*10 + int32(imag(result))
+}
+`)
+}
+
+func TestCompoundUpdatesReadAfterRightHandCalls(t *testing.T) {
+	compareOrderProfiles(t, `package valuesource
+
+var total int32
+
+func change() int32 {
+	total = 40
+	return 2
+}
+
+func Run(seed int32) int32 {
+	total = seed + 5
+	total += change()
+	first := total
+	total = 9
+	total *= change()
+	return first*100 + total
+}
+`)
+}
+
+func compareOrderProfiles(t *testing.T, sourceText string) {
+	t.Helper()
+	for _, order := range []emit.EvaluationOrder{emit.EvaluationOrderPreserveGo, emit.EvaluationOrderDirect} {
+		t.Run(order.String(), func(t *testing.T) {
+			project, emission := compileValueSourceProgramWithOptions(t, sourceText, emit.Options{
+				IntegerRepresentation: emit.IntegerRepresentationNumber,
+				EvaluationOrder:       order,
+			})
+			compareValueSourceRun(t, project, emission)
+		})
+	}
 }
 
 func TestPromotedLiteralStorageAndElidedPointerTypecheck(t *testing.T) {
