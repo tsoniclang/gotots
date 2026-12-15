@@ -1026,6 +1026,10 @@ non-bijective defined keys use typed hash/equality buckets because JavaScript
 `Map` identity is not Go equality for those classes. Both representations
 retain the same nil, zero-on-miss, comma-ok, copy, mutation, and iteration
 contracts; neither is selected by a source spelling or use site.
+Hashed lookups borrow the matching stored entry and copy only the result
+required by Go. Insertions start a bucket with its first owned entry. Only
+deletion tracks the position in a collision chain; it drops a singleton
+bucket directly. No lookup exposes the stored entry to its caller.
 
 Native storage compares the already-selected primitive carrier. Consequently,
 wide integer keys under the `number` profile retain that profile's declared

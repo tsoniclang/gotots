@@ -214,9 +214,9 @@ func assertAggregateMapArtifacts(
 	}
 	if nativeDefinitions != 3 ||
 		hashedDefinitions != 4 ||
-		hashedBucketLoops != hashedDefinitions*3 {
+		hashedBucketLoops != hashedDefinitions*4 {
 		t.Fatalf(
-			"map storage shapes = native:%d hashed:%d typed-bucket-loops:%d, want 3/4/12",
+			"map storage shapes = native:%d hashed:%d typed-bucket-loops:%d, want 3/4/16 (lookup, store, delete, keys)",
 			nativeDefinitions,
 			hashedDefinitions,
 			hashedBucketLoops,
