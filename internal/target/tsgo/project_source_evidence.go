@@ -196,6 +196,49 @@ func decodeProjectSourceEvidence(
 	return projectSourceEvidence{fileID: fileID, nodes: nodes, text: text, wire: raw}, nil
 }
 
+func (source projectSourceEvidence) selectListElements(omit map[uint32]bool) ([]byte, error) {
+	base := int(binary.LittleEndian.Uint32(source.wire[headerOffsetNodes:]))
+	wire := make([]byte, base+nodeLen, len(source.wire))
+	copy(wire, source.wire)
+	positions := make([]uint32, len(source.nodes))
+	tails := make([]uint32, len(source.nodes))
+	for index := uint32(1); index < uint32(len(source.nodes)); index++ {
+		node := source.nodes[index]
+		if node.parent >= index || (index != 1 && node.parent == 0) {
+			return nil, fmt.Errorf("official AST node %d is outside its source tree", index)
+		}
+		parent := positions[node.parent]
+		if node.parent != 0 && parent == 0 {
+			continue
+		}
+		if omit[index] {
+			if source.nodes[node.parent].kind != kindNodeList {
+				return nil, fmt.Errorf("official AST node %d is not a list element", index)
+			}
+			count := wire[base+int(parent)*nodeLen+nodeOffsetData:]
+			size := binary.LittleEndian.Uint32(count)
+			if size == 0 {
+				return nil, fmt.Errorf("official AST list %d is empty", node.parent)
+			}
+			binary.LittleEndian.PutUint32(count, size-1)
+			continue
+		}
+		next := uint32((len(wire) - base) / nodeLen)
+		positions[index] = next
+		previous := tails[node.parent]
+		if previous != 0 {
+			binary.LittleEndian.PutUint32(wire[base+int(previous)*nodeLen+nodeOffsetNext:], next)
+		}
+		tails[node.parent] = next
+		start := base + int(index)*nodeLen
+		offset := len(wire)
+		wire = append(wire, source.wire[start:start+nodeLen]...)
+		binary.LittleEndian.PutUint32(wire[offset+nodeOffsetParent:], parent)
+		binary.LittleEndian.PutUint32(wire[offset+nodeOffsetNext:], 0)
+	}
+	return wire, nil
+}
+
 func decodeOfficialSourceText(
 	raw []byte,
 	nodes []projectNodeEvidence,

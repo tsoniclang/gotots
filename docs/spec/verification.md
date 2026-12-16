@@ -509,8 +509,10 @@ right-hand call mutates its destination. Verify the effect trace as well as
 the returned value. A constructor retaining declaration-order arguments is
 not sufficient evidence of source evaluation order.
 
-The `number` and `fixed64-bigint` profiles retain direct narrow/native number
-carriers and are checked against an artifact-shape gate. Wide normalization
+All layouts must run the same narrow overflow inputs against native Go,
+including the low product bits, unary operations, signed division, increments
+and compound updates. Cover native 32-bit aliases at the ABI boundary.
+Wide normalization
 requires exactly one demand-generated definition per selected signedness rather
 than repeated intrinsic spellings. An independent source-available hash
 fixture must produce distinct, byte-exact Go hash values for multiple inputs;
@@ -1028,9 +1030,21 @@ search rejects the former conditional and assertion paths.
 
 ## Serial-Execution Proof
 
-The fixed execution contract proves immediate goroutine evaluation, ready
+For an independent package with embedded records, compile with and without
+an enclosing index implementation. Verify that unrelated maps are not
+selected, different parent types keep distinct locations on the same key,
+and the factory occurs only in modules with actual enclosing demand. Reject
+stale source, unused selection, a wrong factory shape, an additional
+export and unchecked source before replacing the prior output.
+
+Verify that a waiting goroutine is rejected by default rather than run
+inline. Exercise a source-bound execution declaration and reject wrong
+roots, stale source, unknown domains, and unrestricted profile switches.
+Only the selected inline execution contract proves immediate goroutine evaluation, ready
 buffered channel send/receive, ready and default select, close/len/cap, closed
-receive, and a loud typed boundary for every operation that would suspend.
+receive, and a host error for every operation that would suspend. Exercise
+nil send and receive, empty receive, full send and an unready select under
+deferred `recover`. Only the closed-channel control may recover a Go panic.
 Generated artifacts must contain no `Promise`, `async`, `await`, awaitable
 union, execution scheduler, host task dispatch, blocked sender/receiver queue,
 or callable-effect variant. Mutations that restore any one of those paths,
@@ -1558,22 +1572,29 @@ the TSTS join or strict target consumer. A body-only authored change changes the
 implementation digest without changing generated callers.
 
 Author a replacement contract from a real selected Go function. Build it,
-observe the single authored call, then change the Go source or TypeScript
+observe the direct authored function binding, then change the Go source or TypeScript
 signature and require rejection without replacing the last valid output.
-Exercise a declared method with explicit dependencies, a promoted method
+Exercise a declared method with inferred dependencies, a promoted method
 opposite, an unknown selector and a pre-existing contract.
 
 Callable-body implementation proof uses a source package containing ordinary,
 pointer-receiver, generic-kernel, and adversarial same-spelled declarations.
-The generated wrapper and authored export are inspected in one strict staged
-project and must have the same checked callable shape. The final artifact must
-contain one static import and direct call, preserve every generated caller and
-declaration signature, contain the authored module exactly once, and contain no
-node from the translated source body. An ordinary method replacement must
-retain a claimed private helper and omit an unclaimed call from the same
-body. Reject an obsolete contract, missing or unordered dependency list,
-duplicate, self-reference, absent identity, or function not requested by that
-body. Required source-snapshot mutations change
+The generated binding and authored export are inspected in one strict staged
+project and must have the same checked callable shape. Verify direct function
+identity, no forwarding declarations, receiver-copy semantics and one
+authored module. Use valid Go bodies that the unconfigured compiler cannot
+lower. Check individual, complete-file and disjoint package selections,
+including the package contract pass. Exercise explicit generic operations,
+absence of abandoned capabilities and rejection of crossed selectors. For a replacement that introduces a new method dependency, require its
+transitive Go callees and reject a same-spelled shadow as a source of
+dependencies. Exercise an aliased import used through private helpers,
+recursive helper references, namespace and method values. Require a local
+call to another replacement and a cross-module call to an authored export
+to consume their exact targets. Omit files and imports used solely by a
+discarded body. Remove an unreachable private cycle with both an entire
+dead import and a single dead binding in a live import. Keep required
+type-only references; reject disallowed assertions even in unused code. Reject an obsolete contract or
+manual dependency annotations. Required source-snapshot mutations change
 a referenced constant or helper while leaving the selected body unchanged,
 change selected dependency source, change an effective per-file Go version,
 and change selected non-Go or embedded bytes. Each must invalidate the

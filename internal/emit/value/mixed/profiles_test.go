@@ -38,6 +38,7 @@ func TestMixedValueFamiliesNumberProfileTypechecksAndExecutes(
 		program,
 		selected,
 		emit.Options{
+			ExecutionSource:       program.SourceDigest(),
 			IntegerRepresentation: emit.IntegerRepresentationNumber,
 			EvaluationOrder:       emit.EvaluationOrderDirect,
 		},

@@ -7,9 +7,10 @@ import (
 
 	implementationcontract "github.com/tsoniclang/gotots/internal/contracts/implementation"
 	"github.com/tsoniclang/gotots/internal/load"
+	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
-const SchemaVersion = 5
+const SchemaVersion = 6
 
 type Variant string
 
@@ -62,12 +63,12 @@ func (d CompilationDocument) valid() bool {
 }
 
 type CallableDocument struct {
-	SourceIdentity     string   `json:"sourceIdentity"`
-	SourceSignature    string   `json:"sourceSignature"`
-	SourceBodyDigest   string   `json:"sourceBodyDigest"`
-	SourceDependencies []string `json:"sourceDependencies"`
-	Variant            Variant  `json:"variant"`
-	Export             string   `json:"export"`
+	SourceIdentity   string   `json:"sourceIdentity"`
+	SourceSignature  string   `json:"sourceSignature"`
+	SourceBodyDigest string   `json:"sourceBodyDigest"`
+	Operations       []string `json:"operations,omitempty"`
+	Variant          Variant  `json:"variant"`
+	Export           string   `json:"export"`
 }
 
 type Module struct {
@@ -100,9 +101,13 @@ func (m Module) EquivalenceEnvelope() implementationcontract.Envelope {
 	return result
 }
 func (m Module) CallableClaims() []CallableDocument {
-	claims := slices.Clone(m.callableClaims)
+	return cloneClaims(m.callableClaims)
+}
+
+func cloneClaims(source []CallableDocument) []CallableDocument {
+	claims := slices.Clone(source)
 	for index, claim := range claims {
-		claims[index].SourceDependencies = slices.Clone(claim.SourceDependencies)
+		claims[index].Operations = slices.Clone(claim.Operations)
 	}
 	return claims
 }
@@ -112,7 +117,8 @@ func (m Module) CertificationSources() []implementationcontract.CertificationSou
 
 type Implementation struct {
 	function         *types.Func
-	dependencies     []*types.Func
+	references       []tsgo.ImplementationReference
+	operations       []Operation
 	sourceIdentity   string
 	sourceSignature  string
 	sourceBodyDigest string
@@ -121,9 +127,10 @@ type Implementation struct {
 	module           Module
 }
 
-func (i Implementation) Dependencies() []*types.Func {
-	return slices.Clone(i.dependencies)
+func (i Implementation) Operations() []Operation {
+	return slices.Clone(i.operations)
 }
+
 func (i Implementation) Function() *types.Func    { return i.function }
 func (i Implementation) SourceIdentity() string   { return i.sourceIdentity }
 func (i Implementation) SourceSignature() string  { return i.sourceSignature }
@@ -133,6 +140,7 @@ func (i Implementation) Export() string           { return i.export }
 func (i Implementation) Module() Module           { return i.module }
 
 type Prepared struct {
+	tool                tsgo.Tool
 	buildProfile        load.BuildProfile
 	compilation         CompilationDocument
 	sourceProgramDigest string

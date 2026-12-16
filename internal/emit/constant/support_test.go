@@ -72,6 +72,7 @@ func compileConstantFamily(
 		}
 		roots = append(roots, root)
 	}
+	options.ExecutionSource = loaded.Program().SourceDigest()
 	emission, err := emit.CompileWithOptions(loaded.Program(), roots, options)
 	if err != nil {
 		t.Fatal(err)

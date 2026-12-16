@@ -34,6 +34,7 @@ func TestDefinedMapsUseSelectedRepresentationsAndExecuteDifferentially(
 			if err != nil {
 				t.Fatal(err)
 			}
+			testCase.options.ExecutionSource = loaded.Program().SourceDigest()
 			emission, err := emit.CompileWithOptions(
 				loaded.Program(),
 				roots,

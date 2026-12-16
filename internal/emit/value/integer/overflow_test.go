@@ -131,61 +131,25 @@ func TestIntegerBigIntCarrierProfilesWrapFixedWidthOperationsDifferentially(t *t
 	}
 }
 
-func TestIntegerCanonicalProfileNormalizesNarrowFixedWidthResults(t *testing.T) {
+func TestAllIntegerLayoutsNormalizeNarrowResults(t *testing.T) {
 	loaded := loadIntegerFamily(t)
-	emission := compileIntegerFamily(
-		t,
-		loaded,
-		integerOptions(emit.IntegerRepresentationBigInt),
-		narrowOverflowRoots...,
-	)
-	printed := printIntegerFamily(t, emission)
-	if !strings.Contains(printed, "globalThis.Math.imul(") {
-		t.Fatalf("canonical narrow multiplication is not exact:\n%s", printed)
-	}
-	for _, required := range []string{" | 0", " >>> 0", " << 24", " >> 24"} {
-		if !strings.Contains(printed, required) {
-			t.Fatalf("canonical narrow artifact lacks %q:\n%s", required, printed)
-		}
-	}
-	workingDirectory := t.TempDir()
-	goOutput := executeNarrowOverflowGo(t, workingDirectory)
-	targetOutput := executeNarrowOverflowTS(t, emission, workingDirectory)
-	if targetOutput != goOutput {
-		t.Fatalf("canonical narrow TypeScript output = %q, Go output = %q", targetOutput, goOutput)
-	}
-}
-
-func TestIntegerExecutableProfilesKeepDirectNarrowOperations(t *testing.T) {
-	loaded := loadIntegerFamily(t)
+	goOutput := executeNarrowOverflowGo(t, t.TempDir())
 	for _, representation := range []emit.IntegerRepresentation{
+		emit.IntegerRepresentationBigInt,
 		emit.IntegerRepresentationNumber,
 		emit.IntegerRepresentationFixed64BigInt,
 	} {
 		t.Run(representation.String(), func(t *testing.T) {
-			emission := compileIntegerFamily(
-				t,
-				loaded,
-				integerOptions(representation),
-				narrowOverflowRoots...,
-			)
+			emission := compileIntegerFamily(t, loaded, integerOptions(representation), narrowOverflowRoots...)
 			printed := printIntegerFamily(t, emission)
-			for _, forbidden := range []string{
-				"globalThis.Math.imul(",
-				" << 24 >> 24",
-				" << 16 >> 16",
-			} {
-				if strings.Contains(printed, forbidden) {
-					t.Fatalf("%s narrow artifact contains %q:\n%s", representation, forbidden, printed)
+			for _, required := range []string{"globalThis.Math.imul(", " | 0", " >>> 0", " << 24", " >> 24"} {
+				if !strings.Contains(printed, required) {
+					t.Fatalf("narrow artifact lacks %q", required)
 				}
 			}
-			for _, required := range []string{
-				"maxSigned++",
-				"maxUnsigned += 1",
-			} {
-				if !strings.Contains(printed, required) {
-					t.Fatalf("%s narrow artifact lacks direct %q:\n%s", representation, required, printed)
-				}
+			targetOutput := executeNarrowOverflowTS(t, emission, t.TempDir())
+			if targetOutput != goOutput {
+				t.Fatalf("narrow TypeScript output = %q, Go output = %q", targetOutput, goOutput)
 			}
 		})
 	}

@@ -412,5 +412,6 @@ func tryCompileReflectFixture(
 	if len(profiles) == 1 {
 		options.IntegerRepresentation = profiles[0]
 	}
+	options.ExecutionSource = program.SourceDigest()
 	return emit.CompileWithOptions(program, selected, options)
 }

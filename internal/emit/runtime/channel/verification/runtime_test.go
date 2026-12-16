@@ -127,6 +127,16 @@ func TestChannelLifecycleAndBlockingBoundaries(t *testing.T) {
 } from "./runtime/channel.js";
 import { GoPanic, GoRuntimePanicValue } from "./runtime/panic.js";
 
+function blocked(operation: () => void): string {
+    try {
+        operation();
+        return "missing";
+    } catch (failure) {
+        if (!(failure instanceof Error)) throw failure;
+        return failure.message;
+    }
+}
+
 function panicValue(operation: () => void): string {
     try {
         operation();
@@ -151,8 +161,8 @@ output.push(panicValue(() => {
 }));
 
 const blocking = GoChannel.make<number>(0, () => 0, value => value);
-output.push(panicValue(() => GoChannel.send(blocking, 1)));
-output.push(panicValue(() => { GoChannel.receive(blocking); }));
+output.push(blocked(() => GoChannel.send(blocking, 1)));
+output.push(blocked(() => { GoChannel.receive(blocking); }));
 
 let copies = 0;
 const copied = GoChannel.make<{ value: number }>(
@@ -214,7 +224,7 @@ output.push(
     String(readySelected) + ":" + String(commits) + ":" +
     String(selectedValue),
 );
-output.push(panicValue(() => {
+output.push(blocked(() => {
     goSelect([
         GoChannel.$selectReceive<number>(undefined, () => {}),
     ]);

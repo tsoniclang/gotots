@@ -167,7 +167,7 @@ func RewindMapIterator(value reflect.Value) bool {
 	if err != nil {
 		t.Fatal(err)
 	}
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	emission, err := emit.CompileWithOptions(program, roots, options)
 	if err != nil {
@@ -267,7 +267,7 @@ func Collect() []int {
 	if err != nil {
 		t.Fatal(err)
 	}
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	emission, err := emit.CompileWithOptions(
 		program,
@@ -318,7 +318,7 @@ func Result() int {
 	if err != nil {
 		t.Fatal(err)
 	}
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	root := mustProviderRoot(t, program.Roots()[0].Types().Scope().Lookup("Result"))
 	emission, err := emit.CompileWithOptions(program, []emit.Root{root}, options)
@@ -382,7 +382,7 @@ func Facts() string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	emission, err := emit.CompileWithOptions(
 		program,
@@ -515,7 +515,7 @@ func Facts() string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	emission, err := emit.CompileWithOptions(
 		program,

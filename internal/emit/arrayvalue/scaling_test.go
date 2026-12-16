@@ -97,7 +97,9 @@ return len(copy)
 	if err != nil {
 		t.Fatal(err)
 	}
-	emission, err := emit.CompileWithOptions(program, roots, arrayNumberOptions())
+	selectedOptions := arrayNumberOptions()
+	selectedOptions.ExecutionSource = program.SourceDigest()
+	emission, err := emit.CompileWithOptions(program, roots, selectedOptions)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -453,8 +453,9 @@ them before runtime execution. Provider source itself never imports or calls
 ### Basic Types
 
 Go basic identities map to GoToTS-owned aliases over the selected exact carrier.
-The default integer profile is `bigint`; the explicit `number` and
-`fixed64-bigint` executable profiles retain their named precision envelopes.
+The default integer ABI is `bigint`. A source-bound execution extension
+can select the restricted `number` and `fixed64-bigint` layouts by declaring
+which 64-bit domains are bounded.
 No runtime marker compensates for values already lost by an executable
 carrier. Such an artifact cannot serve as canonical input to another target.
 
@@ -482,18 +483,17 @@ multiplication can irreversibly lose the low product bits. Thus
 `uint32(max) * uint32(max)` emits `globalThis.Math.imul(max, max) >>> 0`; both
 produce the Go result.
 
-The explicit `number` and `fixed64-bigint` executable profiles retain direct
-number-carried operations and their declared overflow tradeoff.
-`fixed64-bigint` normalizes `int64` and `uint64`, but does not add narrow or
-native-`int` normalization. The scalar ABI owns whether an integer alias
-requires exact results; the integer value family owns the resulting target
-operation and normalization. Neither is selected by package, function, or
-identifier spelling.
+The scalar ABI selects normalization from the Go width and the actual
+carrier, not a global overflow switch. Every layout preserves 8-, 16- and
+32-bit results, including native 32-bit integers. A direct increment or
+compound operation cannot bypass that normalization. Only a number carrying
+a 64-bit type is restricted to a bounded domain. Neither decision depends
+on package, function, or identifier spelling.
 
 A product whose reached behavior depends on exact `int64` or `uint64` values,
 such as a wide hash used as a cache identity, cannot claim runtime parity under
 the `number` profile. It must select at least `fixed64-bigint` explicitly. A
-product whose behavior also depends on narrow fixed-width or native 64-bit
+product whose behavior also depends on native 64-bit
 integer overflow must select `bigint`. GoToTS neither changes a profile
 heuristically nor adds a local override for the reached package.
 
@@ -1651,14 +1651,16 @@ entry, while absence uses the ordinary provider callable.
 
 ### Channels, Goroutines, And Select
 
-Channel types use one typed GoToTS runtime identity for the selected serial
+The statement owner rejects a reached goroutine without the program's
+inline execution extension. Channel types use one typed GoToTS runtime identity for the selected serial
 profile. A goroutine is emitted as a call to `goSpawn`, the single runtime owner
 that executes the operation immediately in that profile; the helper is not a
 portable marker. Ready
 buffered send/receive and ready/default select complete synchronously. A nil,
 unbuffered, full, empty, or otherwise unready operation that would suspend
-raises the typed serial-blocking panic in that envelope instead of fabricating
-progress. Canonical callable signatures contain no `Promise`, `async`, or
+throws a host error outside the Go panic carrier. A real closed-channel
+panic remains recoverable; an unsupported suspension never is.
+Canonical callable signatures contain no `Promise`, `async`, or
 `await`. This serial artifact is not input to another target. A future native
 concurrency profile requires an accepted neutral concurrency contract before
 GoToTS releases its Go evidence; it cannot infer scheduler, task, thread, or
@@ -1856,19 +1858,18 @@ the canonical generated declaration retains its exact ABI and placement:
 import { compareNodes as compareNodesImplementation }
   from "../../../../implementations/checker-hotpaths.js";
 
-static compareNodes(
+static readonly compareNodes: (
   checker: Pointer<Checker> | undefined,
   left: Pointer<Node> | undefined,
   right: Pointer<Node> | undefined,
-): int {
-  return compareNodesImplementation(checker, left, right);
-}
+) => int = compareNodesImplementation;
 ```
 
 The product-owned module exports that exact checked callable. Generated callers
-still call `Checker.compareNodes`; no caller, package assembly, class shape, or
-source-visible signature changes. The original translated body is deleted, not
-retained behind a runtime branch. Selection is made once from the canonical Go
+still call `Checker.compareNodes`; that slot holds the exact imported
+function. A module-level replacement uses an explicitly typed constant.
+No original body is lowered and no forwarding call or runtime switch is
+emitted. Selection is made once from the canonical Go
 declaration identity and stable signature joined to the selected build,
 compilation, and load-owned selected-source snapshot. The localized canonical
 body digest identifies the selected declaration but is not treated as complete
@@ -1919,10 +1920,11 @@ The executable module must still prove every actual argument and selected
 result exact; the ambient declaration's broad formal type is not itself an
 authored value flow.
 
-An explicit `kernel` variant may replace the one generated generic kernel while
-leaving all finite facades and callers intact. Ordinary and kernel variants are
-distinct closed identities. A selected value-receiver instance method,
-deferred/recovery entry, missing target export, extra authored export,
+A generic implementation taking capabilities explicitly names them on
+its `kernel` selection. The compiler supplies only those operations through
+ordinary generic resolution. A replacement without capabilities selects
+the source ABI. A value receiver is copied at each Go invocation, even for
+a captured method value. A deferred/recovery entry, missing target export, extra authored export,
 incompatible checked signature, duplicate owner, unconsumed contract, or
 package/callable ownership overlap fails before output is sealed.
 

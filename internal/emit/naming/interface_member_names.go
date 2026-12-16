@@ -252,6 +252,10 @@ func (n *File) canonicalInterfaceContract(
 }
 
 func (n *File) InterfaceMethodName(method *types.Func) (string, error) {
+	return n.owner.registry.DeclaredMethodName(method)
+}
+
+func (r *Registry) DeclaredMethodName(method *types.Func) (string, error) {
 	if method == nil {
 		return "", &api.NameError{Reason: "interface method is nil"}
 	}
@@ -264,7 +268,7 @@ func (n *File) InterfaceMethodName(method *types.Func) (string, error) {
 	if method.Exported() || method.Pkg() == nil {
 		return portableIdentifier(method.Name()), nil
 	}
-	return n.owner.registry.privateMethodName(method)
+	return r.privateMethodName(method)
 }
 
 func (n *File) MethodTarget(

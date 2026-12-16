@@ -120,6 +120,9 @@ func ProjectContract(
 				return Contract{}, err
 			}
 		case tsgo.TypeAliasDeclaration:
+			if _, callable := statement.Type().(tsgo.FunctionTypeNode); callable {
+				nodes[api.ArtifactFacetCallableSignature] = append(nodes[api.ArtifactFacetCallableSignature], statement)
+			}
 			nodes[api.ArtifactFacetInstanceTypeSurface] = append(
 				nodes[api.ArtifactFacetInstanceTypeSurface],
 				statement,
@@ -161,6 +164,9 @@ func ProjectContract(
 					declaration.Type(),
 					nil,
 				)
+				if _, callable := declaration.Type().(tsgo.FunctionTypeNode); callable {
+					nodes[api.ArtifactFacetCallableSignature] = append(nodes[api.ArtifactFacetCallableSignature], projected[index])
+				}
 				constructor, static := projectConstructableValueType(
 					factory,
 					declaration.Type(),

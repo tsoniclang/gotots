@@ -149,10 +149,12 @@ func TestParallelAssignmentBoundaryMutationsFailAtTheirOwners(t *testing.T) {
 	}
 }
 
-func TestNumberProfileCompoundIdentifierAssignmentUsesDirectTargetOperation(t *testing.T) {
+func TestNumberProfileCompoundIdentifierAssignmentWrapsAtGoWidth(t *testing.T) {
 	loaded := loadProject(t)
 	options := emit.DefaultOptions()
 	options.IntegerRepresentation = emit.IntegerRepresentationNumber
+	options.ExecutionSource = loaded.Program().SourceDigest()
+	options.EvaluationOrder = emit.EvaluationOrderDirect
 	targetFile := emitProjectWithOptions(
 		t,
 		loaded,
@@ -161,12 +163,19 @@ func TestNumberProfileCompoundIdentifierAssignmentUsesDirectTargetOperation(t *t
 	function := assignmentFunctionByName(t, targetFile, "Accumulate")
 	statement := function.Body().(tsgo.Block).Statements()[0].(tsgo.ExpressionStatement)
 	operation := statement.Expression().(tsgo.BinaryExpression)
-	if operation.OperatorToken().Kind() != tsgo.SyntaxKindPlusEqualsToken ||
+	if operation.OperatorToken().Kind() != tsgo.SyntaxKindEqualsToken ||
 		identifierText(operation.Left()) != "total" {
-		t.Fatal("compound assignment is not a direct owned +=")
+		t.Fatal("compound assignment did not store to total")
 	}
-	if identifierText(operation.Right()) != "delta" {
-		t.Fatal("compound assignment changed its right operand")
+	width, ok := operation.Right().(tsgo.BinaryExpression)
+	if !ok || width.OperatorToken().Kind() != tsgo.SyntaxKindBarToken ||
+		width.Right().(tsgo.NumericLiteral).Text() != "0" {
+		t.Fatal("compound assignment bypassed int32 normalization")
+	}
+	addition, ok := width.Left().(tsgo.BinaryExpression)
+	if !ok || addition.OperatorToken().Kind() != tsgo.SyntaxKindPlusToken ||
+		identifierText(addition.Left()) != "total" || identifierText(addition.Right()) != "delta" {
+		t.Fatal("compound assignment changed its operands")
 	}
 }
 
@@ -198,6 +207,7 @@ func Update(value Count, delta Count) Count {
 	}
 	options := emit.DefaultOptions()
 	options.IntegerRepresentation = emit.IntegerRepresentationNumber
+	options.ExecutionSource = loaded.Program().SourceDigest()
 	targetFile := emitProjectWithOptions(t, loaded, options)
 	function := assignmentFunctionByName(t, targetFile, "Update")
 	assignments := 0

@@ -59,6 +59,7 @@ func Deferred(pinner *runtime.Pinner) { defer pinner.Unpin() }
 			}
 			options := emit.DefaultOptions()
 			options.IntegerRepresentation = emit.IntegerRepresentationNumber
+			options.ExecutionSource = program.SourceDigest()
 			options.EvaluationOrder = emit.EvaluationOrderDirect
 			canonical, err := emit.CompileWithOptions(program, []emit.Root{root}, options)
 			if err != nil {

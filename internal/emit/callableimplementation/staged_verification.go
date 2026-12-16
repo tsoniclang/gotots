@@ -29,7 +29,7 @@ func VerifyStagedGeneratedContracts(
 ) (verified []VerifiedModule, resultErr error) {
 	if config.RepositoryRoot == "" || !filepath.IsAbs(config.ScratchRoot) ||
 		!config.TSGoTool.Valid() || len(config.Generated) == 0 ||
-		len(config.Modules) == 0 || len(config.Callables) == 0 {
+		len(config.Modules) == 0 {
 		return nil, &Error{
 			Operation: "verify staged generated contract",
 			Reason:    "verification configuration is incomplete",
@@ -65,7 +65,7 @@ func VerifyStagedGeneratedContracts(
 	if err := materializeGeneratedTargets(client, projectRoot, config.Generated); err != nil {
 		return nil, err
 	}
-	if err := materializeImplementationModules(projectRoot, config.Modules); err != nil {
+	if err := materializeImplementationModules(client, projectRoot, config.Modules); err != nil {
 		return nil, err
 	}
 	certificationPaths, err := materializeCertificationSources(projectRoot, config.Modules)
@@ -247,7 +247,12 @@ func validateStagedCallables(
 	seen := make(map[string]struct{}, len(callables))
 	used := make(map[string][]bool, len(modules))
 	for path, module := range modules {
-		used[path] = make([]bool, len(module.exports))
+		if _, conflict := generated[path]; conflict {
+			return &Error{Operation: "join implementation", Subject: path, Reason: "implementation collides with generated module"}
+		}
+		if !module.enclosingIndex {
+			used[path] = make([]bool, len(module.exports))
+		}
 	}
 	for _, callable := range callables {
 		slots := used[callable.implementationOutput]
@@ -256,7 +261,7 @@ func validateStagedCallables(
 		if callable.sourceIdentity == "" || callable.sourceSignature == "" ||
 			!validSHA256(callable.sourceBodyDigest) ||
 			!callable.variant.Valid() || !callable.generated.Valid() ||
-			!found || !generatedOK || callable.generated.sourceIdentity != callable.sourceIdentity ||
+			slots == nil || !found || !generatedOK || callable.generated.sourceIdentity != callable.sourceIdentity ||
 			callable.generated.variant != callable.variant {
 			return &Error{
 				Operation: "validate staged callable", Subject: callable.sourceIdentity,
@@ -315,30 +320,6 @@ func materializeGeneratedTargets(
 		}
 		if err := os.WriteFile(path, []byte(printed), 0o644); err != nil {
 			return contractError("write staged target", path, err)
-		}
-	}
-	return nil
-}
-
-func materializeImplementationModules(root string, modules []StagedModule) error {
-	for _, module := range modules {
-		payload, err := os.ReadFile(module.sourcePath)
-		if err != nil {
-			return contractError("read implementation source", module.sourcePath, err)
-		}
-		digest := sha256.Sum256(payload)
-		if hex.EncodeToString(digest[:]) != module.sourceDigest {
-			return &Error{
-				Operation: "verify implementation source", Subject: module.outputPath,
-				Reason: "source digest changed",
-			}
-		}
-		path := filepath.Join(root, filepath.FromSlash(module.outputPath))
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			return contractError("create implementation directory", path, err)
-		}
-		if err := os.WriteFile(path, payload, 0o644); err != nil {
-			return contractError("write implementation source", path, err)
 		}
 	}
 	return nil

@@ -59,6 +59,7 @@ func testWaveEightDeferAndPanic(t *testing.T, options emit.Options) {
 		}
 	}
 	roots = selected
+	options.ExecutionSource = program.SourceDigest()
 	emission, err := emit.CompileWithOptions(program, roots, options)
 	if err != nil {
 		t.Fatal(err)
@@ -189,7 +190,9 @@ func TestWaveEightDirectGotoCompilesThroughPublicPipeline(t *testing.T) {
 			selected = append(selected, root)
 		}
 	}
-	emission, err := emit.CompileWithOptions(program, selected, waveEightNumberOptions())
+	selectedOptions := waveEightNumberOptions()
+	selectedOptions.ExecutionSource = program.SourceDigest()
+	emission, err := emit.CompileWithOptions(program, selected, selectedOptions)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -290,7 +293,9 @@ func TestWaveEightStateGotoCompilesThroughPublicPipeline(t *testing.T) {
 			selected = append(selected, root)
 		}
 	}
-	emission, err := emit.CompileWithOptions(program, selected, waveEightNumberOptions())
+	selectedOptions := waveEightNumberOptions()
+	selectedOptions.ExecutionSource = program.SourceDigest()
+	emission, err := emit.CompileWithOptions(program, selected, selectedOptions)
 	if err != nil {
 		t.Fatal(err)
 	}

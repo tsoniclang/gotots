@@ -293,6 +293,7 @@ func compileStringFixtureWithOptions(
 	if err != nil {
 		t.Fatal(err)
 	}
+	options.ExecutionSource = program.SourceDigest()
 	emission, err := emit.CompileWithOptions(program, roots, options)
 	if err != nil {
 		t.Fatal(err)

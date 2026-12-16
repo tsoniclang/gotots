@@ -94,8 +94,10 @@ func TestScalarABISelectsExactIntegerResultPolicy(t *testing.T) {
 		alias   PrimitiveAlias
 		want    bool
 	}{
-		{"number int32", IntegerRepresentationNumber, PrimitiveInt32, false},
-		{"fixed64 int32", IntegerRepresentationFixed64BigInt, PrimitiveInt32, false},
+		{"number int32", IntegerRepresentationNumber, PrimitiveInt32, true},
+		{"fixed64 int32", IntegerRepresentationFixed64BigInt, PrimitiveInt32, true},
+		{"number uint64", IntegerRepresentationNumber, PrimitiveUint64, false},
+		{"fixed64 native", IntegerRepresentationFixed64BigInt, PrimitiveInt, false},
 		{"fixed64 int64", IntegerRepresentationFixed64BigInt, PrimitiveInt64, true},
 		{"canonical int8", IntegerRepresentationBigInt, PrimitiveInt8, true},
 		{"canonical int64", IntegerRepresentationBigInt, PrimitiveInt64, true},
@@ -110,6 +112,22 @@ func TestScalarABISelectsExactIntegerResultPolicy(t *testing.T) {
 				t.Fatalf("RequiresExactIntegerResult() = %t, want %t", actual, test.want)
 			}
 		})
+	}
+}
+
+func TestNative32ResultsAlwaysWrap(t *testing.T) {
+	for _, profile := range []IntegerRepresentation{
+		IntegerRepresentationNumber, IntegerRepresentationFixed64BigInt, IntegerRepresentationBigInt,
+	} {
+		abi, err := NewScalarABI(profile, NativeIntegerWidth32)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, alias := range []PrimitiveAlias{PrimitiveInt, PrimitiveUint, PrimitiveUintptr} {
+			if !abi.RequiresExactIntegerResult(alias) {
+				t.Errorf("%s must normalize native 32-bit alias %v", profile, alias)
+			}
+		}
 	}
 }
 

@@ -7,6 +7,7 @@ import (
 
 	"github.com/tsoniclang/gotots/internal/contracts/tsoniccore"
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	"github.com/tsoniclang/gotots/internal/emit/api/enclosingindex"
 	pointermarker "github.com/tsoniclang/gotots/internal/emit/marker/pointer"
 	panicruntime "github.com/tsoniclang/gotots/internal/emit/runtime/panic"
 	"github.com/tsoniclang/gotots/internal/emit/value/namedstructstorage"
@@ -46,9 +47,21 @@ func enclosingMembers(context api.Context, source ast.Node, sourceType types.Typ
 		return nil, nil, nil, err
 	}
 	parents := factory.Identifier(table)
+	indexFactory, customIndex, err := context.EnclosingIndex()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	var tableType tsgo.TypeNode
+	var initializer tsgo.Expression
+	if customIndex {
+		tableType = enclosingindex.TableType(factory, keyType.Value(), parentPointer.Value())
+		initializer = factory.CallExpression(indexFactory.Expression(factory), nil, arguments, nil, tsgo.NodeFlagsNone)
+	} else {
+		tableType = factory.TypeReferenceNode(factory.Identifier("WeakMap"), arguments)
+		initializer = factory.NewExpression(factory.Identifier("WeakMap"), arguments, nil)
+	}
 	locations := factory.VariableStatement(nil, factory.VariableDeclarationList([]tsgo.VariableDeclaration{
-		factory.VariableDeclaration(parents, nil, factory.TypeReferenceNode(factory.Identifier("WeakMap"), arguments),
-			factory.NewExpression(factory.Identifier("WeakMap"), arguments, nil)),
+		factory.VariableDeclaration(parents, nil, tableType, initializer),
 	}, tsgo.NodeFlagsConst))
 	lookup := func(method string, values ...tsgo.Expression) tsgo.Expression {
 		return factory.CallExpression(factory.PropertyAccessExpression(parents, nil, factory.Identifier(method), tsgo.NodeFlagsNone), nil, nil, values, tsgo.NodeFlagsNone)
@@ -91,6 +104,6 @@ func enclosingMembers(context api.Context, source ast.Node, sourceType types.Typ
 		parameter(context, input.Text(), keyType.Value()),
 	}, parentPointer.Value(), []tsgo.Statement{factory.ReturnStatement(result)}, nil, nil)
 	return locations, []tsgo.ClassElement{forward, inverse}, api.CombineRequests(
-		parentPointer.Requests(), childPointer.Requests(), loaded.Requests(), address.Requests(), keyType.Requests(), failure.Requests(),
+		parentPointer.Requests(), childPointer.Requests(), loaded.Requests(), address.Requests(), keyType.Requests(), failure.Requests(), indexFactory.Requests(),
 	), nil
 }

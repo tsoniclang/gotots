@@ -231,6 +231,7 @@ func (s *programSession) assembleTargetFiles() ([]TargetFile, error) {
 	files := make([]TargetFile, 0, len(paths)+1)
 	requirements := s.newTargetRequirements()
 	var reflectionModules []string
+	hasEnclosingIndex := false
 	for _, outputPath := range paths {
 		builder := s.builders[outputPath]
 		placement, err := committedTargetFilePlacement(builder)
@@ -262,18 +263,14 @@ func (s *programSession) assembleTargetFiles() ([]TargetFile, error) {
 		if err != nil {
 			return nil, err
 		}
-		var declarations []tsgo.Statement
-		for _, index := range ordered {
-			declaration := builder.declarations[index]
-			declarations = append(
-				declarations,
-				slices.Clone(declaration.statements)...,
-			)
+		statements := placement.Statements(s.factory)
+		if initialize := builder.context.EnclosingIndexDeclaration(); initialize != nil {
+			hasEnclosingIndex = true
+			statements = append(statements, initialize)
 		}
-		statements := append(
-			placement.Statements(s.factory),
-			declarations...,
-		)
+		for _, index := range ordered {
+			statements = append(statements, builder.declarations[index].statements...)
+		}
 		kind := TargetFileSource
 		packageName := builder.sourcePackage.Name()
 		if builder.sourceFile.Syntax() == nil {
@@ -290,6 +287,9 @@ func (s *programSession) assembleTargetFiles() ([]TargetFile, error) {
 			return nil, err
 		}
 		files = append(files, target)
+	}
+	if s.enclosingIndex && !hasEnclosingIndex {
+		return nil, &ScheduleError{Reason: "execution implementation selected but no enclosing index was demanded"}
 	}
 	if s.registry.ReflectionInitializationRequested() {
 		initialization, err := s.reflectionInitializationFile(reflectionModules)

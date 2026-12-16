@@ -19,12 +19,12 @@ func TestLoadResolvesStrictProjectAndCLIOverrides(t *testing.T) {
 	root := t.TempDir()
 	configDirectory := filepath.Join(root, "project")
 	writeProjectConfig(t, filepath.Join(configDirectory, "gotots.json"), `{
-	  "schemaVersion": 5,
+	  "schemaVersion": 6,
   "distribution": {"root": "../distribution"},
   "source": {"root": "../source", "package": "./cmd/app", "mode": "main"},
   "go": {"goos": "linux", "goarch": "amd64", "cgo": false, "tags": ["noasm"]},
   "tools": `+testToolsDocument(t)+`,
-  "semantics": {"integers": "number", "evaluationOrder": "direct"},
+  "semantics": {"evaluationOrder": "direct"},
   "providers": {"standardLibrary": true, "externals": false},
 	  "implementations": {
 	    "certificationSources": ["implementations/core.d.ts"],
@@ -34,15 +34,20 @@ func TestLoadResolvesStrictProjectAndCLIOverrides(t *testing.T) {
   "output": {"directory": "generated"}
 }
 `)
-	integer := "fixed64-bigint"
+	execution := "assumptions.json"
+	writeProjectConfig(t, filepath.Join(configDirectory, execution), `{
+  "sourceProgramDigest": "`+strings.Repeat("c", 64)+`",
+  "package": "./cmd/app", "mode": "main",
+  "boundedIntegers": "native", "goroutines": "inline"
+}`)
 	output := "alternate"
 	toolCache := filepath.Join(".temp", "cache", "selected-tools")
 	project, err := Load(Request{
 		ConfigPath: filepath.Join(configDirectory, "gotots.json"),
 		Overrides: Overrides{
-			IntegerRepresentation: &integer,
-			OutputDirectory:       &output,
-			ToolCacheRoot:         &toolCache,
+			ExecutionImplementation: &execution,
+			OutputDirectory:         &output,
+			ToolCacheRoot:           &toolCache,
 		},
 	})
 	if err != nil {
@@ -54,7 +59,7 @@ func TestLoadResolvesStrictProjectAndCLIOverrides(t *testing.T) {
 		t.Fatalf("resolved paths = %q, %q, %q", project.SourceRoot(), project.DistributionRoot(), project.OutputDirectory())
 	}
 	if project.PackagePattern() != "./cmd/app" || project.RootMode() != RootModeMain ||
-		project.IntegerRepresentation().String() != integer {
+		project.IntegerRepresentation().String() != "fixed64-bigint" || !project.InlineGoroutines() {
 		t.Fatalf("resolved semantics are incorrect: %#v", project)
 	}
 	if got := project.BuildProfile().Tags(); !slices.Equal(got, []string{"noasm"}) {
@@ -92,11 +97,11 @@ func TestLoadDefaultsToolsAndBuildProfileFromSelectedGo(t *testing.T) {
 	}
 	path := filepath.Join(t.TempDir(), "gotots.json")
 	writeProjectConfig(t, path, `{
-	  "schemaVersion": 5,
+	  "schemaVersion": 6,
   "distribution": {"root": `+quoteJSON(t, repository)+`},
   "source": {"root": ".", "package": ".", "mode": "main"},
   "go": {"cgo": false, "tags": []},
-  "semantics": {"integers": "number", "evaluationOrder": "direct"},
+  "semantics": {"evaluationOrder": "direct"},
   "providers": {"standardLibrary": false, "externals": false},
   "implementations": {"packages": []},
   "output": {"directory": "generated"}
@@ -116,6 +121,53 @@ func TestLoadDefaultsToolsAndBuildProfileFromSelectedGo(t *testing.T) {
 	}
 }
 
+func TestExecutionAssumptionsAreIndependentAndSourceBound(t *testing.T) {
+	var selected document
+	applyDefaults(&selected)
+	digest := strings.Repeat("3", 64)
+	for _, item := range []struct {
+		domain string
+		spawn  string
+		layout string
+	}{
+		{"none", "inline", "bigint"},
+		{"native", "reject", "fixed64-bigint"},
+		{"all", "inline", "number"},
+		{"all", "reject", "number"},
+		{"none", "reject", ""},
+		{"invalid", "inline", ""},
+		{"native", "unknown", ""},
+	} {
+		selected.Implementations.Execution = &executionDocument{
+			SourceProgramDigest: digest, Package: ".", Mode: RootModeMain,
+			BoundedIntegers: item.domain, Goroutines: item.spawn,
+		}
+		contract, err := resolveExecution("", selected, nil)
+		if item.layout == "" {
+			if err == nil {
+				t.Fatalf("accepted invalid declaration: %v", item)
+			}
+			continue
+		}
+		project := Project{execution: contract}
+		if err != nil || project.IntegerRepresentation().String() != item.layout ||
+			project.InlineGoroutines() != (item.spawn == "inline") || project.ExecutionSource() != digest {
+			t.Fatalf("execution selection %v: %v", item, err)
+		}
+	}
+	for _, invalid := range []executionDocument{
+		{Package: "./other", Mode: RootModeMain, SourceProgramDigest: digest},
+		{Package: ".", Mode: RootModeExported, SourceProgramDigest: digest},
+		{Package: ".", Mode: RootModeMain, SourceProgramDigest: "abc"},
+	} {
+		invalid.BoundedIntegers, invalid.Goroutines = "native", "inline"
+		selected.Implementations.Execution = &invalid
+		if _, err := resolveExecution("", selected, nil); err == nil {
+			t.Fatalf("accepted crossed execution declaration: %v", invalid)
+		}
+	}
+}
+
 func TestLoadRejectsCgoWithoutSelectedExternalToolContract(t *testing.T) {
 	repository, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
@@ -123,11 +175,11 @@ func TestLoadRejectsCgoWithoutSelectedExternalToolContract(t *testing.T) {
 	}
 	path := filepath.Join(t.TempDir(), "gotots.json")
 	writeProjectConfig(t, path, `{
-	  "schemaVersion": 5,
+	  "schemaVersion": 6,
   "distribution": {"root": `+quoteJSON(t, repository)+`},
   "source": {"root": ".", "package": ".", "mode": "main"},
   "go": {"cgo": true, "tags": []},
-  "semantics": {"integers": "number", "evaluationOrder": "direct"},
+  "semantics": {"evaluationOrder": "direct"},
   "providers": {"standardLibrary": false, "externals": false},
   "implementations": {"packages": []},
   "output": {"directory": "generated"}
@@ -144,12 +196,12 @@ func TestLoadSelectsExternalImplementationContractsFromCLI(t *testing.T) {
 	externalBundle := filepath.Join(t.TempDir(), "fast", "contract.json")
 	path := filepath.Join(projectDirectory, "gotots.json")
 	writeProjectConfig(t, path, `{
-	  "schemaVersion": 5,
+	  "schemaVersion": 6,
   "distribution": {"root": "distribution"},
   "source": {"root": "source", "package": ".", "mode": "main"},
   "go": {"goos": "`+runtime.GOOS+`", "goarch": "`+runtime.GOARCH+`", "cgo": false, "tags": []},
   "tools": `+testToolsDocument(t)+`,
-  "semantics": {"integers": "number", "evaluationOrder": "direct"},
+  "semantics": {"evaluationOrder": "direct"},
   "providers": {"standardLibrary": false, "externals": false},
 	  "implementations": {
 	    "certificationSources": ["local/core.d.ts"],
@@ -185,8 +237,10 @@ func TestLoadSelectsExternalImplementationContractsFromCLI(t *testing.T) {
 
 func TestLoadRejectsUnknownFieldAndVersion(t *testing.T) {
 	for name, source := range map[string]string{
-		"unknown": `{"schemaVersion": 5,"surprise":true}`,
-		"version": `{"schemaVersion":2}`,
+		"unknown":          `{"schemaVersion": 6,"surprise":true}`,
+		"version":          `{"schemaVersion":2}`,
+		"integer override": `{"schemaVersion":6,"semantics":{"integers":"number"}}`,
+		"schema five":      `{"schemaVersion":5}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "gotots.json")
@@ -207,26 +261,26 @@ func TestLoadRejectsRemovedConfigurationWithMigrationDiagnostic(t *testing.T) {
 		{
 			name:    "schema four",
 			payload: `{"schemaVersion":4}`,
-			want:    "schema 4 was replaced by schema 5",
+			want:    "schema 4 was replaced by schema 6",
 		},
 		{
 			name:    "manual callables",
-			payload: `{"schemaVersion":5,"implementations":{"callables":[]}}`,
+			payload: `{"schemaVersion":6,"implementations":{"callables":[]}}`,
 			want:    "callables",
 		},
 		{
 			name:    "schema three",
 			payload: `{"schemaVersion":3}`,
-			want:    "schema 3 was replaced by schema 5",
+			want:    "schema 3 was replaced by schema 6",
 		},
 		{
 			name:    "schema two",
 			payload: `{"schemaVersion":2}`,
-			want:    "schema 2 was replaced by schema 5",
+			want:    "schema 2 was replaced by schema 6",
 		},
 		{
 			name:    "implementation bundles",
-			payload: `{"schemaVersion": 5,"implementations":{"bundles":[]}}`,
+			payload: `{"schemaVersion": 6,"implementations":{"bundles":[]}}`,
 			want:    "implementations.bundles",
 		},
 	} {
@@ -245,12 +299,12 @@ func TestLoadRejectsRemovedConfigurationWithMigrationDiagnostic(t *testing.T) {
 func TestLoadRejectsUnusedImplementationCertificationSources(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "gotots.json")
 	writeProjectConfig(t, path, `{
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "distribution": {"root": "distribution"},
   "source": {"root": "source", "package": ".", "mode": "main"},
   "go": {"goos": "`+runtime.GOOS+`", "goarch": "`+runtime.GOARCH+`", "cgo": false, "tags": []},
   "tools": `+testToolsDocument(t)+`,
-  "semantics": {"integers": "number", "evaluationOrder": "direct"},
+  "semantics": {"evaluationOrder": "direct"},
   "providers": {"standardLibrary": false, "externals": false},
   "implementations": {
     "certificationSources": ["core.d.ts"],
@@ -418,12 +472,12 @@ func loadMinimalProject(t *testing.T, directory string, output string) Project {
 	t.Helper()
 	path := filepath.Join(directory, "gotots.json")
 	writeProjectConfig(t, path, `{
-	  "schemaVersion": 5,
+	  "schemaVersion": 6,
   "distribution": {"root": "distribution"},
   "source": {"root": "source", "package": ".", "mode": "main"},
   "go": {"goos": "`+runtime.GOOS+`", "goarch": "`+runtime.GOARCH+`", "cgo": false, "tags": []},
   "tools": `+testToolsDocument(t)+`,
-  "semantics": {"integers": "number", "evaluationOrder": "direct"},
+  "semantics": {"evaluationOrder": "direct"},
   "providers": {"standardLibrary": false, "externals": false},
   "implementations": {
     "packages": ["package-implementation.json"],
@@ -443,12 +497,12 @@ func loadProjectWithTools(t *testing.T, directory, goPath, tsgoPath string) Proj
 	t.Helper()
 	path := filepath.Join(directory, "gotots.json")
 	writeProjectConfig(t, path, `{
-	  "schemaVersion": 5,
+	  "schemaVersion": 6,
   "distribution": {"root": "distribution"},
   "source": {"root": "source", "package": ".", "mode": "main"},
   "go": {"goos": "`+runtime.GOOS+`", "goarch": "`+runtime.GOARCH+`", "cgo": false, "tags": []},
   "tools": {"go": `+quoteJSON(t, goPath)+`, "tsgo": `+quoteJSON(t, tsgoPath)+`},
-  "semantics": {"integers": "number", "evaluationOrder": "direct"},
+  "semantics": {"evaluationOrder": "direct"},
   "providers": {"standardLibrary": false, "externals": false},
   "implementations": {"packages": []},
   "output": {"directory": "generated"}

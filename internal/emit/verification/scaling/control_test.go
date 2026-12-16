@@ -486,6 +486,7 @@ func compileWaveEightScale(
 		t.Fatal(err)
 	}
 	emission, err := emit.CompileWithOptions(program, roots, emit.Options{
+		ExecutionSource:       program.SourceDigest(),
 		IntegerRepresentation: emit.IntegerRepresentationNumber,
 		EvaluationOrder:       emit.EvaluationOrderDirect,
 	})

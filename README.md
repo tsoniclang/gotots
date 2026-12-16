@@ -55,14 +55,24 @@ Use the exact import path, not a package alias, and the declared receiver:
 `example.org/app/flags#Box.Flip` for a value receiver or
 `example.org/app/flags#(*Box).Flip` for a pointer receiver. The receiver
 is the first parameter. The TypeScript export name can differ. Keep helpers
-private. For example, a method that retains a call to another Go method uses:
+private. Write normal TypeScript imports for the generated values you use.
+GoToTS follows the replacement, including calls and references through private
+helpers. For example, the import of `invert` here retains just that binding
+and its dependencies, even if the old Go function never mentioned it:
 
 ```ts
-/**
- * @go example.org/app/flags#(*Box).Flip
- * @goUses example.org/app/flags#(*Box).read
- */
+import { invert as change } from "../modules/example.org/app/flags/b.js";
+
+function normalize(value: boolean): boolean { return change(value); }
+
+/** @go example.org/app/flags#Flip */
+export function fastFlip(value: boolean): boolean { return normalize(value); }
 ```
+
+You can also call a different replacement by its TypeScript name in the
+same module or import it from another implementation module. Unused private
+helpers and their otherwise unused imports are left out. An explicit
+replacement still has to match a live Go binding.
 
 To replace **all function and method bodies in a Go file**, put one
 `@goFile` on the first export instead. For a file containing two functions:
@@ -84,8 +94,16 @@ An instance method receives a copy of its Go value receiver; pointer methods
 receive the original pointer. Recovery-aware deferred entries are not
 replaceable and fail explicitly.
 
-Append ` kernel` to the target for a generic kernel ABI. Supply marker
-declarations through the selected certification sources (the first example
+Generic replacements without compiler-supplied operations need no extra tag.
+For a kernel, name only the operations the implementation uses:
+`@go example.org/app/flags#(*Pool).New kernel zero:T` supplies a
+`() => T` factory after the receiver. `binary_add:T` supplies Go addition
+for the type parameter; `map_construct:s.entries` builds the exact generic
+map of receiver field `s.entries` given its zero element. A map parameter
+can also be named directly. Use the actual Go parameter names. Capabilities
+follow the ordinary kernel ABI order before source arguments.
+
+Supply marker declarations through the selected certification sources (the first example
 requires `bool` from `@tsonic/core/types.js`). Each module may have an
 adjacent `<stem>.d.ts` and, only for a reviewed non-exact claim, an
 explicit `<stem>.envelope.json`. No package contract lives in this directory.
@@ -99,9 +117,17 @@ gotots build
 Review the generated `implementations.lock.json` in the root and commit it
 with your sources. Check reports changes without writing. Neither check nor
 build updates the lock. Build still verifies the full ABI in the actual staged
-project and leaves no translated body for a selected replacement. No signature
-check can prove the algorithms equivalent: compare behavior against Go,
+project. Selected Go bodies are checked as Go but never translated. Their
+source-facing bindings reference the authored functions directly, without a
+forwarder. No signature check can prove the algorithms equivalent: compare behavior against Go,
 especially before accepting upstream changes. There is no runtime registry.
+
+A replacement does not keep the original body's calls alive. For example,
+if `Flip` in `a.go` was the only caller of `invert` in `b.go`, replacing
+`Flip` with `!value` removes that call and anything used only by `invert`.
+If nothing else requires `b.go`, there is no `b.ts` or import of it.
+Independent roots, other callers, signature
+types and Go package initialization still apply.
 
 Implementation advances capability by capability from focused failing
 construct tests. Each accepted case builds typed TS-Go AST, passes strict

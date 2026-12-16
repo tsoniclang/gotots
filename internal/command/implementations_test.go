@@ -41,12 +41,12 @@ func (box *Box) read(value bool) bool { return value }
 func negate(value bool) bool { return !value }
 `)
 	writeCommandFixture(t, filepath.Join(root, "gotots.json"), `{
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "implementations":{"root":"implementations","certificationSources":["core.d.ts"]},
   "distribution": {"root": "`+filepath.ToSlash(repositoryRoot(t))+`"},
   "source": {"root": ".", "package": ".", "mode": "exported"},
   "go": {"goos": "`+runtime.GOOS+`", "goarch": "`+runtime.GOARCH+`", "cgo": false, "tags": []},
-  "semantics": {"integers": "number", "evaluationOrder": "direct"},
+  "semantics": {"evaluationOrder": "direct"},
   "providers": {"standardLibrary": false, "externals": false},
   "tools": {"cache": "`+filepath.ToSlash(t.TempDir())+`"},
   "output": {"directory": "generated"}
@@ -125,23 +125,30 @@ func TestWholeFileImplementation(t *testing.T) {
 	dir := filepath.Join(root, "implementations")
 	path := filepath.Join(dir, "flip.ts")
 	const source = `package example
-type Flag struct{}
+type Flag struct{ Enabled bool }
 const Enabled = true
 var ready bool
 func init() { ready = Enabled }
-func Flip(value bool) bool { return !value }
-func (flag Flag) Verify(value bool) bool { return value == false }
-func Keep(value bool) bool { return value }
+func Flip(value bool) bool { return invert(abandoned(value)) }
+func (flag Flag) Verify(value bool) bool { go func(){}(); return value == false }
+func Keep(value bool) bool { go func(){}(); return value }
 func hidden(value bool) bool { return !value }
 `
 	writeCommandFixture(t, filepath.Join(root, "source.go"), source)
-	writeCommandFixture(t, filepath.Join(root, "other.go"), "package example\nfunc Other(value bool) bool { return ready && hidden(value) }\nfunc Check(value bool) bool { return Flag{}.Verify(value) }\n")
+	writeCommandFixture(t, filepath.Join(root, "abandoned.go"), "package example\nfunc abandoned(value bool) bool { return leaf(value) }\n")
+	writeCommandFixture(t, filepath.Join(root, "leaf.go"), "package example\nfunc leaf(value bool) bool { go func(){}(); return value }\n")
+	writeCommandFixture(t, filepath.Join(root, "new.go"), "package example\nfunc newCallee(value bool) bool { return value }\n")
+	writeCommandFixture(t, filepath.Join(root, "retained.go"), "package example\nfunc invert(value bool) bool { return !value }\nfunc (Flag) check(value bool) bool { return newCallee(value) }\nfunc (Flag) unused(value bool) bool { go func(){}();return value }\n")
+	writeCommandFixture(t, filepath.Join(root, "other.go"), "package example\nfunc Other(value bool) bool { return ready && value }\nfunc Check(value bool) bool { return Flag{}.Verify(value) }\nfunc Capture(flag Flag) func(bool) bool { return flag.Verify }\nfunc Expression() func(Flag, bool) bool { return Flag.Verify }\n")
 	writeCommandFixture(t, filepath.Join(root, "excluded.go"), "//go:build excluded\n\npackage example\nfunc Flip(value bool) bool {return value}\n")
-	const implementation = `import type { Flag } from "../modules/example.test/override/_root/source.js";
+	const implementation = `import { Flag } from "../modules/example.test/override/_root/source.js";
+import { invert as original } from "../modules/example.test/override/_root/retained.js";
+function normalize(value: boolean): boolean { return original(hidden(!value)); }
+function shadow(Flag: { unused(value: boolean): boolean }, value: boolean): boolean { return Flag.unused(value); }
 /** @goFile example.test/override#source.go */
-export function Flip(value: boolean): boolean { return !value; }
+export function Flip(value: boolean): boolean { return shadow({ unused: normalize }, value); }
 /** @go example.test/override#Flag.Verify */
-export function fastVerify(_receiver: Flag, value: boolean): boolean { return !value; }
+export function fastVerify(_receiver: Flag, value: boolean): boolean { return Flag.check(_receiver, !value); }
 /** @go example.test/override#Keep */
 export function fastKeep(value: boolean): boolean { return value; }
 export function hidden(value: boolean): boolean { return !value; }
@@ -158,12 +165,30 @@ export function hidden(value: boolean): boolean { return !value; }
 		t.Fatal(err)
 	}
 	output := readGeneratedTypeScript(t, filepath.Join(root, "generated"))
-	for _, name := range []string{"fastKeep", "Flip", "Other", "$state.ready = Enabled", "hidden", "flag = Flag.$copy(flag)", "return fastVerify(flag, value)"} {
+	for _, name := range []string{"fastKeep", "Flip", "Other", "$state.ready = Enabled", "hidden", "Flag.Verify(Flag.$copy(", "static readonly Verify:", "= fastVerify;", "= hidden", "const Keep:", "= fastKeep;"} {
 		if !strings.Contains(output, name) {
 			t.Fatalf("missing generated or authored binding %s", name)
 		}
 	}
-	writeCommandFixture(t, path, strings.Replace(implementation, "_receiver: Flag", "_receiver: object", 1))
+	files := readGeneratedTree(t, filepath.Join(root, "generated"))
+	const prefix = "modules/example.test/override/_root/"
+	for _, filename := range []string{"abandoned", "leaf"} {
+		if _, found := files[prefix+filename+".ts"]; found || strings.Contains(output, filename+".js") {
+			t.Fatalf("retained dead original source dependency %s", filename)
+		}
+	}
+	if !strings.Contains(files[prefix+"retained.ts"], "function invert(") {
+		t.Fatal("import through a private implementation helper lost its Go binding")
+	}
+	if !strings.Contains(files[prefix+"new.ts"], "function newCallee(") {
+		t.Fatal("a method used only by the replacement lost its transitive dependency")
+	}
+	for _, text := range []string{"function Keep(", "return fastVerify(", "return fastKeep(", "static Verify("} {
+		if strings.Contains(output, text) {
+			t.Fatalf("forwarding declaration survived: %s", text)
+		}
+	}
+	writeCommandFixture(t, path, strings.NewReplacer("_receiver: Flag", "_receiver: object", "Flag.check(_receiver, !value)", "!value").Replace(implementation))
 	if err := update(); err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +214,7 @@ export function hidden(value: boolean): boolean { return !value; }
 		wrong := original.Modules[0]
 		wrong.GoFile = change.file
 		prepared, err := callableimplementation.PrepareAll(callableimplementation.Config{
-			Root: dir, Documents: []callableimplementation.Document{wrong}, BuildProfile: program.BuildProfile(), Compilation: wrong.Compilation,
+			TSGoTool: project.TSGoTool(), Root: dir, Documents: []callableimplementation.Document{wrong}, BuildProfile: program.BuildProfile(), Compilation: wrong.Compilation,
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -220,6 +245,105 @@ export function hidden(value: boolean): boolean { return !value; }
 	}
 	if err := original.Check(dir); err != nil {
 		t.Fatal("failed selection overwrote the reviewed lock")
+	}
+}
+
+func TestImplementationGraphExcludesUnusedPrivateHelpers(t *testing.T) {
+	root := overrideProject(t)
+	run := func(args ...string) error {
+		return Run(context.Background(), root, args, io.Discard, io.Discard)
+	}
+	writeCommandFixture(t, filepath.Join(root, "source.go"), `package example
+func Flip(value bool) bool { return old(value) }
+`)
+	writeCommandFixture(t, filepath.Join(root, "old.go"), `package example
+func old(value bool) bool { go func(){}();return !value }
+`)
+	writeCommandFixture(t, filepath.Join(root, "extra.go"), `package example
+func next(value bool) bool { go func(){}();return !value }
+func orphan(value bool) bool { go func(){}();return value }
+func relay(value bool) bool { go func(){}();return value }
+`)
+	writeCommandFixture(t, filepath.Join(root, "implementations", "flip.ts"), `import { old } from "../modules/example.test/override/_root/old.js";
+import { next as second, orphan } from "../modules/example.test/override/_root/extra.js";
+import { relayFast } from "./next.js";
+function dormant(value: boolean): boolean { return recurse(old(value)); }
+function recurse(value: boolean): boolean { return dormant(orphan(value)); }
+function pass(fn: (value: boolean) => boolean, value: boolean): boolean { return fn(value); }
+/** @go example.test/override#Flip */
+export function flip(value: boolean): boolean { return relayFast(pass(second, value)); }
+`)
+	writeCommandFixture(t, filepath.Join(root, "implementations", "next.ts"), `/** @go example.test/override#next */
+export function nextFast(value: boolean): boolean { return !value; }
+/** @go example.test/override#relay */
+export function relayFast(value: boolean): boolean { return value; }
+`)
+	if err := run("implementations", "update"); err != nil {
+		t.Fatal(err)
+	}
+	if err := run("build"); err != nil {
+		t.Fatal(err)
+	}
+	files := readGeneratedTree(t, filepath.Join(root, "generated"))
+	const prefix = "modules/example.test/override/_root/"
+	if _, ok := files[prefix+"old.ts"]; ok {
+		t.Fatal("dead import emitted a Go file")
+	}
+	if !strings.Contains(files[prefix+"extra.ts"], "= nextFast;") || !strings.Contains(files[prefix+"extra.ts"], "= relayFast;") || strings.Contains(files[prefix+"extra.ts"], "function orphan(") {
+		t.Fatal("incorrect replacement selection")
+	}
+	flip := files["implementations/flip.ts"]
+	if !strings.Contains(flip, "pass(second, value)") || strings.Contains(flip, "orphan") || strings.Contains(flip, "old.js") || strings.Contains(flip, "dormant") {
+		t.Fatalf("wrong live helper and import set: %q", flip)
+	}
+}
+
+func TestKernelImplementationOperations(t *testing.T) {
+	root := overrideProject(t)
+	run := func(args ...string) error {
+		return Run(context.Background(), root, args, io.Discard, io.Discard)
+	}
+	writeCommandFixture(t, filepath.Join(root, "generic.go"), `package example
+func zero[T any](input T) T { go func(){}(); var zero T; return zero }
+func CheckZero(input bool) bool { return zero(input) }
+`)
+	path := filepath.Join(root, "implementations", "generic.ts")
+	const generic = `/** @go example.test/override#zero kernel zero:T */
+export function fastZero<T>(zero: () => T, value: T): T { return zero(); }
+`
+	writeCommandFixture(t, path, generic)
+	if err := run("implementations", "update"); err != nil {
+		t.Fatal(err)
+	}
+	if err := run("build"); err != nil {
+		t.Fatal(err)
+	}
+	output := readGeneratedTypeScript(t, filepath.Join(root, "generated"))
+	if !strings.Contains(output, "const zero$kernel:") || !strings.Contains(output, "= fastZero;") ||
+		strings.Contains(output, "return fastZero(") || strings.Contains(output, "function zero$kernel") {
+		t.Fatal("kernel does not bind the selected implementation directly")
+	}
+	writeCommandFixture(t, filepath.Join(root, "store.go"), `package example
+type Store[K comparable, V any] struct { entries map[K]*V }
+func (s *Store[K,V]) Load(key K) *V { return s.entries[key] }
+`)
+	const store = `/** @go example.test/override#(*Store).Load kernel map_construct:s.entries zero:V */
+export function load() {}
+`
+	writeCommandFixture(t, path, store)
+	if err := run("implementations", "update"); err != nil {
+		t.Fatal(err)
+	}
+	for _, change := range []string{
+		"kernel", "kernel zero:T", "kernel zero:V zero:V", "kernel unknown:V",
+		"kernel map_construct:other.entries", "kernel map_construct:s.missing",
+		"kernel map_construct:key", "kernel map_construct:s", "kernel map_construct:s.",
+		"zero:V",
+	} {
+		writeCommandFixture(t, path, strings.Replace(store, "kernel map_construct:s.entries zero:V", change, 1))
+		if err := run("implementations", "update"); err == nil {
+			t.Fatalf("invalid operation selection %q was accepted", change)
+		}
 	}
 }
 
@@ -294,7 +418,7 @@ func TestQualifiedMethodSelection(t *testing.T) {
 		writeCommandFixture(t, filepath.Join(root, "implementations", "flip.ts"), "/** @go "+tags+" */\nexport function flipBox() {}\n")
 		return Run(context.Background(), root, []string{"implementations", "update"}, &log, &log)
 	}
-	if err := run(pkg + "(*Box).Flip\n * @goUses " + pkg + "negate\n * @goUses " + pkg + "(*Box).read"); err != nil {
+	if err := run(pkg + "(*Box).Flip"); err != nil {
 		t.Fatal(err)
 	}
 	lockPath := filepath.Join(root, "implementations", callableimplementation.LockName)
@@ -307,10 +431,10 @@ func TestQualifiedMethodSelection(t *testing.T) {
 		t.Fatalf("missing contract: %v", err)
 	}
 	claim := actual.Modules[0].Callables[0]
-	if claim.Export != "flipBox" || !strings.HasSuffix(claim.SourceIdentity, "|receiver=*example.test/override/other.Box|name=Flip") || len(claim.SourceDependencies) != 2 || !strings.HasSuffix(claim.SourceDependencies[0], "|name=read") || !strings.HasSuffix(claim.SourceDependencies[1], "|name=negate") {
+	if claim.Export != "flipBox" || !strings.HasSuffix(claim.SourceIdentity, "|receiver=*example.test/override/other.Box|name=Flip") {
 		t.Fatalf("method claim=%+v", claim)
 	}
-	for _, tags := range []string{"Flip", "Box.Flip", pkg + "Box.Flip", pkg + "(*Wrapped).Flip", pkg + "(*Box).Flip kernel", pkg + "(*Box).Flip @goUses negate", pkg + "(*Box).Flip @goUses " + pkg + "(*Box).Flip", pkg + "(*Box).Flip @goUses " + pkg + "negate @goUses " + pkg + "negate", pkg + "(*Box).Flip @goUses example.test/override#Flip", pkg + "negate @go " + pkg + "negate"} {
+	for _, tags := range []string{"Flip", "Box.Flip", pkg + "Box.Flip", pkg + "(*Wrapped).Flip", pkg + "(*Box).Flip kernel", pkg + "(*Box).Flip\n * @goUses " + pkg + "negate", pkg + "(*Box).Flip @goUses negate", pkg + "(*Box).Flip @goUses " + pkg + "(*Box).Flip", pkg + "(*Box).Flip @goUses " + pkg + "negate @goUses " + pkg + "negate", pkg + "(*Box).Flip @goUses example.test/override#Flip", pkg + "negate @go " + pkg + "negate"} {
 		if err := run(tags); err == nil {
 			t.Fatalf("invalid target %q accepted", tags)
 		}

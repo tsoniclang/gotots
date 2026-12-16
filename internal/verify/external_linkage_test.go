@@ -56,6 +56,7 @@ func TestCertifiedExternalModuleLinksBodylessFunctionExactly(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			options := emit.DefaultOptions()
 			options.IntegerRepresentation = test.integer
+			options.ExecutionSource = program.SourceDigest()
 			options.StandardLibrary = standardLibrary
 			options.ExternalProvider = externalProvider
 			linked, err := emit.CompileWithOptions(program, []emit.Root{run}, options)

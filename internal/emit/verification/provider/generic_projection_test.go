@@ -228,7 +228,7 @@ func TimeAddress() time.Time {
 		t.Fatal(err)
 	}
 	scope := program.Roots()[0].Types().Scope()
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	emission, err := emit.CompileWithOptions(
 		program,
@@ -407,7 +407,7 @@ func FirstInt64() int64 {
 	if err != nil {
 		t.Fatal(err)
 	}
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.StandardLibrary = linkedProviderCertificate(t)
 	emission, err := emit.CompileWithOptions(
 		program,

@@ -30,6 +30,7 @@ func TestMapNegativeRuntimeHintMatchesGoUnderIntegerProfiles(t *testing.T) {
 			}
 			options := mapNumberOptions()
 			options.IntegerRepresentation = profile.representation
+			options.ExecutionSource = loaded.Program().SourceDigest()
 			emission, err := emit.CompileWithOptions(
 				loaded.Program(),
 				roots,

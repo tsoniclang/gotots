@@ -128,6 +128,9 @@ func prepareBuild(
 	options := emit.DefaultOptions()
 	options.IntegerRepresentation = project.IntegerRepresentation()
 	options.EvaluationOrder = project.EvaluationOrder()
+	options.InlineGoroutines = project.InlineGoroutines()
+	_, _, options.EnclosingIndex = project.EnclosingIndex()
+	options.ExecutionSource = project.ExecutionSource()
 
 	options.StandardLibrary = standardLibrary
 	options.ExternalProvider = externalProvider
@@ -177,12 +180,19 @@ func prepareBuild(
 }
 
 func loadProgram(ctx context.Context, project config.Project) (*load.Program, error) {
-	return load.Load(ctx, load.Request{
+	program, err := load.Load(ctx, load.Request{
 		Directory:    project.SourceRoot(),
 		Pattern:      project.PackagePattern(),
 		BuildProfile: project.BuildProfile(),
 		GoTool:       project.GoTool(),
 	})
+	if err != nil {
+		return nil, err
+	}
+	if err := project.ValidateExecution(program.SourceDigest()); err != nil {
+		return nil, err
+	}
+	return program, nil
 }
 
 func callableProfile(project config.Project) callableimplementation.CompilationDocument {
@@ -202,7 +212,7 @@ func prepareCallableImplementations(
 		return nil, nil
 	}
 	return callableimplementation.PrepareAll(callableimplementation.Config{
-		Root: root, Documents: lock.Modules,
+		Root: root, Documents: lock.Modules, TSGoTool: project.TSGoTool(),
 		CertificationSources: certificationSources,
 		BuildProfile:         project.BuildProfile(),
 		Compilation:          callableProfile(project),

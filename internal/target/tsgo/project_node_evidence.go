@@ -51,11 +51,22 @@ func (client *Client) FunctionDocumentation(file string, content []byte) ([]Docu
 
 func (source projectSourceEvidence) nodeText(index uint32) (string, error) {
 	data := source.nodes[index].data
-	if data>>30 != nodeDataTypeString>>30 {
+	read := func(offset int) int { return int(binary.LittleEndian.Uint32(source.wire[offset:])) }
+	extended := read(headerOffsetExtendedData)
+	var textIndex int
+	switch {
+	case data>>30 == nodeDataTypeString>>30:
+		textIndex = int(data & nodeStringIndexMask)
+	case data>>30 == nodeDataTypeExtended>>30 && source.nodes[index].kind == uint32(SyntaxKindStringLiteral):
+		start := extended + int(data&nodeExtendedDataMask)
+		if start+8 > read(headerOffsetStructuredData) || start+8 > len(source.wire) {
+			return "", fmt.Errorf("truncated string literal at node %d", index)
+		}
+		textIndex = read(start)
+	default:
 		return "", fmt.Errorf("expected text at node %d", index)
 	}
-	read := func(offset int) int { return int(binary.LittleEndian.Uint32(source.wire[offset:])) }
-	return officialString(source.wire, read(headerOffsetStringTableOffsets), read(headerOffsetStringTable), read(headerOffsetExtendedData), int(data&nodeStringIndexMask))
+	return officialString(source.wire, read(headerOffsetStringTableOffsets), read(headerOffsetStringTable), extended, textIndex)
 }
 
 func (source projectSourceEvidence) functionDocumentation(file string) ([]DocumentedFunction, error) {
@@ -119,7 +130,7 @@ func (source projectSourceEvidence) functionDocumentation(file string) ([]Docume
 			case kindNodeList:
 				for _, part := range children[child] {
 					if source.nodes[part].kind != uint32(SyntaxKindJSDocText) {
-						if tag.Name == "go" || tag.Name == "goUses" || tag.Name == "goFile" {
+						if tag.Name == "go" || tag.Name == "goFile" {
 							return nil, fmt.Errorf("expected plain @%s text in %s", tag.Name, file)
 						}
 						continue
@@ -132,11 +143,14 @@ func (source projectSourceEvidence) functionDocumentation(file string) ([]Docume
 				}
 			}
 		}
+		if tag.Name == "goUses" {
+			return nil, fmt.Errorf("%s: @goUses is not supported; use normal TypeScript references", file)
+		}
 		tag.Text = strings.TrimSpace(text.String())
 		doc := source.nodes[node.parent].parent
 		owner, ok := owners[source.nodes[doc].parent]
 		if !ok || source.nodes[doc].kind != uint32(SyntaxKindJSDoc) {
-			if tag.Name == "go" || tag.Name == "goUses" || tag.Name == "goFile" {
+			if tag.Name == "go" || tag.Name == "goFile" {
 				return nil, fmt.Errorf("misplaced @%s in %s", tag.Name, file)
 			}
 			continue

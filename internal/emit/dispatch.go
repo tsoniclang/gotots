@@ -82,6 +82,7 @@ type emitter struct {
 	scalar                  api.ScalarABI
 	providerScalar          api.ScalarABI
 	order                   api.EvaluationOrder
+	inlineGoroutines        bool
 	observer                emitnaming.EnvironmentObserver
 	generic                 api.GenericCallableResolver
 	declarationDemands      api.DeclarationDemandResolver
@@ -99,6 +100,7 @@ func newEmitter(
 	scalar api.ScalarABI,
 	providerScalar api.ScalarABI,
 	order api.EvaluationOrder,
+	inlineGoroutines bool,
 	observer emitnaming.EnvironmentObserver,
 	generic api.GenericCallableResolver,
 	declarationDemands api.DeclarationDemandResolver,
@@ -121,6 +123,7 @@ func newEmitter(
 		scalar:                  scalar,
 		providerScalar:          providerScalar,
 		order:                   order,
+		inlineGoroutines:        inlineGoroutines,
 		observer:                observer,
 		generic:                 generic,
 		declarationDemands:      declarationDemands,
@@ -371,7 +374,7 @@ func (e *emitter) Statement(
 	case *ast.ForStmt:
 		return forstatement.Emit(context, e, source)
 	case *ast.GoStmt:
-		return goroutinestatement.Emit(context, e, source)
+		return goroutinestatement.Emit(context, e, source, e.inlineGoroutines)
 	case *ast.IfStmt:
 		return ifstatement.Emit(context, e, source)
 	case *ast.IncDecStmt:

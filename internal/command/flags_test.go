@@ -43,7 +43,7 @@ func TestParseArgumentsSupportsBothConfigAliases(t *testing.T) {
 func TestParseArgumentsBindsSemanticAndRepeatedOverrides(t *testing.T) {
 	invocation, err := ParseArguments(t.TempDir(), []string{
 		"build",
-		"--integer", "fixed64-bigint",
+		"--execution-implementation", "assumptions.json",
 		"--tag", "noasm",
 		"--tag", "purego",
 		"--package-implementation", "package-one.json",
@@ -62,8 +62,8 @@ func TestParseArgumentsBindsSemanticAndRepeatedOverrides(t *testing.T) {
 		t.Fatal(err)
 	}
 	overrides := invocation.Overrides()
-	if overrides.IntegerRepresentation == nil ||
-		*overrides.IntegerRepresentation != "fixed64-bigint" ||
+	if overrides.ExecutionImplementation == nil ||
+		*overrides.ExecutionImplementation != "assumptions.json" ||
 		!overrides.BuildTagsSet || len(overrides.BuildTags) != 2 ||
 		!overrides.PackageImplementationsSet || len(overrides.PackageImplementations) != 2 ||
 		overrides.ImplementationRoot == nil || *overrides.ImplementationRoot != "hot" ||
@@ -79,7 +79,7 @@ func TestParseArgumentsBindsSemanticAndRepeatedOverrides(t *testing.T) {
 }
 
 func TestRejectRemovedCallableRegistration(t *testing.T) {
-	for _, args := range [][]string{{"build", "--callable-implementation", "file.json"}, {"override", "Flip", "implementations/flip.ts"}, {"implementations", "update", "Flip"}, {"implementations", "other"}} {
+	for _, args := range [][]string{{"build", "--integer", "number"}, {"build", "--callable-implementation", "file.json"}, {"override", "Flip", "implementations/flip.ts"}, {"implementations", "update", "Flip"}, {"implementations", "other"}} {
 		if _, err := ParseArguments(t.TempDir(), args); err == nil {
 			t.Fatalf("unexpectedly accepted %q", args)
 		}

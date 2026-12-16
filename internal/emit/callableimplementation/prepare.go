@@ -12,9 +12,11 @@ import (
 	implementationcontract "github.com/tsoniclang/gotots/internal/contracts/implementation"
 	"github.com/tsoniclang/gotots/internal/load"
 	targetoutput "github.com/tsoniclang/gotots/internal/output"
+	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
 type Config struct {
+	TSGoTool             tsgo.Tool
 	Root                 string
 	Documents            []Document
 	CertificationSources []implementationcontract.CertificationSource
@@ -28,6 +30,7 @@ func PrepareAll(config Config) (*Prepared, error) {
 		return nil, &Error{Operation: "configure", Reason: "required input is absent"}
 	}
 	prepared := &Prepared{
+		tool:         config.TSGoTool,
 		buildProfile: config.BuildProfile,
 		compilation:  config.Compilation,
 	}
@@ -145,7 +148,7 @@ func prepareOne(config Config, document Document) (Module, error) {
 		sourceDigest:         hex.EncodeToString(sourceHash[:]),
 		digest:               hex.EncodeToString(digest.Sum(nil)),
 		envelope:             cloneEnvelope(document.Envelope),
-		callableClaims:       slices.Clone(document.Callables),
+		callableClaims:       cloneClaims(document.Callables),
 		certificationSources: certificationSources,
 	}, nil
 }
@@ -195,14 +198,8 @@ func validateDocument(document Document) error {
 			!callable.Variant.Valid() || callable.Export == "" {
 			return &Error{Operation: "validate callable", Reason: "claim is incomplete"}
 		}
-		if callable.SourceDependencies == nil {
-			return &Error{Operation: "validate callable", Subject: callable.SourceIdentity, Reason: "source dependencies are required"}
-		}
-		for index, dependency := range callable.SourceDependencies {
-			if dependency == "" || dependency == callable.SourceIdentity ||
-				index > 0 && dependency <= callable.SourceDependencies[index-1] {
-				return &Error{Operation: "validate callable", Subject: callable.SourceIdentity, Reason: "invalid or unordered source dependency"}
-			}
+		if !slices.IsSorted(callable.Operations) || (len(callable.Operations) != 0) != (callable.Variant == VariantKernel) {
+			return &Error{Operation: "validate callable", Subject: callable.SourceIdentity, Reason: "expected ordered operations exactly for kernel claims"}
 		}
 		key := callable.SourceIdentity + "\x00" + string(callable.Variant)
 		if previous != "" && previous >= key {

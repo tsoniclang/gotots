@@ -118,6 +118,7 @@ func printGenerated(t *testing.T, source string) printedFiles {
 		program,
 		[]emit.Root{root},
 		emit.Options{
+			ExecutionSource:       program.SourceDigest(),
 			IntegerRepresentation: emit.IntegerRepresentationNumber,
 			EvaluationOrder:       emit.EvaluationOrderDirect,
 		},

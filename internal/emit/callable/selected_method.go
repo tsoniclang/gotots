@@ -10,12 +10,30 @@ import (
 func SelectedMethodCall(
 	context api.Context,
 	method *types.Func,
+	receiverType types.Type,
 	memberSuffix string,
 	receiver tsgo.Expression,
 	typeArguments []tsgo.TypeNode,
 	arguments []tsgo.Expression,
 ) (tsgo.CallExpression, []api.RootRequest, error) {
-	return selectedMethodCall(
+	var requests []api.RootRequest
+	if context.HasCallableImplementation(method) && api.ValueReceiverTypeName(method) != nil {
+		copied, err := context.Values().Transfer(
+			context.WithRole(api.RoleReceiverValue), nil, receiverType, receiverType,
+			api.ValueTransferCopy, api.DirectExpression(receiver),
+		)
+		if err != nil {
+			return nil, nil, err
+		}
+		if len(copied.Before()) != 0 {
+			return nil, nil, &api.InvariantError{
+				Role: context.Role(), Reason: "value receiver copy must be a single expression",
+			}
+		}
+		receiver = copied.Value()
+		requests = copied.Requests()
+	}
+	call, argumentsRequested, err := selectedMethodCall(
 		context,
 		method,
 		memberSuffix,
@@ -24,6 +42,7 @@ func SelectedMethodCall(
 		nil,
 		arguments,
 	)
+	return call, api.CombineRequests(requests, argumentsRequested), err
 }
 
 func SelectedDeferredMethodCall(
@@ -109,7 +128,7 @@ func selectedMethodCall(
 				Reason: "class method has no class owner",
 			}
 		}
-		if !target.UsesInstanceReceiver(method) {
+		if context.HasCallableImplementation(method) || !target.UsesInstanceReceiver(method) {
 			reference, referenceErr := context.Names().Reference(owner)
 			if referenceErr != nil {
 				return nil, nil, referenceErr

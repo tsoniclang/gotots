@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/tsoniclang/gotots/internal/emit/api"
 	"github.com/tsoniclang/gotots/internal/load"
 	"github.com/tsoniclang/gotots/internal/output"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
@@ -103,7 +102,7 @@ func (author moduleAuthor) module(doc *Document, functions []tsgo.DocumentedFunc
 	var owner *packageDeclarations
 	for _, function := range functions {
 		var selector string
-		var dependencies []string
+		var operations []string
 		variant := VariantSource
 		for _, tag := range function.Tags {
 			fields := strings.Fields(tag.Text)
@@ -122,21 +121,18 @@ func (author moduleAuthor) module(doc *Document, functions []tsgo.DocumentedFunc
 				}
 				owner, doc.GoFile = decls, filename
 			case "go":
-				if selector != "" || len(fields) == 0 || len(fields) > 2 || len(fields) == 2 && fields[1] != "kernel" {
-					return fmt.Errorf("%s: expected one @go target and optional kernel", function.Name)
+				if selector != "" || len(fields) == 0 || len(fields) > 1 && (fields[1] != "kernel" || len(fields) < 3) {
+					return fmt.Errorf("%s: expected one @go target and optional kernel operations", function.Name)
 				}
 				selector = fields[0]
-				if len(fields) == 2 {
+				if len(fields) > 1 {
 					variant = VariantKernel
+					operations = fields[2:]
+					slices.Sort(operations)
 				}
-			case "goUses":
-				if len(fields) != 1 {
-					return fmt.Errorf("%s: expected one @goUses target", function.Name)
-				}
-				dependencies = append(dependencies, fields[0])
 			}
 		}
-		if !function.Exported && selector == "" && len(dependencies) == 0 {
+		if !function.Exported && selector == "" {
 			continue
 		}
 		if function.Exported && selector == "" && doc.GoFile != "" {
@@ -158,19 +154,10 @@ func (author moduleAuthor) module(doc *Document, functions []tsgo.DocumentedFunc
 			return fmt.Errorf("no declared function or method with body matching %q", selector)
 		}
 		target := owner.byIdentity[identity]
-		if variant == VariantKernel && len(api.GenericDeclarationParameters(target.function)) == 0 {
-			return fmt.Errorf("%s: kernel requires a generic declaration", selector)
+		if _, err := bindOperations(target.function, variant, operations); err != nil {
+			return fmt.Errorf("%s: %w", selector, err)
 		}
-		uses := make([]string, len(dependencies))
-		for index, name := range dependencies {
-			dependency, ok := owner.byName[name]
-			if !ok {
-				return fmt.Errorf("%s: no exact dependency %q in the same package", selector, name)
-			}
-			uses[index] = dependency
-		}
-		slices.Sort(uses)
-		doc.Callables = append(doc.Callables, CallableDocument{SourceIdentity: identity, SourceSignature: target.signature, SourceBodyDigest: target.bodyDigest, SourceDependencies: uses, Variant: variant, Export: function.Name})
+		doc.Callables = append(doc.Callables, CallableDocument{SourceIdentity: identity, SourceSignature: target.signature, SourceBodyDigest: target.bodyDigest, Operations: operations, Variant: variant, Export: function.Name})
 	}
 	if owner == nil {
 		return fmt.Errorf("no @go implementations")

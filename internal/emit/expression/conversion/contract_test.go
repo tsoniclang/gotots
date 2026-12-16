@@ -294,6 +294,7 @@ func Convert(value uintptr) unsafe.Pointer {
 			}
 			options := emit.DefaultOptions()
 			options.IntegerRepresentation = emit.IntegerRepresentationNumber
+			options.ExecutionSource = loaded.Program().SourceDigest()
 			_, err = emit.CompileWithOptions(loaded.Program(), []emit.Root{root}, options)
 			var unsupported *api.UnsupportedError
 			if !errors.As(err, &unsupported) ||

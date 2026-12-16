@@ -20,7 +20,6 @@ func (p Project) CanonicalJSON() ([]byte, error) {
 			Tags   []string `json:"tags"`
 		} `json:"go"`
 		Semantics struct {
-			Integers        string `json:"integers"`
 			EvaluationOrder string `json:"evaluationOrder"`
 		} `json:"semantics"`
 		Providers struct {
@@ -28,9 +27,10 @@ func (p Project) CanonicalJSON() ([]byte, error) {
 			Externals       bool `json:"externals"`
 		} `json:"providers"`
 		Implementations struct {
-			CertificationSources []string `json:"certificationSources"`
-			Packages             []string `json:"packages"`
-			Root                 string   `json:"root,omitempty"`
+			Execution            *executionDocument `json:"execution,omitempty"`
+			CertificationSources []string           `json:"certificationSources"`
+			Packages             []string           `json:"packages"`
+			Root                 string             `json:"root,omitempty"`
 		} `json:"implementations"`
 		Output struct {
 			Directory string `json:"directory"`
@@ -49,7 +49,7 @@ func (p Project) CanonicalJSON() ([]byte, error) {
 	document.Go.GOARCH = p.buildProfile.GOARCH()
 	document.Go.CGO = p.buildProfile.CgoEnabled()
 	document.Go.Tags = p.buildProfile.Tags()
-	document.Semantics.Integers = p.integer.String()
+	document.Implementations.Execution = p.execution
 	document.Semantics.EvaluationOrder = p.evaluation.String()
 	document.Providers.StandardLibrary = p.standardLibrary
 	document.Providers.Externals = p.externals

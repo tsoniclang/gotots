@@ -18,7 +18,7 @@ func TestScalarMapArtifactsStayAtTheImmutableBaseline(t *testing.T) {
 		t.TempDir(),
 	)
 	for path, expected := range map[string]string{
-		"source.ts":      "8285fb52766b4d0b8c512817ca7099836f273be9ea2634276559c3c98b6cb71e",
+		"source.ts":      "02f9b00f1b81fda466a7664d882d7e59c70c7a9bc9f99034f89159714e0b69ab",
 		"runtime/map.ts": "e196f4916d33969430331aae067d59cb30f7341376b9ebb012ef4d87f1993d57",
 	} {
 		content := readFile(t, artifacts.file(t, path))

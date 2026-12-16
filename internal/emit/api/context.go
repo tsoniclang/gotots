@@ -86,6 +86,7 @@ type Context struct {
 	memoryByteOrder                MemoryByteOrder
 	factory                        tsgo.Factory
 	names                          Names
+	enclosingIndex                 *enclosingIndexBinding
 	values                         Values
 	stableAssignments              StableAssignmentValues
 	containerStorage               ContainerStorageValues

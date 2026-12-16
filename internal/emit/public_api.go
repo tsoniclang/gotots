@@ -361,6 +361,9 @@ const (
 type Options struct {
 	IntegerRepresentation   IntegerRepresentation
 	EvaluationOrder         EvaluationOrder
+	ExecutionSource         string
+	InlineGoroutines        bool
+	EnclosingIndex          bool
 	StandardLibrary         *gostdlibcertify.Certificate
 	ExternalProvider        *externalcertify.Certificate
 	SourceImplementations   *sourceimplementation.Certificate
@@ -407,7 +410,7 @@ func ParseEvaluationOrder(value string) (EvaluationOrder, error) {
 	}
 }
 
-func (o Options) validate() error {
+func (o Options) validate(source *load.Program) error {
 	if !o.IntegerRepresentation.Valid() {
 		return &OptionsError{
 			Field:  "integer representation",
@@ -461,6 +464,13 @@ func (o Options) validate() error {
 			Field:  "callable implementations",
 			Reason: "certificate compilation profile differs",
 		}
+	}
+	if source == nil {
+		return &ScheduleError{Reason: "source program is nil"}
+	}
+	assumptions := o.InlineGoroutines || o.EnclosingIndex || o.IntegerRepresentation != IntegerRepresentationBigInt
+	if (assumptions || o.ExecutionSource != "") && (o.ExecutionSource == "" || o.ExecutionSource != source.SourceDigest()) {
+		return &OptionsError{Field: "execution", Reason: "assumptions require the selected source digest"}
 	}
 	return nil
 }

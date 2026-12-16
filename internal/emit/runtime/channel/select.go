@@ -224,7 +224,7 @@ func (b builder) selectFunction() tsgo.FunctionDeclaration {
 			b.factory.IfStatement(
 				b.strictUndefined(b.id("immediate")),
 				b.factory.Block([]tsgo.Statement{
-					b.expression(b.panic("serial select would block")),
+					b.blocked("serial select would block"),
 				}, true),
 				nil,
 			),

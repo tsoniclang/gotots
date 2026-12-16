@@ -2,7 +2,6 @@ package callableimplementation
 
 import (
 	"fmt"
-	"go/types"
 	"slices"
 
 	implementationcontract "github.com/tsoniclang/gotots/internal/contracts/implementation"
@@ -22,7 +21,6 @@ func (v Variant) Valid() bool {
 
 type Selection struct {
 	sourceIdentity string
-	dependencies   []*types.Func
 	outputPath     string
 	export         string
 	variant        Variant
@@ -36,7 +34,6 @@ type Selection struct {
 
 func NewSelection(
 	sourceIdentity string,
-	dependencies []*types.Func,
 	outputPath string,
 	export string,
 	variant Variant,
@@ -49,7 +46,6 @@ func NewSelection(
 ) (Selection, error) {
 	selection := Selection{
 		sourceIdentity: sourceIdentity,
-		dependencies:   slices.Clone(dependencies),
 		outputPath:     outputPath,
 		export:         export,
 		variant:        variant,
@@ -72,9 +68,6 @@ func (s Selection) Valid() bool {
 		s.moduleDigest != "" && s.sourceDigest != "" && s.envelope.Valid()
 }
 
-func (s Selection) Dependencies() []*types.Func {
-	return slices.Clone(s.dependencies)
-}
 func (s Selection) SourceIdentity() string { return s.sourceIdentity }
 func (s Selection) OutputPath() string     { return s.outputPath }
 func (s Selection) Export() string         { return s.export }

@@ -23,18 +23,6 @@ func loadBuildProfile(selected goDocument, toolchainVersion string) (load.BuildP
 	return profile, nil
 }
 
-func parseInteger(selected string) (emit.IntegerRepresentation, error) {
-	value, err := emit.ParseIntegerRepresentation(selected)
-	if err != nil {
-		return emit.IntegerRepresentationInvalid, projectError(
-			"validate config",
-			"semantics.integers",
-			err.Error(),
-		)
-	}
-	return value, nil
-}
-
 func parseEvaluation(selected string) (emit.EvaluationOrder, error) {
 	value, err := emit.ParseEvaluationOrder(selected)
 	if err != nil {

@@ -81,6 +81,7 @@ func Value() int { return beta.Twice(alpha.Add(20, 1)) }
 	}
 	options := DefaultOptions()
 	options.IntegerRepresentation = IntegerRepresentationNumber
+	options.ExecutionSource = program.SourceDigest()
 	options.EvaluationOrder = EvaluationOrderDirect
 	options.SourceImplementations = certificate
 	emission, err := CompileWithOptions(program, roots, options)

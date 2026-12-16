@@ -47,7 +47,7 @@ func TestSourceOwnedStandardPackages(t *testing.T) {
 					t.Fatalf("%s is not exclusively source-owned", path)
 				}
 			}
-			options := providerNumberOptions()
+			options := providerNumberOptions(program.SourceDigest())
 			options.IntegerRepresentation = emit.IntegerRepresentationBigInt
 			options.StandardLibrary = linkedProviderCertificate(t)
 			root := mustProviderRoot(t, program.Roots()[0].Types().Scope().Lookup("main"))
@@ -289,7 +289,7 @@ func MaximumFloat() float64 { return math.MaxFloat64 }
 		}
 		roots = append(roots, root)
 	}
-	options := providerNumberOptions()
+	options := providerNumberOptions(program.SourceDigest())
 	options.IntegerRepresentation = emit.IntegerRepresentationBigInt
 	options.StandardLibrary = linkedProviderCertificate(t)
 	emission, err := emit.CompileWithOptions(program, roots, options)
@@ -421,7 +421,7 @@ func DurationMath(value time.Duration) time.Duration {
 	}
 	for _, profile := range profiles {
 		t.Run(profile.name, func(t *testing.T) {
-			options := providerNumberOptions()
+			options := providerNumberOptions(program.SourceDigest())
 			options.IntegerRepresentation = profile.representation
 			options.StandardLibrary = certificate
 			emission, err := emit.CompileWithOptions(program, roots, options)
