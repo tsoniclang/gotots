@@ -1,5 +1,6 @@
 import { GoString } from "@gotots/runtime/string-value.js";
 import { fromHostString, toHostString } from "../src/internal/portable/utf8/codec.js";
+import { readDirectoryString } from "../src/internal/node/os/directory-string.js";
 import assert from "node:assert/strict";
 import {
   mkdtempSync,
@@ -7,6 +8,7 @@ import {
   rmSync,
   statSync,
   utimesSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -37,6 +39,27 @@ import {
 } from "../src/os.js";
 import { sliceValues } from "../src/internal/runtime/slice.js";
 import { UnixMilli } from "../src/time.js";
+
+test("immutable directory reads preserve raw names, contents, failures and fresh opens", () => {
+  const folder = mkdtempSync(join(tmpdir(), "gotots-é-"));
+  try {
+    const root = fromHostString(folder);
+    const diskName = Buffer.concat([Buffer.from(folder + "/"), Buffer.of(0xfe)]);
+    const name = GoString.fromText("\xfe");
+    const bytes = Buffer.from(Array.from({ length: 256 }, (_, index) => index));
+    writeFileSync(diskName, bytes);
+    const first = readDirectoryString(root, name);
+    assert.equal(first?.text(), bytes.toString("latin1"));
+    writeFileSync(diskName, "");
+    assert.equal(readDirectoryString(root, name)?.text(), "");
+    assert.equal(first?.text(), bytes.toString("latin1"));
+    for (const bad of ["missing", ".", "", "/x", "../x", "./\xfe", "x/../\xfe", "x//y", "\0"]) {
+      assert.equal(readDirectoryString(root, GoString.fromText(bad)), undefined, bad);
+    }
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
 
 test("Linux environment presence and path separation", () => {
   const name = "GOTOTS_PRESENCE_" + process.pid;

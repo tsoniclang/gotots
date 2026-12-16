@@ -259,9 +259,9 @@ func (c *Certificate) ProviderModules() []string {
 	for _, module := range c.manifest.FacetModules() {
 		seen[module.Specifier()] = struct{}{}
 	}
-	seen[c.ProviderScalarModule()] = struct{}{}
-	seen[c.ProviderPointerModule()] = struct{}{}
-	seen[c.ProviderStringModule()] = struct{}{}
+	for _, module := range c.runtime.ProviderSupportModules() {
+		seen[strings.TrimSuffix(c.manifest.PackageName(), "/")+strings.TrimPrefix(module, ".")] = struct{}{}
+	}
 	modules := make([]string, 0, len(seen))
 	for module := range seen {
 		modules = append(modules, module)
@@ -276,22 +276,6 @@ func (c *Certificate) ProviderScalarModule() string {
 	}
 	return strings.TrimSuffix(c.manifest.PackageName(), "/") +
 		strings.TrimPrefix(c.runtime.ProviderScalarModule(), ".")
-}
-
-func (c *Certificate) ProviderPointerModule() string {
-	if !c.Valid() {
-		return ""
-	}
-	return strings.TrimSuffix(c.manifest.PackageName(), "/") +
-		strings.TrimPrefix(c.runtime.ProviderPointerModule(), ".")
-}
-
-func (c *Certificate) ProviderStringModule() string {
-	if !c.Valid() {
-		return ""
-	}
-	return strings.TrimSuffix(c.manifest.PackageName(), "/") +
-		strings.TrimPrefix(c.runtime.ProviderStringModule(), ".")
 }
 
 func (c *Certificate) RuntimeRequirements() (

@@ -7,12 +7,13 @@ import (
 )
 
 const validRuntimeRequirements = `{
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "integerRepresentations": ["number", "fixed64-bigint", "bigint"],
   "providerIntegerRepresentation": "bigint",
   "providerScalarModule": "./internal/scalars.js",
   "providerPointerModule": "./internal/runtime/pointer.js",
   "providerStringModule": "./internal/portable/utf8/codec.js",
+  "providerImplementationModules": ["./internal/node/os/directory-string.js"],
   "nativeIntegerBits": 64,
   "primitiveAliases": [{"id": 4, "export": "int32", "providerCarrier": "number"}],
   "runtimeSymbols": [{"id": 300, "export": "RuntimeSlice"}]
@@ -33,6 +34,14 @@ func TestDecodeRetainsImmutableRuntimeRequirements(t *testing.T) {
 		requirements.ProviderStringModule() != "./internal/portable/utf8/codec.js" ||
 		requirements.NativeIntegerBits() != 64 {
 		t.Fatal("runtime profile admission is invalid")
+	}
+	support := requirements.ProviderSupportModules()
+	if len(support) != 4 || support[3] != "./internal/node/os/directory-string.js" {
+		t.Fatalf("wrong provider support modules: %v", support)
+	}
+	support[3] = ""
+	if requirements.ProviderSupportModules()[3] == "" {
+		t.Fatal("support modules expose mutable backing storage")
 	}
 	aliases := requirements.PrimitiveAliases()
 	symbols := requirements.RuntimeSymbols()
@@ -56,8 +65,16 @@ func TestDecodeRetainsImmutableRuntimeRequirements(t *testing.T) {
 func TestDecodeRejectsRuntimeRequirementMutations(t *testing.T) {
 	tests := map[string]string{
 		"old schema": strings.Replace(
-			validRuntimeRequirements, `"schemaVersion": 4`, `"schemaVersion": 2`, 1,
+			validRuntimeRequirements, `"schemaVersion": 5`, `"schemaVersion": 4`, 1,
 		),
+		"missing implementation modules": strings.Replace(validRuntimeRequirements,
+			`  "providerImplementationModules": ["./internal/node/os/directory-string.js"],`+"\n", "", 1),
+		"foreign implementation module": strings.Replace(validRuntimeRequirements,
+			`"./internal/node/os/directory-string.js"`, `"../foreign.js"`, 1),
+		"duplicate implementation module": strings.Replace(validRuntimeRequirements,
+			`"./internal/node/os/directory-string.js"`, `"./internal/path.js","./internal/path.js"`, 1),
+		"reserved implementation module": strings.Replace(validRuntimeRequirements,
+			`"./internal/node/os/directory-string.js"`, `"./internal/scalars.js"`, 1),
 		"missing provider profile": strings.Replace(
 			validRuntimeRequirements,
 			`  "providerIntegerRepresentation": "bigint",`+"\n",

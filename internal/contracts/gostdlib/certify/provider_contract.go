@@ -160,9 +160,7 @@ func readProviderPackage(config resolvedConfig) (packageDocument, error) {
 
 func verifyPackageModules(
 	document packageDocument,
-	providerScalarSubpath string,
-	providerPointerSubpath string,
-	providerStringSubpath string,
+	supportModules []string,
 	seeds []moduleSeed,
 	facets []facetSeed,
 	profiles []providerCallableProfileSeed,
@@ -173,13 +171,9 @@ func verifyPackageModules(
 	expected := make(
 		map[string]packageExport,
 		len(seeds)+len(facets)+len(profiles)+len(statefulProfiles)+
-			len(providerInterfaces)+len(providerCapabilities)+3,
+			len(providerInterfaces)+len(providerCapabilities)+len(supportModules),
 	)
-	for _, support := range []string{
-		providerScalarSubpath,
-		providerPointerSubpath,
-		providerStringSubpath,
-	} {
+	for _, support := range supportModules {
 		base := strings.TrimSuffix(strings.TrimPrefix(support, "./"), ".js")
 		if support == "" {
 			return certifyError(

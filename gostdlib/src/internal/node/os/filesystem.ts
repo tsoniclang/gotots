@@ -400,7 +400,7 @@ function fileTypeBits(entry: Dirent<Buffer> | BigIntStats): number {
   return ModeIrregular.value;
 }
 
-function resolveFileSystemPath(
+export function resolveFileSystemPath(
   root: string,
   name: string,
 ): string | undefined {

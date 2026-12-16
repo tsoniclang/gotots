@@ -59,6 +59,7 @@ const supportExports = [
   runtimeContract.providerPointerModule,
   runtimeContract.providerScalarModule,
   runtimeContract.providerStringModule,
+  ...runtimeContract.providerImplementationModules,
 ];
 if (
   supportExports.some((modulePath) =>

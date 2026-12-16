@@ -709,6 +709,17 @@ it must not pass the byte-coded target string to a host Unicode API and thereby
 UTF-8-encode it again. Host-text conversion is explicit and may decode UTF-8;
 raw-byte conversion preserves NUL and invalid UTF-8.
 
+The provider runtime contract names its implementation-only support modules
+as distinct internal package subpaths. These are available to selected
+implementations, never extra Go declarations or implicit substitutions.
+The package must export precisely its certified modules, facets and support
+entries. A directory read with an immutable string result and no observable
+error details may request a raw byte string from the Node provider. It uses
+the same relative-name resolution as opening the file under that root. The
+binary read supplies one canonical code unit per byte, without a host-text
+decode. Empty success is distinct from failure. Ordinary file reads returning
+mutable byte slices or errors, and virtual filesystems, retain their Go APIs.
+
 The zero string and empty string constants name the runtime's immutable
 empty value directly. A zero-length view of existing storage is not a
 zero literal: it retains its origin and byte offset.

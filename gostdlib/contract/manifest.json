@@ -12,8 +12,8 @@
   "buildTags": [
     "noasm"
   ],
-  "runtimeDigest": "49901b19ebbd819543a90eabb0cf115c03688cf14527f5b250765b243bc77545",
-  "providerDigest": "8164a622e23ff0b5428e8b4541bc5565ca78c6ee3f3e9739be6de233e1733727",
+  "runtimeDigest": "ba4bbee4bd55782a2a8d1603daecee3d4108bc95a9d3158390869cbedf75bd8e",
+  "providerDigest": "b4606ea7ddad8514b5278418896c529190dd230b6ec816bb27381b27e89fda7b",
   "modules": [
     {
       "goImportPath": "bufio",
@@ -37455,5 +37455,5 @@
       "disposition": "implemented"
     }
   ],
-  "manifestDigest": "252ee544cbd66642dc6425a060295126fd94846d286f330b996b39913364c263"
+  "manifestDigest": "7d892e0f72858aced1f957de9262584fcc6d11d4caf9229093821b600252591e"
 }

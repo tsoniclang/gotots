@@ -45,9 +45,7 @@ func Generate(config Config) ([]byte, error) {
 	}
 	if err := verifyPackageModules(
 		providerPackage,
-		runtimeRequirements.ProviderScalarModule(),
-		runtimeRequirements.ProviderPointerModule(),
-		runtimeRequirements.ProviderStringModule(),
+		runtimeRequirements.ProviderSupportModules(),
 		ordered,
 		seeds.facets,
 		seeds.callableProfiles,
