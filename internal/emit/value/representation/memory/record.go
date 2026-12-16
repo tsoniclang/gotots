@@ -12,7 +12,25 @@ import (
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
+type recordDirection struct {
+	source   types.Type
+	toMemory bool
+}
+
+type recordConversions struct {
+	names        map[recordDirection]string
+	declarations []tsgo.Statement
+	requests     []api.RootRequest
+}
+
 func (owner Owner) memoryRecord(context api.Context, source ast.Node, sourceType types.Type, structure *types.Struct, value api.ExpressionEmission, toMemory bool) (api.ExpressionEmission, error) {
+	root := owner.records == nil
+	key := recordDirection{sourceType, toMemory}
+	if root {
+		owner.records = &recordConversions{names: make(map[recordDirection]string)}
+	} else if name, found := owner.records.names[key]; found {
+		return callRecordConversion(context, name, value)
+	}
 	logical, err := owner.StorageType(context, source, sourceType)
 	if err != nil {
 		return api.ExpressionEmission{}, err
@@ -113,7 +131,30 @@ func (owner Owner) memoryRecord(context api.Context, source ast.Node, sourceType
 	if err != nil {
 		return api.ExpressionEmission{}, err
 	}
-	return descriptorConversion(context, parameter, input, output, value, view)
+	scope := owner.records
+	if root {
+		body, err := api.NewExpressionEmission(append(scope.declarations, view.Before()...), view.Value(), api.CombineRequests(scope.requests, view.Requests()))
+		if err != nil {
+			return api.ExpressionEmission{}, err
+		}
+		return descriptorConversion(context, parameter, input, output, value, body)
+	}
+	name, err := context.Names().Temporary(api.TemporaryConversionOperand)
+	if err != nil {
+		return api.ExpressionEmission{}, err
+	}
+	transform := descriptorTransform(context, parameter, input, output, view)
+	declaration := factory.VariableDeclaration(factory.Identifier(name), nil, nil, transform)
+	scope.names[key] = name
+	scope.declarations = append(scope.declarations, factory.VariableStatement(nil, factory.VariableDeclarationList([]tsgo.VariableDeclaration{declaration}, tsgo.NodeFlagsConst)))
+	scope.requests = append(scope.requests, api.CombineRequests(input.Requests(), output.Requests(), view.Requests())...)
+	return callRecordConversion(context, name, value)
+}
+
+func callRecordConversion(context api.Context, name string, value api.ExpressionEmission) (api.ExpressionEmission, error) {
+	factory := context.Factory()
+	call := factory.CallExpression(factory.Identifier(name), nil, nil, []tsgo.Expression{value.Value()}, tsgo.NodeFlagsNone)
+	return api.NewExpressionEmission(value.Before(), call, value.Requests())
 }
 
 func (owner Owner) assignMemoryRecordField(context api.Context, source ast.Node, fieldType types.Type, property tsgo.Expression, value api.ExpressionEmission) (api.ExpressionEmission, error) {

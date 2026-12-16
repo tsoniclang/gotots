@@ -960,7 +960,10 @@ in both its root `memoryLayout` and `bindMemoryField`. `bindMemoryRecord`
 constructs the forwarding record; an ordinary getter does not establish
 location identity. Unchanged field representations bind their existing
 `addressOf` directly. Changed field representations use `viewPointer` with
-explicit conversions and aggregate-preserving writeback. The inverse also
+explicit conversions and aggregate-preserving writeback. Within a record
+conversion, emit one local typed function for each nested Go record type
+and direction. Each call binds the actual operand's own fields; share only
+the conversion code, never its result, addresses, or descriptors. The inverse also
 binds its logical storage fields: those binding-only layouts describe the same
 selected Go storage footprint and pair with explicit physical/logical pointer
 views. They do not replace the physical descriptors or authorize raw conversion
