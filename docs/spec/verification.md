@@ -1033,7 +1033,9 @@ search rejects the former conditional and assertion paths.
 For an independent package with embedded records, compile with and without
 an enclosing index implementation. Verify that unrelated maps are not
 selected, different parent types keep distinct locations on the same key,
-and the factory occurs only in modules with actual enclosing demand. Reject
+and projections in different source files import the same generated
+binding with one factory call. Files without a projection have no binding
+import. An unselected output has no such support module. Reject
 stale source, unused selection, a wrong factory shape, an additional
 export and unchecked source before replacing the prior output.
 

@@ -2308,8 +2308,9 @@ consumer's promises about its inputs or execution environment.
 An execution declaration can also supply `enclosingIndex`, with a
 project-relative TypeScript `source` and its lowercase SHA-256 `sourceDigest`.
 The factory module must export exactly `createEnclosingIndexes`. The compiler
-calls it once per source module that owns enclosing projections. Its result
-is a generic factory, instantiated once for each concrete projection with
+calls it once per selected output in a generated support module. Only
+modules owning enclosing projections import the resulting generic factory.
+Each concrete projection instantiates that factory independently with
 the exact key storage and enclosing pointer types. Its index must implement
 `set(key, parent)` and `get(key)`, returning the registered parent or undefined.
 Changing or sharing an owner must never return an unrelated location.

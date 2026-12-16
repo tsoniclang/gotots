@@ -264,10 +264,7 @@ func (s *programSession) assembleTargetFiles() ([]TargetFile, error) {
 			return nil, err
 		}
 		statements := placement.Statements(s.factory)
-		if initialize := builder.context.EnclosingIndexDeclaration(); initialize != nil {
-			hasEnclosingIndex = true
-			statements = append(statements, initialize)
-		}
+		hasEnclosingIndex = hasEnclosingIndex || builder.context.UsesEnclosingIndex()
 		for _, index := range ordered {
 			statements = append(statements, builder.declarations[index].statements...)
 		}
@@ -290,6 +287,13 @@ func (s *programSession) assembleTargetFiles() ([]TargetFile, error) {
 	}
 	if s.enclosingIndex && !hasEnclosingIndex {
 		return nil, &ScheduleError{Reason: "execution implementation selected but no enclosing index was demanded"}
+	}
+	if hasEnclosingIndex {
+		binding, err := s.enclosingIndexFile()
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, binding)
 	}
 	if s.registry.ReflectionInitializationRequested() {
 		initialization, err := s.reflectionInitializationFile(reflectionModules)

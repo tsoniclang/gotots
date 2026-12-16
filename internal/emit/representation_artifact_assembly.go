@@ -6,6 +6,7 @@ import (
 	"go/types"
 
 	"github.com/tsoniclang/gotots/internal/emit/api"
+	"github.com/tsoniclang/gotots/internal/emit/api/enclosingindex"
 	artifactstate "github.com/tsoniclang/gotots/internal/emit/artifact"
 	interfaceadapterdeclaration "github.com/tsoniclang/gotots/internal/emit/declaration/interfaceadapter"
 	interfacedynamictype "github.com/tsoniclang/gotots/internal/emit/declaration/interfacedynamictype"
@@ -18,6 +19,23 @@ import (
 	"github.com/tsoniclang/gotots/internal/output"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
+
+func (s *programSession) enclosingIndexFile() (TargetFile, error) {
+	path, err := output.ModuleSpecifier(enclosingindex.BindingModule, enclosingindex.Module)
+	if err != nil {
+		return TargetFile{}, err
+	}
+	request, err := api.NewImportRequest(s.factory, api.ImportPhaseValue, path, enclosingindex.Export, enclosingindex.Export)
+	if err != nil {
+		return TargetFile{}, err
+	}
+	imports := placement.New()
+	if err := imports.Apply([]api.RootRequest{request}); err != nil {
+		return TargetFile{}, err
+	}
+	statements := append(imports.Statements(s.factory), enclosingindex.Declaration(s.factory))
+	return s.sourceFile(enclosingindex.BindingModule, "", TargetFileSupport, statements)
+}
 
 func (s *programSession) reflectionInitializationFile(modules []string) (TargetFile, error) {
 	imports := placement.New()

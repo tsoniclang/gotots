@@ -7,7 +7,6 @@ import (
 
 	"github.com/tsoniclang/gotots/internal/contracts/gostdlib"
 	"github.com/tsoniclang/gotots/internal/emit/api/enclosingindex"
-	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
 type GoRuntimeType uint8
@@ -47,13 +46,8 @@ func (c Context) GoRuntimeType(sourceType types.Type) GoRuntimeType {
 	return c.goRuntime.Classify(sourceType)
 }
 
-type enclosingIndexBinding struct {
-	factory NameReference
-	local   string
-}
-
 func (c Context) WithEnclosingIndex() Context {
-	c.enclosingIndex = &enclosingIndexBinding{}
+	c.enclosingIndex = &NameReference{}
 	return c
 }
 
@@ -62,31 +56,22 @@ func (c Context) EnclosingIndex() (NameReference, bool, error) {
 	if binding == nil {
 		return NameReference{}, false, nil
 	}
-	if binding.local == "" {
+	if binding.Name() == "" {
 		names, ok := c.Names().(ImplementationNames)
 		if !ok {
 			return NameReference{}, false, &InvariantError{Role: c.Role(), Reason: "enclosing index requires module names"}
 		}
-		factory, err := names.ImplementationImport(enclosingindex.Module, enclosingindex.Export)
+		reference, err := names.ImplementationImport(enclosingindex.BindingModule, enclosingindex.Binding)
 		if err != nil {
 			return NameReference{}, false, err
 		}
-		local, err := c.Names().Temporary(TemporaryEnclosingIndex)
-		if err != nil {
-			return NameReference{}, false, err
-		}
-		binding.factory, binding.local = factory, local
+		*binding = reference
 	}
-	reference, err := NewNameReference(binding.local, binding.factory.Requests()...)
-	return reference, true, err
+	return *binding, true, nil
 }
 
-func (c Context) EnclosingIndexDeclaration() tsgo.Statement {
-	binding := c.enclosingIndex
-	if binding == nil || binding.local == "" {
-		return nil
-	}
-	return enclosingindex.Declaration(c.Factory(), binding.local, binding.factory.Expression(c.Factory()))
+func (c Context) UsesEnclosingIndex() bool {
+	return c.enclosingIndex != nil && c.enclosingIndex.Name() != ""
 }
 
 type GeneratedArtifactKind uint8
