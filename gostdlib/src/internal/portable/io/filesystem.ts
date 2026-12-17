@@ -17,7 +17,7 @@ export function readOpenedFile(
     let data = RuntimeSlice.make<uint8>(0, size + 1, 0);
     for (;;) {
       const used = data.length;
-      if (used === data.capacity) data = data.append(0, [0]);
+      if (used === data.capacity) data = data.appendOne(0, 0);
       const [count, failure] = file.Read(data.slice(used, data.capacity, null));
       data = data.slice(0, used + hostInteger(count), null);
       if (failure !== undefined) {

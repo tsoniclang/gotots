@@ -11,6 +11,7 @@ const (
 	MemberGet
 	MemberSet
 	MemberSlice
+	MemberAppendOne
 	MemberAppend
 	MemberCopy
 	MemberAddress
@@ -47,6 +48,8 @@ func MemberName(member Member) string {
 		return "set"
 	case MemberSlice:
 		return "slice"
+	case MemberAppendOne:
+		return "appendOne"
 	case MemberAppend:
 		return "append"
 	case MemberCopy:

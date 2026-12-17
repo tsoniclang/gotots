@@ -48,19 +48,10 @@ export class RuntimeSlice<T> {
             GoPanic.raiseRuntime("slice bounds out of range");
         return new RuntimeSlice<T>(this.backing, this.offset + numericLow, resolvedHigh - numericLow, resolvedMax - numericLow);
     }
-    append(zero: T, values: T[]): RuntimeSlice<T> {
-        const newLength = this.length + values.length;
+    private extend(zero: T, newLength: number): RuntimeSlice<T> {
         const existingBacking = this.backing;
-        if (values.length === 0)
-            return this;
-        if (newLength <= this.capacity) {
-            if (existingBacking === null)
-                GoPanic.raiseRuntime("slice bounds out of range");
-            for (let index = 0; index < values.length; index++) {
-                existingBacking[this.offset + this.length + index] = (index in values ? values[index] : GoPanic.raiseRuntime("dense storage index is absent")) as T;
-            }
+        if (newLength <= this.capacity)
             return new RuntimeSlice<T>(existingBacking, this.offset, newLength, this.capacity);
-        }
         let nextCapacity = this.capacity === 0 ? 1 : this.capacity * 2;
         while (nextCapacity < newLength) {
             nextCapacity *= 2;
@@ -71,10 +62,21 @@ export class RuntimeSlice<T> {
                 backing[index] = (this.offset + index in existingBacking ? existingBacking[this.offset + index] : GoPanic.raiseRuntime("dense storage index is absent")) as T;
             }
         }
-        for (let index = 0; index < values.length; index++) {
-            backing[this.length + index] = (index in values ? values[index] : GoPanic.raiseRuntime("dense storage index is absent")) as T;
-        }
         return new RuntimeSlice<T>(backing, 0, newLength, nextCapacity);
+    }
+    appendOne(zero: T, value: T): RuntimeSlice<T> {
+        const result = this.extend(zero, this.length + 1);
+        result.set(this.length, value);
+        return result;
+    }
+    append(zero: T, values: T[]): RuntimeSlice<T> {
+        if (values.length === 0)
+            return this;
+        const result = this.extend(zero, this.length + values.length);
+        for (let index = 0; index < values.length; index++) {
+            result.set(this.length + index, (index in values ? values[index] : GoPanic.raiseRuntime("dense storage index is absent")) as T);
+        }
+        return result;
     }
     static copy<T>(target: RuntimeSlice<T>, source: RuntimeSlice<T>): number {
         const count = Math.min(target.length, source.length);

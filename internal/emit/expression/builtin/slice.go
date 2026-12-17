@@ -268,9 +268,13 @@ func emitAppend(
 		return api.ExpressionEmission{}, err
 	}
 	before = append(before, zero.Before()...)
-	arguments := []tsgo.Expression{
-		zero.Value(),
-		context.Factory().ArrayLiteralExpression(ordered[1:], false),
+	member := runtimeslice.MemberAppend
+	var valuesArgument tsgo.Expression
+	if len(ordered) == 2 {
+		member = runtimeslice.MemberAppendOne
+		valuesArgument = ordered[1]
+	} else {
+		valuesArgument = context.Factory().ArrayLiteralExpression(ordered[1:], false)
 	}
 	target, err := api.NewExpressionEmission(
 		before,
@@ -279,13 +283,13 @@ func emitAppend(
 				ordered[0],
 				nil,
 				context.Factory().Identifier(
-					runtimeslice.MemberName(runtimeslice.MemberAppend),
+					runtimeslice.MemberName(member),
 				),
 				tsgo.NodeFlagsNone,
 			),
 			nil,
 			nil,
-			arguments,
+			[]tsgo.Expression{zero.Value(), valuesArgument},
 			tsgo.NodeFlagsNone,
 		),
 		api.CombineRequests(requests, zero.Requests()),

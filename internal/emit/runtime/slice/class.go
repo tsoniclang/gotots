@@ -69,7 +69,9 @@ func BuildWithCapabilities(
 		target.getMethod(),
 		target.setMethod(),
 		target.sliceMethod(),
-		target.appendMethod(capabilities.Storage),
+		target.extendMethod(capabilities.Storage),
+		target.appendMethod(MemberAppendOne),
+		target.appendMethod(MemberAppend),
 		target.copyMethod(),
 	)
 	if capabilities.Storage {

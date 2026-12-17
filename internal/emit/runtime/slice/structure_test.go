@@ -76,8 +76,8 @@ func TestRuntimeSliceOwnsOneClosedGenericDescriptor(t *testing.T) {
 		t.Fatalf("runtime slice declaration = %#v", class)
 	}
 	members := class.Members()
-	if len(members) != 13 {
-		t.Fatalf("runtime slice members = %d, want constructor, two source counts, nine core operations, and Promise exclusion", len(members))
+	if len(members) != 15 {
+		t.Fatalf("runtime slice members = %d, want constructor, two source counts, a shared extension, ten core operations, and Promise exclusion", len(members))
 	}
 	constructor, ok := members[0].(tsgo.ConstructorDeclaration)
 	if !ok {
@@ -108,7 +108,7 @@ func TestRuntimeSliceOwnsOneClosedGenericDescriptor(t *testing.T) {
 		t.Fatal("runtime slice constructor does not admit only typed runtime subclasses")
 	}
 	var methods []string
-	for _, member := range members[1:12] {
+	for _, member := range members[1 : len(members)-1] {
 		method, ok := member.(tsgo.MethodDeclaration)
 		if !ok {
 			t.Fatalf("runtime slice member = %T, want method", member)
@@ -125,6 +125,8 @@ func TestRuntimeSliceOwnsOneClosedGenericDescriptor(t *testing.T) {
 		"get",
 		"set",
 		"slice",
+		"extend",
+		"appendOne",
 		"append",
 		"copy",
 	}

@@ -2,50 +2,61 @@ package slice
 
 import "github.com/tsoniclang/gotots/internal/target/tsgo"
 
-func (b builder) appendMethod(sharedGrowth bool) tsgo.MethodDeclaration {
-	newLength := b.add(
-		b.thisProperty(MemberName(MemberLength)),
-		b.property(b.id("values"), "length"),
-	)
-	zero := tsgo.Expression(b.id("zero"))
-	reuseLoop := b.loop(
-		b.property(b.id("values"), "length"),
-		b.factory.ExpressionStatement(
-			b.assign(
-				b.index(
-					b.id("existingBacking"),
-					b.add(
-						b.add(
-							b.thisProperty("offset"),
-							b.thisProperty(MemberName(MemberLength)),
-						),
-						b.id("index"),
-					),
-				),
-				b.indexedValue(b.id("values"), b.id("index")),
-			),
-		),
-	)
-	reuse := b.factory.Block([]tsgo.Statement{
-		b.factory.IfStatement(
-			b.binary(
-				b.id("existingBacking"),
-				tsgo.BinaryOperatorEqualsEqualsEqualsToken,
-				b.factory.NullLiteral(),
-			),
-			b.throwBounds(),
+type appendInput struct {
+	parameter tsgo.ParameterDeclaration
+	argument  tsgo.Identifier
+	count     tsgo.Expression
+	before    []tsgo.Statement
+}
+
+func (b builder) appendInput(member Member) appendInput {
+	if member == MemberAppendOne {
+		return appendInput{
+			parameter: b.parameter("value", b.typeT()),
+			argument:  b.id("value"),
+			count:     b.number("1"),
+		}
+	}
+	length := b.property(b.id("values"), "length")
+	return appendInput{
+		parameter: b.parameter("values", b.factory.ArrayTypeNode(b.typeT())),
+		argument:  b.id("values"),
+		count:     length,
+		before: []tsgo.Statement{b.factory.IfStatement(
+			b.binary(length, tsgo.BinaryOperatorEqualsEqualsEqualsToken, b.number("0")),
+			b.returnStatement(b.factory.ThisExpression()),
 			nil,
-		),
-		reuseLoop,
-		b.returnStatement(
-			b.newSlice(
-				b.id("existingBacking"),
-				b.thisProperty("offset"),
-				b.id("newLength"),
-				b.thisProperty(MemberName(MemberCapacity)),
-			),
-		),
-	}, true)
+		)},
+	}
+}
+
+func (b builder) appendMethod(member Member) tsgo.MethodDeclaration {
+	input := b.appendInput(member)
+	length := b.thisProperty(MemberName(MemberLength))
+	write := func(index, value tsgo.Expression) tsgo.Statement {
+		return b.factory.ExpressionStatement(b.call(b.id("result"), MemberName(MemberSet), index, value))
+	}
+	var fill tsgo.Statement
+	if member == MemberAppendOne {
+		fill = write(length, input.argument)
+	} else {
+		fill = b.loop(input.count, write(
+			b.add(length, b.id("index")),
+			b.indexedValue(input.argument, b.id("index")),
+		))
+	}
+	statements := append(input.before,
+		b.variable(tsgo.NodeFlagsConst, "result",
+			b.call(b.factory.ThisExpression(), "extend", b.id("zero"), b.add(length, input.count))),
+		fill,
+		b.returnStatement(b.id("result")),
+	)
+	return b.method(nil, MemberName(member), nil,
+		[]tsgo.ParameterDeclaration{b.parameter("zero", b.typeT()), input.parameter},
+		b.sliceType(), statements...)
+}
+
+func (b builder) extendMethod(sharedGrowth bool) tsgo.MethodDeclaration {
 	backing := b.factory.NewExpression(
 		b.id("Array"),
 		[]tsgo.TypeNode{b.typeT()},
@@ -63,44 +74,20 @@ func (b builder) appendMethod(sharedGrowth bool) tsgo.MethodDeclaration {
 			),
 		),
 	)
-	copyAppended := b.loop(
-		b.property(b.id("values"), "length"),
-		b.factory.ExpressionStatement(
-			b.assign(
-				b.index(
-					b.id("backing"),
-					b.add(
-						b.thisProperty(MemberName(MemberLength)),
-						b.id("index"),
-					),
-				),
-				b.indexedValue(b.id("values"), b.id("index")),
-			),
-		),
-	)
 	statements := []tsgo.Statement{
-		b.variable(tsgo.NodeFlagsConst, "newLength", newLength),
-		b.variable(
-			tsgo.NodeFlagsConst,
-			"existingBacking",
-			b.thisProperty("backing"),
-		),
-		b.factory.IfStatement(
-			b.binary(
-				b.property(b.id("values"), "length"),
-				tsgo.BinaryOperatorEqualsEqualsEqualsToken,
-				b.number("0"),
-			),
-			b.returnStatement(b.factory.ThisExpression()),
-			nil,
-		),
+		b.variable(tsgo.NodeFlagsConst, "existingBacking", b.thisProperty("backing")),
 		b.factory.IfStatement(
 			b.binary(
 				b.id("newLength"),
 				tsgo.BinaryOperatorLessThanEqualsToken,
 				b.thisProperty(MemberName(MemberCapacity)),
 			),
-			reuse,
+			b.returnStatement(b.newSlice(
+				b.id("existingBacking"),
+				b.thisProperty("offset"),
+				b.id("newLength"),
+				b.thisProperty(MemberName(MemberCapacity)),
+			)),
 			nil,
 		),
 	}
@@ -136,7 +123,7 @@ func (b builder) appendMethod(sharedGrowth bool) tsgo.MethodDeclaration {
 		b.variable(
 			tsgo.NodeFlagsConst,
 			"backing",
-			b.call(backing, "fill", zero),
+			b.call(backing, "fill", b.id("zero")),
 		),
 		b.factory.IfStatement(
 			b.binary(
@@ -147,7 +134,6 @@ func (b builder) appendMethod(sharedGrowth bool) tsgo.MethodDeclaration {
 			b.factory.Block([]tsgo.Statement{copyExisting}, true),
 			nil,
 		),
-		copyAppended,
 		b.returnStatement(
 			b.newSlice(
 				b.id("backing"),
@@ -158,13 +144,10 @@ func (b builder) appendMethod(sharedGrowth bool) tsgo.MethodDeclaration {
 		),
 	)
 	return b.method(
+		[]tsgo.ModifierLike{b.factory.PrivateKeyword()},
+		"extend",
 		nil,
-		MemberName(MemberAppend),
-		nil,
-		[]tsgo.ParameterDeclaration{
-			b.parameter("zero", b.typeT()),
-			b.parameter("values", b.factory.ArrayTypeNode(b.typeT())),
-		},
+		[]tsgo.ParameterDeclaration{b.parameter("zero", b.typeT()), b.parameter("newLength", b.numberType())},
 		b.sliceType(),
 		statements...,
 	)
