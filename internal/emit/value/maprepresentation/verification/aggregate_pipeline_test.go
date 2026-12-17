@@ -172,7 +172,7 @@ func assertAggregateMapArtifacts(
 			source,
 			"private readonly buckets: Map<number,",
 		)
-		hashedBucketLoops += strings.Count(source, "for (const entry of bucket)")
+		hashedBucketLoops += strings.Count(source, "entry !== undefined; entry = entry.next)")
 		totalBytes += len(source)
 		if len(source) > largestBytes {
 			largestBytes = len(source)

@@ -37,6 +37,7 @@ const (
 	RuntimeMapClear                   RuntimeSymbol = 402
 	RuntimeMapKeys                    RuntimeSymbol = 403
 	RuntimeMapValue                   RuntimeSymbol = 404
+	RuntimeMapEntry                   RuntimeSymbol = 405
 	RuntimePanic                      RuntimeSymbol = 500
 	RuntimePanicValue                 RuntimeSymbol = 501
 	RuntimeRecovery                   RuntimeSymbol = 502

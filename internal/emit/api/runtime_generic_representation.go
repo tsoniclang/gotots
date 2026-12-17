@@ -46,6 +46,7 @@ const (
 	RuntimeMapClear                   = runtimecontract.RuntimeMapClear
 	RuntimeMapKeys                    = runtimecontract.RuntimeMapKeys
 	RuntimeMapValue                   = runtimecontract.RuntimeMapValue
+	RuntimeMapEntry                   = runtimecontract.RuntimeMapEntry
 	RuntimePanic                      = runtimecontract.RuntimePanic
 	RuntimePanicValue                 = runtimecontract.RuntimePanicValue
 	RuntimeRecovery                   = runtimecontract.RuntimeRecovery

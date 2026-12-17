@@ -181,7 +181,7 @@ func (b specializationBuilder) makeMethod() tsgo.MethodDeclaration {
 						b.id("Map"),
 						[]tsgo.TypeNode{
 							b.numberType(),
-							b.bucketType(),
+							b.bucketEntry,
 						},
 						nil,
 					),

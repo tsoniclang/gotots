@@ -581,6 +581,14 @@ effect settlement, or runtime initialization. The target control retains a
 public structural `readonly then?: never` result, proving that nominal evidence
 rather than member spelling owns the optimization.
 
+Force collisions with independent key and value copies. A hashed specialization
+must use the same typed entry chain for lookup, store, delete and snapshot;
+no singleton array, tuple storage or splice is permitted. Check overwrite,
+absent deletion, head promotion, middle and tail unlinking, last removal,
+reinsertion and clearing in both integer profiles. A reinserted key follows
+the surviving entries of that hash. This storage order does not promise a
+particular iteration order to Go programs.
+
 The native defined-numeric fixture includes value and pointer methods, direct
 calls, method expressions, method values, interface adaptation, explicit
 conversion, and a switch whose listed constants do not exhaust the underlying

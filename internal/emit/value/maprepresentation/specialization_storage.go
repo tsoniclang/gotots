@@ -1,6 +1,7 @@
 package maprepresentation
 
 import (
+	mapruntime "github.com/tsoniclang/gotots/internal/emit/runtime/map"
 	panicruntime "github.com/tsoniclang/gotots/internal/emit/runtime/panic"
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
@@ -8,7 +9,7 @@ import (
 func (b specializationBuilder) matchesEntry(key tsgo.Expression) tsgo.Expression {
 	return b.staticCall(
 		specializationEqualOperation,
-		b.element(b.id("entry"), b.number("0")),
+		b.property(b.id("entry"), mapruntime.EntryKey),
 		key,
 	)
 }
@@ -23,38 +24,33 @@ func (b specializationBuilder) nilMapMiss(key tsgo.Expression, result tsgo.Expre
 	}, true)
 }
 
+func (b specializationBuilder) walkBucket(head tsgo.Expression, statements ...tsgo.Statement) tsgo.ForStatement {
+	entry := b.id("entry")
+	return b.factory.ForStatement(
+		b.factory.VariableDeclarationList([]tsgo.VariableDeclaration{
+			b.factory.VariableDeclaration(entry, nil, b.optionalEntry(), head),
+		}, tsgo.NodeFlagsLet),
+		b.binary(entry, tsgo.BinaryOperatorExclamationEqualsEqualsToken, b.id("undefined")),
+		b.assign(entry, b.property(entry, mapruntime.EntryNext)),
+		b.factory.Block(statements, true),
+	)
+}
+
 func (b specializationBuilder) findMethod() tsgo.MethodDeclaration {
 	buckets := b.id("buckets")
-	bucket := b.id("bucket")
 	return b.method(
 		[]tsgo.ModifierLike{b.factory.PrivateKeyword()},
 		specializationFindOperation,
 		[]tsgo.ParameterDeclaration{b.parameter("key", b.storageKeyType)},
-		b.factory.UnionTypeNode([]tsgo.TypeNode{b.storageEntryType(), b.undefinedType()}),
-		b.variable(
-			tsgo.NodeFlagsConst,
-			"buckets",
-			nil,
-			b.property(b.factory.ThisExpression(), "buckets"),
-		),
+		b.optionalEntry(),
+		b.variable(tsgo.NodeFlagsConst, "buckets", nil, b.property(b.factory.ThisExpression(), "buckets")),
 		b.factory.IfStatement(
 			b.undefined(buckets),
 			b.nilMapMiss(b.id("key"), b.id("undefined")),
 			nil,
 		),
-		b.variable(
-			tsgo.NodeFlagsConst,
-			"bucket",
-			nil,
+		b.walkBucket(
 			b.call(buckets, "get", b.staticCall(specializationHashOperation, b.id("key"))),
-		),
-		b.factory.IfStatement(
-			b.undefined(bucket),
-			b.returnBlock(b.id("undefined")),
-			nil,
-		),
-		b.forEntries(
-			bucket,
 			b.factory.IfStatement(
 				b.matchesEntry(b.id("key")),
 				b.returnBlock(b.id("entry")),
@@ -91,7 +87,7 @@ func (b specializationBuilder) lookupMethod() tsgo.MethodDeclaration {
 					b.factory.QuestionToken(),
 					b.property(b.factory.ThisExpression(), "zeroValue"),
 					b.factory.ColonToken(),
-					b.element(found, b.number("1")),
+					b.property(found, mapruntime.EntryValue),
 				),
 			),
 		),
@@ -131,7 +127,7 @@ func (b specializationBuilder) lookupOKMethod() tsgo.MethodDeclaration {
 				[]tsgo.Expression{
 					b.staticCall(
 						specializationCopyValueOperation,
-						b.element(found, b.number("1")),
+						b.property(found, mapruntime.EntryValue),
 					),
 					b.factory.TrueLiteral(),
 				},
@@ -141,12 +137,22 @@ func (b specializationBuilder) lookupOKMethod() tsgo.MethodDeclaration {
 	)
 }
 
+func (b specializationBuilder) searchForUpdate(storageKey tsgo.Expression, match ...tsgo.Statement) tsgo.ForStatement {
+	return b.walkBucket(
+		b.call(b.id("buckets"), "get", b.id("hash")),
+		b.factory.IfStatement(b.matchesEntry(storageKey), b.factory.Block(match, true), nil),
+		b.factory.ExpressionStatement(b.assign(b.id("previous"), b.id("entry"))),
+	)
+}
+
 func (b specializationBuilder) storeMethod() tsgo.MethodDeclaration {
 	buckets := b.id("buckets")
-	hash := b.id("hash")
-	bucket := b.id("bucket")
-	entry := b.id("entry")
+	previous := b.id("previous")
+	cell := b.id("cell")
 	storageKey, keyStatements := b.storageKeyBinding(b.id("key"))
+	field := func(name string, value tsgo.Expression) tsgo.PropertyAssignment {
+		return b.factory.PropertyAssignment(nil, b.id(name), nil, nil, value)
+	}
 	return b.methodWithPrefix(
 		nil,
 		b.members.store,
@@ -156,58 +162,35 @@ func (b specializationBuilder) storeMethod() tsgo.MethodDeclaration {
 		},
 		b.voidType(),
 		keyStatements,
-		b.variable(
-			tsgo.NodeFlagsConst,
-			"buckets",
-			b.storageType(),
-			b.property(b.factory.ThisExpression(), "buckets"),
-		),
+		b.variable(tsgo.NodeFlagsConst, "buckets", b.storageType(), b.property(b.factory.ThisExpression(), "buckets")),
 		b.factory.IfStatement(
 			b.undefined(buckets),
 			b.factory.Block([]tsgo.Statement{b.factory.ExpressionStatement(panicCall(b))}, true),
 			nil,
 		),
 		b.variable(tsgo.NodeFlagsConst, "hash", nil, b.staticCall(specializationHashOperation, storageKey)),
-		b.variable(tsgo.NodeFlagsConst, "bucket", nil, b.call(buckets, "get", hash)),
-		b.factory.IfStatement(
-			b.binary(bucket, tsgo.BinaryOperatorExclamationEqualsEqualsToken, b.id("undefined")),
-			b.factory.Block([]tsgo.Statement{
-				b.forEntries(
-					bucket,
-					b.factory.IfStatement(
-						b.matchesEntry(storageKey),
-						b.factory.Block([]tsgo.Statement{
-							b.factory.ExpressionStatement(b.assign(
-								b.element(entry, b.number("1")),
-								b.staticCall(specializationCopyValueOperation, b.id("value")),
-							)),
-							b.factory.ReturnStatement(nil),
-						}, true),
-						nil,
-					),
-				),
-			}, true),
-			nil,
-		),
-		b.variable(
-			tsgo.NodeFlagsConst,
-			"entry",
-			b.storageEntryType(),
-			b.factory.ArrayLiteralExpression([]tsgo.Expression{
-				b.staticCall(specializationCopyOperation, storageKey),
+		b.variable(tsgo.NodeFlagsLet, "previous", b.optionalEntry(), nil),
+		b.searchForUpdate(storageKey,
+			b.factory.ExpressionStatement(b.assign(
+				b.property(b.id("entry"), mapruntime.EntryValue),
 				b.staticCall(specializationCopyValueOperation, b.id("value")),
-			}, false),
+			)),
+			b.factory.ReturnStatement(nil),
 		),
+		b.variable(tsgo.NodeFlagsConst, "cell", b.bucketEntry, b.factory.ObjectLiteralExpression(
+			[]tsgo.ObjectLiteralElementLike{
+				field(mapruntime.EntryKey, b.staticCall(specializationCopyOperation, storageKey)),
+				field(mapruntime.EntryValue, b.staticCall(specializationCopyValueOperation, b.id("value"))),
+				field(mapruntime.EntryNext, b.id("undefined")),
+			}, true,
+		)),
 		b.factory.IfStatement(
-			b.undefined(bucket),
+			b.undefined(previous),
 			b.factory.Block([]tsgo.Statement{
-				b.factory.ExpressionStatement(b.call(
-					buckets, "set", hash,
-					b.factory.ArrayLiteralExpression([]tsgo.Expression{entry}, false),
-				)),
+				b.factory.ExpressionStatement(b.call(buckets, "set", b.id("hash"), cell)),
 			}, true),
 			b.factory.Block([]tsgo.Statement{
-				b.factory.ExpressionStatement(b.call(bucket, "push", entry)),
+				b.factory.ExpressionStatement(b.assign(b.property(previous, mapruntime.EntryNext), cell)),
 			}, true),
 		),
 		b.factory.ExpressionStatement(
@@ -232,18 +215,24 @@ func panicCall(b specializationBuilder) tsgo.CallExpression {
 
 func (b specializationBuilder) deleteMethod() tsgo.MethodDeclaration {
 	buckets := b.id("buckets")
+	previous := b.id("previous")
 	hash := b.id("hash")
-	bucket := b.id("bucket")
-	index := b.id("index")
+	next := b.property(b.id("entry"), mapruntime.EntryNext)
 	storageKey, keyStatements := b.storageKeyBinding(b.id("key"))
-	remove := b.factory.IfStatement(
-		b.binary(b.property(bucket, "length"), tsgo.BinaryOperatorEqualsEqualsEqualsToken, b.number("1")),
+	unlink := b.factory.IfStatement(
+		b.binary(previous, tsgo.BinaryOperatorExclamationEqualsEqualsToken, b.id("undefined")),
 		b.factory.Block([]tsgo.Statement{
-			b.factory.ExpressionStatement(b.call(buckets, "delete", hash)),
+			b.factory.ExpressionStatement(b.assign(b.property(previous, mapruntime.EntryNext), next)),
 		}, true),
-		b.factory.Block([]tsgo.Statement{
-			b.factory.ExpressionStatement(b.call(bucket, "splice", index, b.number("1"))),
-		}, true),
+		b.factory.IfStatement(
+			b.undefined(next),
+			b.factory.Block([]tsgo.Statement{
+				b.factory.ExpressionStatement(b.call(buckets, "delete", hash)),
+			}, true),
+			b.factory.Block([]tsgo.Statement{
+				b.factory.ExpressionStatement(b.call(buckets, "set", hash, next)),
+			}, true),
+		),
 	)
 	return b.methodWithPrefix(
 		nil,
@@ -251,44 +240,19 @@ func (b specializationBuilder) deleteMethod() tsgo.MethodDeclaration {
 		[]tsgo.ParameterDeclaration{b.parameter("key", b.keyType)},
 		b.voidType(),
 		keyStatements,
-		b.variable(
-			tsgo.NodeFlagsConst,
-			"buckets",
-			nil,
-			b.property(b.factory.ThisExpression(), "buckets"),
-		),
-		b.factory.IfStatement(
-			b.undefined(buckets),
-			b.nilMapMiss(storageKey, nil),
-			nil,
-		),
+		b.variable(tsgo.NodeFlagsConst, "buckets", nil, b.property(b.factory.ThisExpression(), "buckets")),
+		b.factory.IfStatement(b.undefined(buckets), b.nilMapMiss(storageKey, nil), nil),
 		b.variable(tsgo.NodeFlagsConst, "hash", nil, b.staticCall(specializationHashOperation, storageKey)),
-		b.variable(tsgo.NodeFlagsConst, "bucket", nil, b.call(buckets, "get", hash)),
-		b.factory.IfStatement(
-			b.undefined(bucket),
-			b.factory.Block([]tsgo.Statement{b.factory.ReturnStatement(nil)}, true),
-			nil,
-		),
-		b.variable(tsgo.NodeFlagsLet, "index", nil, b.number("0")),
-		b.forEntries(
-			bucket,
-			b.factory.IfStatement(
-				b.matchesEntry(storageKey),
-				b.factory.Block([]tsgo.Statement{
-					remove,
-					b.factory.ExpressionStatement(
-						b.factory.PostfixUnaryExpression(
-							b.property(b.factory.ThisExpression(), "count"),
-							tsgo.PostfixUnaryExpressionOperatorKindMinusMinusToken,
-						),
-					),
-					b.factory.ReturnStatement(nil),
-				}, true),
-				nil,
-			),
+		b.variable(tsgo.NodeFlagsLet, "previous", b.optionalEntry(), nil),
+		b.searchForUpdate(storageKey,
+			unlink,
 			b.factory.ExpressionStatement(
-				b.factory.PostfixUnaryExpression(index, tsgo.PostfixUnaryExpressionOperatorKindPlusPlusToken),
+				b.factory.PostfixUnaryExpression(
+					b.property(b.factory.ThisExpression(), "count"),
+					tsgo.PostfixUnaryExpressionOperatorKindMinusMinusToken,
+				),
 			),
+			b.factory.ReturnStatement(nil),
 		),
 	)
 }
@@ -350,8 +314,7 @@ func (b specializationBuilder) clearMethod() tsgo.MethodDeclaration {
 func (b specializationBuilder) keysMethod() tsgo.MethodDeclaration {
 	result := b.id("result")
 	buckets := b.id("buckets")
-	bucket := b.id("bucket")
-	entry := b.id("entry")
+	head := b.id("head")
 	return b.method(
 		nil,
 		b.members.keys,
@@ -363,57 +326,19 @@ func (b specializationBuilder) keysMethod() tsgo.MethodDeclaration {
 			b.factory.ArrayTypeNode(b.keyType),
 			b.factory.ArrayLiteralExpression(nil, false),
 		),
-		b.variable(
-			tsgo.NodeFlagsConst,
-			"buckets",
-			b.storageType(),
-			b.property(b.factory.ThisExpression(), "buckets"),
-		),
-		b.factory.IfStatement(
-			b.undefined(buckets),
-			b.returnBlock(result),
-			nil,
-		),
+		b.variable(tsgo.NodeFlagsConst, "buckets", b.storageType(), b.property(b.factory.ThisExpression(), "buckets")),
+		b.factory.IfStatement(b.undefined(buckets), b.returnBlock(result), nil),
 		b.factory.ForOfStatement(
 			nil,
-			b.factory.VariableDeclarationList(
-				[]tsgo.VariableDeclaration{
-					b.factory.VariableDeclaration(
-						bucket,
-						nil,
-						nil,
-						nil,
-					),
-				},
-				tsgo.NodeFlagsConst,
-			),
+			b.factory.VariableDeclarationList([]tsgo.VariableDeclaration{
+				b.factory.VariableDeclaration(head, nil, nil, nil),
+			}, tsgo.NodeFlagsConst),
 			b.call(buckets, "values"),
 			b.factory.Block([]tsgo.Statement{
-				b.factory.ForOfStatement(
-					nil,
-					b.factory.VariableDeclarationList(
-						[]tsgo.VariableDeclaration{
-							b.factory.VariableDeclaration(
-								entry,
-								nil,
-								nil,
-								nil,
-							),
-						},
-						tsgo.NodeFlagsConst,
-					),
-					bucket,
-					b.factory.Block([]tsgo.Statement{
-						b.factory.ExpressionStatement(
-							b.call(
-								result,
-								"push",
-								b.reifyKeyExpression(
-									b.element(entry, b.number("0")),
-								),
-							),
-						),
-					}, true),
+				b.walkBucket(head,
+					b.factory.ExpressionStatement(b.call(result, "push",
+						b.reifyKeyExpression(b.property(b.id("entry"), mapruntime.EntryKey)),
+					)),
 				),
 			}, true),
 		),

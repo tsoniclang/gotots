@@ -1049,10 +1049,15 @@ non-bijective defined keys use typed hash/equality buckets because JavaScript
 `Map` identity is not Go equality for those classes. Both representations
 retain the same nil, zero-on-miss, comma-ok, copy, mutation, and iteration
 contracts; neither is selected by a source spelling or use site.
-Hashed lookups borrow the matching stored entry and copy only the result
-required by Go. Insertions start a bucket with its first owned entry. Only
-deletion tracks the position in a collision chain; it drops a singleton
-bucket directly. No lookup exposes the stored entry to its caller.
+Each occupied hash names the first `GoMapEntry<K,V>` directly. The type-only
+record stores a readonly key, a replaceable value and the next entry or
+`undefined`. No separate container is allocated per hash. Search compares
+the key at every visited entry and borrows a match privately; lookup copies
+only the result required by Go. Store replaces the matching value or appends
+one new owned entry. Delete unlinks one match, promoting its successor at
+the head or dropping the hash on last removal. Key snapshots walk the same
+chains in insertion order within each hash. A dynamic key that can panic
+during hashing still does so on lookup and deletion from a nil map.
 
 Hashed Go maps must validate dynamic keys even on a nil map. In
 `var values map[any]int; _ = values[[]int{}]` lookup panics rather than

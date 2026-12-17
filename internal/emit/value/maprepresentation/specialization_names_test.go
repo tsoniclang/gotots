@@ -318,6 +318,8 @@ func (staticSpecializationNames) Runtime(
 		return api.NewNameReference("GoPanic")
 	case api.RuntimeMapValue:
 		return api.NewNameReference("GoMapValue")
+	case api.RuntimeMapEntry:
+		return api.NewNameReference("GoMapEntry")
 	default:
 		panic("unexpected runtime symbol")
 	}

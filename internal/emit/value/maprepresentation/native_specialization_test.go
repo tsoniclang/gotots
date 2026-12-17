@@ -91,7 +91,8 @@ func TestNativeKeySpecializationExecutesExactMapSemantics(t *testing.T) {
 	}
 	t.Log("string-key store work: map-get=0 map-set=1 value-copy=1 retained-key/value-entry=1 semantic-branches=0")
 	typeScriptOutput := compileAndRunSpecialization(t, `import { GoString } from "./runtime/string-value.js";
-`+mapValueTestContract+`class Box {
+import { GoMapValue } from "./runtime/map.js";
+class Box {
     constructor(public value: number) {}
 }
 
@@ -127,7 +128,7 @@ values.delete(GoString.fromText("alpha"));
 console.log(values.lookup(GoString.fromText("beta")).value, values.length(), values.keys().map(key => key.text()).sort().join(","));
 values.clear();
 console.log(values.length(), values.isNil(), values.lookup(GoString.fromText("beta")).value);
-`, api.RuntimeStringValue)
+`, api.RuntimeStringValue, api.RuntimeMapValue)
 	goOutput := executeNativeKeyMapGo(t)
 	if typeScriptOutput != goOutput {
 		t.Fatalf("TypeScript output = %q, Go output = %q", typeScriptOutput, goOutput)
