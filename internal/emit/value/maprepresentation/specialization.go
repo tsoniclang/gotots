@@ -110,6 +110,15 @@ func BuildSpecialization(
 	case StorageNative:
 		members = builder.buildNative()
 	case StorageHashed:
+		entry, err := context.Names().Runtime(api.RuntimeMapEntry, api.ImportPhaseType)
+		if err != nil {
+			return Specialization{}, err
+		}
+		builder.bucketEntry = context.Factory().TypeReferenceNode(
+			entry.EntityName(context.Factory()),
+			[]tsgo.TypeNode{storageKeyType, valueType},
+		)
+		requests = api.CombineRequests(requests, entry.Requests())
 		members = builder.buildHashed()
 	default:
 		return Specialization{}, &api.InvariantError{

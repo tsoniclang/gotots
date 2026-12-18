@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "integerRepresentations": [
     "number",
     "fixed64-bigint",
@@ -9,6 +9,9 @@
   "providerScalarModule": "./internal/scalars.js",
   "providerPointerModule": "./internal/runtime/pointer.js",
   "providerStringModule": "./internal/portable/utf8/codec.js",
+  "providerImplementationModules": [
+    "./internal/node/os/directory-string.js"
+  ],
   "nativeIntegerBits": 64,
   "primitiveAliases": [
     {

@@ -788,6 +788,20 @@ overlap, nil, and bounds behavior belong to one slice runtime owner. Element
 copy and zero are demanded from the element family only where the operation
 requires them.
 
+For one fixed element with ordinary storage, `append(s, next())` emits
+`s.appendOne(zero, next())` after the same ordered evaluation and element
+transfer as a batch. There is no one-element staging array. Arity is known
+at the producer, never inferred from a runtime value. Zero and multiple
+arguments, spread sources and reflective batches retain batch semantics;
+structural elements retain independent address and copy requirements.
+
+Ordinary headers share one extension operation for both arities. The single
+write uses the old offset plus length on reuse. On growth copy
+only the visible prefix, initialize spare capacity with the element zero
+and write after the prefix. A projection converts the item once before the
+underlying append. A pointer-backed slice uses the exact region index,
+including offsets outside the safe number range, and detaches on growth.
+
 Slice bindings carry the exact checked slice type. For example, a local
 `items := holder.items` with field type `[]Item` retains the slice descriptor
 over the selected storage of `Item`. The element storage must not be inferred

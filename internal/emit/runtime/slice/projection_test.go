@@ -24,6 +24,7 @@ func TestRuntimeSliceProjectionPreservesBidirectionalAlias(t *testing.T) {
 		abi,
 		map[api.RuntimeSymbol]struct{}{
 			api.RuntimeSliceProjection:   {},
+			api.RuntimeSliceFromRegion:   {},
 			api.RuntimeSliceAddress:      {},
 			api.RuntimeSliceArrayPointer: {},
 			api.RuntimeRegionRead:        {},
@@ -70,6 +71,7 @@ func TestRuntimeSliceProjectionPreservesBidirectionalAlias(t *testing.T) {
 		"this.source.set(index, this.toSource(value))",
 		"this.source.slice(low, high, max)",
 		"this.source.append(this.sourceZero, converted)",
+		"this.source.appendOne(this.sourceZero, converted)",
 		"projectPointer<F, T>",
 		"viewPointer<T, GoArray<T, N>>",
 		"override $arrayLocation",
@@ -80,6 +82,7 @@ func TestRuntimeSliceProjectionPreservesBidirectionalAlias(t *testing.T) {
 	}
 	runnerPath := filepath.Join(workingDirectory, "runner.ts")
 	writeFile(t, runnerPath, `import {
+  goSliceFromRegion,
   RuntimeSlice,
   RuntimeSliceProjection,
 } from "./runtime/slice.js";
@@ -100,7 +103,7 @@ console.log(source.get(1), alias.get(0));
 source.set(1, 9n);
 console.log(target.get(1), alias.get(0));
 
-const reused = target.append(0, [5]);
+const reused = target.appendOne(0, 5);
 console.log(reused.length, source.slice(0, 3, null).get(2));
 const grown = target.append(0, [5, 6, 7]);
 grown.set(0, 11);
@@ -120,6 +123,26 @@ const nilTarget = new RuntimeSliceProjection<bigint, number>(
   0,
 );
 console.log(nilTarget.isNil(), nilTarget.length, nilTarget.capacity);
+const offset = 9007199254740993n;
+const reads: bigint[] = [];
+const stop = new Error("stop before dereference");
+const region = goSliceFromRegion<number>({
+  kind: "pointer", offset,
+  at(index) { reads.push(BigInt(index)); throw stop; },
+}, 1n, 2n);
+for (const view of [region, region.slice(0, 1, 1)]) {
+  try {
+    view.appendOne(0, 12);
+    throw new Error("missing write or prefix read");
+  } catch (error) {
+    if (error !== stop) throw error;
+  }
+}
+if (reads.length !== 2 || reads[0] !== offset + 1n || reads[1] !== offset) {
+  throw new Error("wrong region offset on reuse or growth");
+}
+const detached = region.slice(0, 0, 0).appendOne(0, 7);
+if (reads.length !== 2 || detached.get(0) !== 7) throw new Error("empty region grew incorrectly");
 `)
 	targetPaths = append(targetPaths, runnerPath)
 	if err := corefixture.InstallResolutionOnly(workingDirectory); err != nil {

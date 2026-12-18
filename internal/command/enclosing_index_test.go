@@ -26,7 +26,6 @@ import "unsafe"
 
 type Key struct{ Tag int32 }
 type Middle struct{ Key }
-type Owner struct{ Middle; Seen bool }
 
 func main() {
 	item := &Owner{}
@@ -36,6 +35,7 @@ func main() {
 	if owner != item || middle != &item.Middle { panic("wrong owner") }
 }
 `)
+	writeCommandFixture(t, filepath.Join(root, "owner.go"), "package main\n\ntype Owner struct{ Middle; Seen bool }\n")
 	const module = `export function createEnclosingIndexes() {
     return function index<Key extends object, Parent>() {
         return new WeakMap<Key, Parent>();
@@ -58,7 +58,8 @@ func main() {
 		t.Fatal(err)
 	}
 	ordinary := readGeneratedTypeScript(t, generated)
-	if !strings.Contains(ordinary, "new WeakMap<Key$Storage,") || strings.Contains(ordinary, "createEnclosingIndexes") {
+	if !strings.Contains(ordinary, "new WeakMap<Key$Storage,") || strings.Contains(ordinary, "createEnclosingIndexes") ||
+		readGeneratedTree(t, generated)["support/enclosing-index.ts"] != "" {
 		t.Fatal("ordinary enclosing storage lost the native index")
 	}
 	setContract := func(source string) {
@@ -87,12 +88,15 @@ func main() {
 		t.Fatal(err)
 	}
 	printed := readGeneratedTypeScript(t, generated)
-	if strings.Count(printed, "= createEnclosingIndexes();") != 1 ||
-		strings.Count(printed, "= enclosingIndex<Key$Storage,") != 2 ||
-		strings.Contains(printed, "new WeakMap<Key$Storage,") {
-		t.Fatal("expected one selected factory and two independent enclosing views")
-	}
 	prior := readGeneratedTree(t, generated)
+	if !strings.Contains(prior["support/enclosing-index.ts"], "export const enclosingIndex:") ||
+		strings.Count(printed, "= createEnclosingIndexes();") != 1 ||
+		strings.Count(printed, "support/enclosing-index.js") != 2 ||
+		!strings.Contains(printed, "= enclosingIndex<Key$Storage, Pointer<Middle>>();") ||
+		!strings.Contains(printed, "= enclosingIndex<Key__from_main$Storage, Pointer<Owner>>();") ||
+		strings.Contains(printed, "new WeakMap<Key$Storage,") {
+		t.Fatal("expected one selected factory shared across two files and two independent enclosing views")
+	}
 	refuse := func(part string) {
 		t.Helper()
 		if err := selected(); err == nil || !strings.Contains(err.Error(), part) {
@@ -110,9 +114,12 @@ func main() {
 	refuse("typecheck")
 	setContract(strings.Replace(module, "return new WeakMap<Key, Parent>();", "return new WeakMap<Key, Parent>() as WeakMap<Key, Parent>;", 1))
 	refuse("unchecked-type-assertion")
+	setContract("Symbol();\n" + module)
+	refuse("executable-top-level")
 	setContract(strings.Replace(module, "new WeakMap<Key, Parent>()", "new WeakMap<Key, boolean>()", 1))
 	refuse("typecheck")
 	writeCommandFixture(t, filepath.Join(root, "main.go"), "package main\nfunc main() {}\n")
+	writeCommandFixture(t, filepath.Join(root, "owner.go"), "package main\n")
 	setContract(module)
 	refuse("no enclosing")
 }

@@ -46,6 +46,7 @@ func TestRuntimeSymbolContractsArePinnedAndClosed(t *testing.T) {
 		{api.RuntimeMapClear, 402, api.RuntimeModuleMap, "runtime/map.ts", "goMapClear", false, []api.RuntimeSymbol{api.RuntimeMap}},
 		{api.RuntimeMapKeys, 403, api.RuntimeModuleMap, "runtime/map.ts", "goMapKeys", false, []api.RuntimeSymbol{api.RuntimeMap}},
 		{api.RuntimeMapValue, 404, api.RuntimeModuleMap, "runtime/map.ts", "GoMapValue", true, nil},
+		{api.RuntimeMapEntry, 405, api.RuntimeModuleMap, "runtime/map.ts", "GoMapEntry", true, nil},
 		{api.RuntimePanic, 500, api.RuntimeModulePanic, "runtime/panic.ts", "GoPanic", true, []api.RuntimeSymbol{api.RuntimeInterfaceValue, api.RuntimePanicValue}},
 		{api.RuntimePanicValue, 501, api.RuntimeModulePanic, "runtime/panic.ts", "GoRuntimePanicValue", true, []api.RuntimeSymbol{api.RuntimeStringValue, api.RuntimeInterfaceValue, api.RuntimeErrorMethodToken, api.RuntimeRuntimeErrorToken}},
 		{api.RuntimeRecovery, 502, api.RuntimeModulePanic, "runtime/panic.ts", "GoRecovery", true, []api.RuntimeSymbol{api.RuntimePanic, api.RuntimeInterfaceValue}},
@@ -173,6 +174,21 @@ func TestRuntimeImportRequestCarriesDefinitionIdentity(t *testing.T) {
 	symbol, ok := request.RuntimeSymbol()
 	if !ok || symbol != api.RuntimeStringMax {
 		t.Fatalf("runtime symbol = %v, %v", symbol, ok)
+	}
+}
+
+func TestMapEntryIsErasedStorageMetadata(t *testing.T) {
+	factory := tsgo.NewFactory()
+	const module = "../../../runtime/map.js"
+	request, err := api.NewRuntimeImportRequest(factory, api.ImportPhaseType, module, api.RuntimeMapEntry, "Entry")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request.ImportPhase() != api.ImportPhaseType || request.ExportedName() != "GoMapEntry" {
+		t.Fatalf("entry import = %#v", request)
+	}
+	if _, err := api.NewRuntimeImportRequest(factory, api.ImportPhaseValue, module, api.RuntimeMapEntry, "Entry"); err == nil {
+		t.Fatal("entry type accepted an executable import")
 	}
 }
 

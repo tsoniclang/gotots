@@ -8,6 +8,7 @@ type specializationBuilder struct {
 	keyType        tsgo.TypeNode
 	storageKeyType tsgo.TypeNode
 	valueType      tsgo.TypeNode
+	bucketEntry    tsgo.TypeNode
 	panicName      string
 	zero           operationBody
 	hash           operationBody
@@ -74,21 +75,15 @@ func (b specializationBuilder) entryType() tsgo.TypeNode {
 	)
 }
 
-func (b specializationBuilder) storageEntryType() tsgo.TypeNode {
-	return b.factory.TupleTypeNode(
-		[]tsgo.TypeNode{b.storageKeyType, b.valueType},
-	)
-}
-
-func (b specializationBuilder) bucketType() tsgo.TypeNode {
-	return b.factory.ArrayTypeNode(b.storageEntryType())
+func (b specializationBuilder) optionalEntry() tsgo.TypeNode {
+	return b.factory.UnionTypeNode([]tsgo.TypeNode{b.bucketEntry, b.undefinedType()})
 }
 
 func (b specializationBuilder) storageType() tsgo.TypeNode {
 	return b.factory.UnionTypeNode([]tsgo.TypeNode{
 		b.factory.TypeReferenceNode(
 			b.id("Map"),
-			[]tsgo.TypeNode{b.numberType(), b.bucketType()},
+			[]tsgo.TypeNode{b.numberType(), b.bucketEntry},
 		),
 		b.undefinedType(),
 	})

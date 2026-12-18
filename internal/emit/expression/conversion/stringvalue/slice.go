@@ -212,14 +212,9 @@ func decodeStringRunes(
 					callMember(
 						context,
 						result,
-						runtimeslice.MemberName(runtimeslice.MemberAppend),
+						runtimeslice.MemberName(runtimeslice.MemberAppendOne),
 						zero.Value(),
-						context.Factory().ArrayLiteralExpression(
-							[]tsgo.Expression{
-								targetInteger(context, decodedRune),
-							},
-							false,
-						),
+						targetInteger(context, decodedRune),
 					),
 				)),
 				context.Factory().ExpressionStatement(binary(

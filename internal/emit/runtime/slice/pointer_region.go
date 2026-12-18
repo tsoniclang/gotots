@@ -18,7 +18,8 @@ func BuildPointerSlice(factory tsgo.Factory, name, sliceName, panicName string, 
 		target.pointerCount(MemberSourceLength, "count"), target.pointerCount(MemberSourceCapacity, "extent"),
 		target.method(nil, MemberName(MemberIsNil), nil, nil, target.booleanType(), target.returnStatement(factory.FalseLiteral())),
 		target.pointerAccess(MemberGet), target.pointerAccess(MemberSet), target.pointerAccess(MemberAddress),
-		target.pointerSlice(), target.pointerAppend(), target.pointerLocation(), target.pointerInitialize(), target.pointerWithLength(),
+		target.pointerSlice(), target.pointerAppend(MemberAppendOne), target.pointerAppend(MemberAppend),
+		target.pointerLocation(), target.pointerInitialize(), target.pointerWithLength(),
 	}
 	if capabilities.AppendSlice {
 		members = append(members, target.pointerAppendSlice())

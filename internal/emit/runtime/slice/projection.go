@@ -39,7 +39,8 @@ func BuildProjection(
 		builder.getMethod(),
 		builder.setMethod(),
 		builder.sliceMethod(),
-		builder.appendMethod(),
+		builder.appendMethod(MemberAppendOne),
+		builder.appendMethod(MemberAppend),
 	}
 	if capabilities.Storage {
 		members = append(
@@ -176,36 +177,30 @@ func (b projectionBuilder) sliceMethod() tsgo.MethodDeclaration {
 	)
 }
 
-func (b projectionBuilder) appendMethod() tsgo.MethodDeclaration {
-	values := b.id("values")
-	converted := b.id("converted")
-	convert := b.factory.ArrowFunction(
-		nil,
-		nil,
-		[]tsgo.ParameterDeclaration{
-			b.parameter(nil, "value", b.typeReference("T")),
-		},
-		b.typeReference("F"),
-		b.factory.EqualsGreaterThanToken(),
-		b.convert("toSource", b.id("value")),
-	)
+func (b projectionBuilder) appendMethod(member Member) tsgo.MethodDeclaration {
+	parameter := b.parameter(nil, "value", b.typeReference("T"))
+	conversion := b.convert("toSource", b.id("value"))
+	if member == MemberAppend {
+		convert := b.factory.ArrowFunction(
+			nil, nil, []tsgo.ParameterDeclaration{parameter}, b.typeReference("F"),
+			b.factory.EqualsGreaterThanToken(), conversion,
+		)
+		parameter = b.parameter(nil, "values", b.factory.ArrayTypeNode(b.typeReference("T")))
+		conversion = b.call(b.id("values"), "map", convert)
+	}
 	return b.method(
-		MemberName(MemberAppend),
+		MemberName(member),
 		[]tsgo.ParameterDeclaration{
 			b.parameter(nil, "_zero", b.typeReference("T")),
-			b.parameter(nil, "values", b.factory.ArrayTypeNode(b.typeReference("T"))),
+			parameter,
 		},
 		b.sliceType("T"),
-		b.variable(
-			tsgo.NodeFlagsConst,
-			"converted",
-			b.call(values, "map", convert),
-		),
+		b.variable(tsgo.NodeFlagsConst, "converted", conversion),
 		b.returnStatement(b.newProjection(b.call(
 			b.source(),
-			MemberName(MemberAppend),
+			MemberName(member),
 			b.thisProperty("sourceZero"),
-			converted,
+			b.id("converted"),
 		))),
 	)
 }

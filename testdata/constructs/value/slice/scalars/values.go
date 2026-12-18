@@ -224,6 +224,14 @@ func markValue(mark int32, value int32) int32 {
 	return value
 }
 
+func AppendOneOrder() int32 {
+	storeTrace = 0
+	values := []int32{3, 4, 5}
+	window := values[1:2]
+	result := append(markSlice(window, 1), markValue(2, values[1]+2))
+	return storeTrace*100 + values[2]*10 + result[1]
+}
+
 func ParallelStoreOrder() int32 {
 	storeTrace = 0
 	values := []int32{0, 0}

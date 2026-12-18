@@ -263,6 +263,10 @@ func RuntimeContract(symbol RuntimeSymbol) (RuntimeSymbolContract, error) {
 			false,
 			RuntimeMap,
 		), nil
+	case RuntimeMapEntry:
+		contract := runtimeContract(RuntimeModuleMap, "runtime/map.ts", "GoMapEntry", true)
+		contract.typeOnly = true
+		return contract, nil
 	case RuntimeMapValue:
 		return runtimeContract(
 			RuntimeModuleMap,

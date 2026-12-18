@@ -6,6 +6,7 @@ type Owner struct {
 	api.Values
 	api.ContainerStorageValues
 	children api.ChildEmitter
+	records  *recordConversions
 }
 
 func NewOwner(context api.Context, children api.ChildEmitter) Owner {

@@ -167,11 +167,15 @@ func (owner Owner) sliceFromDescriptor(context api.Context, source ast.Node, mod
 	return slicevalue.Wrap(context, model.SourceType(), restored)
 }
 
-func descriptorConversion(context api.Context, name string, inputType, outputType api.TypeEmission, input, body api.ExpressionEmission) (api.ExpressionEmission, error) {
+func descriptorTransform(context api.Context, name string, inputType, outputType api.TypeEmission, body api.ExpressionEmission) tsgo.ArrowFunction {
 	factory := context.Factory()
-	transform := factory.ArrowFunction(nil, nil, []tsgo.ParameterDeclaration{
+	return factory.ArrowFunction(nil, nil, []tsgo.ParameterDeclaration{
 		factory.ParameterDeclaration(nil, nil, factory.Identifier(name), nil, inputType.Value(), nil),
 	}, outputType.Value(), factory.EqualsGreaterThanToken(), factory.Block(append(body.Before(), factory.ReturnStatement(body.Value())), true))
+}
+
+func descriptorConversion(context api.Context, name string, inputType, outputType api.TypeEmission, input, body api.ExpressionEmission) (api.ExpressionEmission, error) {
+	transform := descriptorTransform(context, name, inputType, outputType, body)
 	return api.NewExpressionEmission(input.Before(), context.Factory().CallExpression(context.Factory().ParenthesizedExpression(transform), nil, nil,
 		[]tsgo.Expression{input.Value()}, tsgo.NodeFlagsNone), api.CombineRequests(inputType.Requests(), outputType.Requests(), input.Requests(), body.Requests()))
 }

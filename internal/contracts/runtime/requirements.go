@@ -84,15 +84,16 @@ func (c PrimitiveCarrier) String() string {
 }
 
 type Requirements struct {
-	profiles          []Profile
-	providerProfile   Profile
-	providerModule    string
-	pointerModule     string
-	stringModule      string
-	nativeIntegerBits uint8
-	aliases           []Entry
-	symbols           []Entry
-	valid             bool
+	profiles              []Profile
+	providerProfile       Profile
+	providerModule        string
+	pointerModule         string
+	stringModule          string
+	implementationModules []string
+	nativeIntegerBits     uint8
+	aliases               []Entry
+	symbols               []Entry
+	valid                 bool
 }
 
 func (r Requirements) Valid() bool {
@@ -135,6 +136,13 @@ func (r Requirements) ProviderStringModule() string {
 	return r.stringModule
 }
 
+func (r Requirements) ProviderSupportModules() []string {
+	if !r.valid {
+		return nil
+	}
+	return append([]string{r.providerModule, r.pointerModule, r.stringModule}, r.implementationModules...)
+}
+
 func (r Requirements) NativeIntegerBits() uint8 {
 	if !r.valid {
 		return 0
@@ -163,6 +171,7 @@ type document struct {
 	ProviderScalarModule          string          `json:"providerScalarModule"`
 	ProviderPointerModule         string          `json:"providerPointerModule"`
 	ProviderStringModule          string          `json:"providerStringModule"`
+	ProviderImplementationModules []string        `json:"providerImplementationModules"`
 	NativeIntegerBits             uint8           `json:"nativeIntegerBits"`
 	PrimitiveAliases              []entryDocument `json:"primitiveAliases"`
 	RuntimeSymbols                []entryDocument `json:"runtimeSymbols"`
@@ -182,9 +191,9 @@ func Decode(data []byte) (Requirements, error) {
 		}
 		return Requirements{}, contractError("decode: " + err.Error())
 	}
-	if source.SchemaVersion != 4 {
+	if source.SchemaVersion != 5 {
 		return Requirements{}, contractError(fmt.Sprintf(
-			"schema version %d is not 4",
+			"schema version %d is not 5",
 			source.SchemaVersion,
 		))
 	}
@@ -220,6 +229,16 @@ func Decode(data []byte) (Requirements, error) {
 		return Requirements{}, contractError(fmt.Sprintf(
 			"provider string module %q is invalid", source.ProviderStringModule))
 	}
+	if source.ProviderImplementationModules == nil {
+		return Requirements{}, contractError("provider implementation modules are absent")
+	}
+	for index, module := range source.ProviderImplementationModules {
+		if !validProviderSupportModule(module) || module == source.ProviderScalarModule ||
+			module == source.ProviderPointerModule || module == source.ProviderStringModule ||
+			slices.Contains(source.ProviderImplementationModules[:index], module) {
+			return Requirements{}, contractError(fmt.Sprintf("provider implementation module %q is invalid", module))
+		}
+	}
 	if source.NativeIntegerBits != 32 && source.NativeIntegerBits != 64 {
 		return Requirements{}, contractError(fmt.Sprintf(
 			"native integer width %d is invalid",
@@ -238,15 +257,16 @@ func Decode(data []byte) (Requirements, error) {
 		return Requirements{}, contractError("runtime surface is empty")
 	}
 	return Requirements{
-		profiles:          profiles,
-		providerProfile:   providerProfile,
-		providerModule:    source.ProviderScalarModule,
-		pointerModule:     source.ProviderPointerModule,
-		stringModule:      source.ProviderStringModule,
-		nativeIntegerBits: source.NativeIntegerBits,
-		aliases:           aliases,
-		symbols:           symbols,
-		valid:             true,
+		profiles:              profiles,
+		providerProfile:       providerProfile,
+		providerModule:        source.ProviderScalarModule,
+		pointerModule:         source.ProviderPointerModule,
+		stringModule:          source.ProviderStringModule,
+		implementationModules: source.ProviderImplementationModules,
+		nativeIntegerBits:     source.NativeIntegerBits,
+		aliases:               aliases,
+		symbols:               symbols,
+		valid:                 true,
 	}, nil
 }
 

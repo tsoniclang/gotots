@@ -4,6 +4,8 @@ import "github.com/tsoniclang/gotots/internal/target/tsgo"
 
 const Module = "implementations/enclosing-index.ts"
 const Export = "createEnclosingIndexes"
+const BindingModule = "support/enclosing-index.ts"
+const Binding = "enclosingIndex"
 
 func TableType(factory tsgo.Factory, key, parent tsgo.TypeNode) tsgo.TypeNode {
 	keyParam := factory.ParameterDeclaration(nil, nil, factory.Identifier("key"), nil, key, nil)
@@ -18,7 +20,7 @@ func TableType(factory tsgo.Factory, key, parent tsgo.TypeNode) tsgo.TypeNode {
 	})
 }
 
-func Declaration(factory tsgo.Factory, local string, imported tsgo.Expression) tsgo.Statement {
+func Declaration(factory tsgo.Factory) tsgo.Statement {
 	key := factory.Identifier("Key")
 	parent := factory.Identifier("Parent")
 	result := TableType(factory, factory.TypeReferenceNode(key, nil), factory.TypeReferenceNode(parent, nil))
@@ -26,8 +28,8 @@ func Declaration(factory tsgo.Factory, local string, imported tsgo.Expression) t
 		factory.TypeParameterDeclaration(nil, key, factory.KeywordTypeNode(tsgo.KeywordTypeSyntaxKindObjectKeyword), nil, nil),
 		factory.TypeParameterDeclaration(nil, parent, nil, nil, nil),
 	}, nil, result)
-	initialize := factory.CallExpression(imported, nil, nil, nil, tsgo.NodeFlagsNone)
-	return factory.VariableStatement(nil, factory.VariableDeclarationList([]tsgo.VariableDeclaration{
-		factory.VariableDeclaration(factory.Identifier(local), nil, signature, initialize),
+	initialize := factory.CallExpression(factory.Identifier(Export), nil, nil, nil, tsgo.NodeFlagsNone)
+	return factory.VariableStatement([]tsgo.ModifierLike{factory.ExportKeyword()}, factory.VariableDeclarationList([]tsgo.VariableDeclaration{
+		factory.VariableDeclaration(factory.Identifier(Binding), nil, signature, initialize),
 	}, tsgo.NodeFlagsConst))
 }

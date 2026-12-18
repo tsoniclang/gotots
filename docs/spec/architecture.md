@@ -709,6 +709,17 @@ it must not pass the byte-coded target string to a host Unicode API and thereby
 UTF-8-encode it again. Host-text conversion is explicit and may decode UTF-8;
 raw-byte conversion preserves NUL and invalid UTF-8.
 
+The provider runtime contract names its implementation-only support modules
+as distinct internal package subpaths. These are available to selected
+implementations, never extra Go declarations or implicit substitutions.
+The package must export precisely its certified modules, facets and support
+entries. A directory read with an immutable string result and no observable
+error details may request a raw byte string from the Node provider. It uses
+the same relative-name resolution as opening the file under that root. The
+binary read supplies one canonical code unit per byte, without a host-text
+decode. Empty success is distinct from failure. Ordinary file reads returning
+mutable byte slices or errors, and virtual filesystems, retain their Go APIs.
+
 The zero string and empty string constants name the runtime's immutable
 empty value directly. A zero-length view of existing storage is not a
 zero literal: it retains its origin and byte offset.
@@ -949,7 +960,10 @@ in both its root `memoryLayout` and `bindMemoryField`. `bindMemoryRecord`
 constructs the forwarding record; an ordinary getter does not establish
 location identity. Unchanged field representations bind their existing
 `addressOf` directly. Changed field representations use `viewPointer` with
-explicit conversions and aggregate-preserving writeback. The inverse also
+explicit conversions and aggregate-preserving writeback. Within a record
+conversion, emit one local typed function for each nested Go record type
+and direction. Each call binds the actual operand's own fields; share only
+the conversion code, never its result, addresses, or descriptors. The inverse also
 binds its logical storage fields: those binding-only layouts describe the same
 selected Go storage footprint and pair with explicit physical/logical pointer
 views. They do not replace the physical descriptors or authorize raw conversion
@@ -1035,10 +1049,15 @@ non-bijective defined keys use typed hash/equality buckets because JavaScript
 `Map` identity is not Go equality for those classes. Both representations
 retain the same nil, zero-on-miss, comma-ok, copy, mutation, and iteration
 contracts; neither is selected by a source spelling or use site.
-Hashed lookups borrow the matching stored entry and copy only the result
-required by Go. Insertions start a bucket with its first owned entry. Only
-deletion tracks the position in a collision chain; it drops a singleton
-bucket directly. No lookup exposes the stored entry to its caller.
+Each occupied hash names the first `GoMapEntry<K,V>` directly. The type-only
+record stores a readonly key, a replaceable value and the next entry or
+`undefined`. No separate container is allocated per hash. Search compares
+the key at every visited entry and borrows a match privately; lookup copies
+only the result required by Go. Store replaces the matching value or appends
+one new owned entry. Delete unlinks one match, promoting its successor at
+the head or dropping the hash on last removal. Key snapshots walk the same
+chains in insertion order within each hash. A dynamic key that can panic
+during hashing still does so on lookup and deletion from a nil map.
 
 Hashed Go maps must validate dynamic keys even on a nil map. In
 `var values map[any]int; _ = values[[]int{}]` lookup panics rather than
@@ -2308,8 +2327,9 @@ consumer's promises about its inputs or execution environment.
 An execution declaration can also supply `enclosingIndex`, with a
 project-relative TypeScript `source` and its lowercase SHA-256 `sourceDigest`.
 The factory module must export exactly `createEnclosingIndexes`. The compiler
-calls it once per source module that owns enclosing projections. Its result
-is a generic factory, instantiated once for each concrete projection with
+calls it once per selected output in a generated support module. Only
+modules owning enclosing projections import the resulting generic factory.
+Each concrete projection instantiates that factory independently with
 the exact key storage and enclosing pointer types. Its index must implement
 `set(key, parent)` and `get(key)`, returning the registered parent or undefined.
 Changing or sharing an owner must never return an unrelated location.

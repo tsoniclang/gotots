@@ -58,6 +58,38 @@ func Update(value *Holder, text string, values []uint32) string {
 	}
 }
 
+func TestNestedRecordConversionSharesCodeNotLocations(test *testing.T) {
+	loaded := loadMemoryStorageCase(test, `
+type Leaf struct { Name string }
+type Pair struct { Left, Right Leaf }
+type Group struct { Pair Pair }
+type Holder struct { First, Second Group }
+func Address(source *Holder) unsafe.Pointer { return unsafe.Pointer(source) }
+`)
+	root, err := emit.NewRoot(loaded.Types().Scope().Lookup("Address"))
+	if err != nil {
+		test.Fatal(err)
+	}
+	emission, err := emit.Compile(loaded.Program(), []emit.Root{root})
+	if err != nil {
+		test.Fatal(err)
+	}
+	strictTypecheckEmission(test, emission)
+	_, _, printed := printConversions(test, test.TempDir(), emission)
+	test.Logf("emitted %d bytes, %d record views", len(printed), strings.Count(printed, "bindMemoryRecord("))
+	for _, member := range []string{"First", "Second", "Pair", "Left", "Right", "Name"} {
+		if !strings.Contains(printed, "."+member) {
+			test.Fatalf("missing %s location", member)
+		}
+	}
+	if got := strings.Count(printed, "bindMemoryRecord("); got != 14 {
+		test.Fatalf("got %d record views, want one root and six nested conversions per direction", got)
+	}
+	if got := strings.Count(printed, "bindMemoryField("); got != 20 {
+		test.Fatalf("got %d field bindings, want each field of every record conversion", got)
+	}
+}
+
 func TestPhysicalRecordBindsOriginalFieldLocations(test *testing.T) {
 	loaded := loadMemoryStorageCase(test, `
 type Holder struct { Count uint32; Text string; Values []uint32; Array [2]uint32 }

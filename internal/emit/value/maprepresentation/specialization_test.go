@@ -16,11 +16,6 @@ import (
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
-const mapValueTestContract = `abstract class GoMapValue<K, V> {
-    declare private readonly then?: never;
-}
-`
-
 func TestStaticSpecializationExecutesCollisionsCopiesAndNilSemantics(
 	t *testing.T,
 ) {
@@ -98,7 +93,8 @@ func testStaticSpecialization(
 			len(printed),
 		)
 	}
-	runner := mapValueTestContract + `class Key {
+	runner := `import { GoMapValue, type GoMapEntry } from "./runtime/map.js";
+class Key {
     constructor(public x: number, public y: number) {}
 }
 class GoPanic {
@@ -141,19 +137,25 @@ first.store(key(2, 3), new Box(15));
 const replacement = new Box(51);
 first.store(key(5, 6), replacement);
 replacement.value = 52;
+const snapshot = first.keys();
 console.log(first.lookupOk(key(5, 6))[0].value, first.length());
 first.delete(key(9, 8));
 first.delete(key(5, 6));
 console.log(first.lookupOk(key(5, 6))[1], first.lookup(key(7, 8)).value, first.length());
+first.store(key(5, 6), new Box(53));
+console.log(snapshot.map(k => k.x).join(), first.keys().map(k => k.x).join());
+first.delete(key(5, 6));
 first.delete(key(7, 8));
 first.delete(key(3, 4));
 first.delete(key(3, 4));
 console.log(first.lookupOk(key(3, 4))[1], first.lookup(key(2, 3)).value, first.length());
 first.store(key(3, 4), new Box(4));
 console.log(first.lookup(key(3, 4)).value, first.length());
+first.clear();
+console.log(first.keys().length, first.length(), first.isNil(), first.lookup(key(3, 4)).value);
 `
-	if output := compileAndRunSpecialization(t, runner); output !=
-		"0 false 0 true\n10 20 2 30\n20 1\n51 4\nfalse 70 3\nfalse 15 1\n4 2\n" {
+	if output := compileAndRunSpecialization(t, runner, api.RuntimeMapValue, api.RuntimeMapEntry); output !=
+		"0 false 0 true\n10 20 2 30\n20 1\n51 4\nfalse 70 3\n3,5,7,2 3,7,5,2\nfalse 15 1\n4 2\n0 0 false 0\n" {
 		t.Fatalf("specialization output = %q", output)
 	}
 }
@@ -217,18 +219,19 @@ func TestStaticSpecializationRejectsStoredSemanticCallbacks(t *testing.T) {
 func assertStaticSpecializationArtifact(t *testing.T, source string) {
 	t.Helper()
 	for _, required := range []string{
-		"private readonly buckets: Map<number,",
+		"private readonly buckets: Map<number, GoMapEntry<Key, Box>>",
 		"private static $hash($key: Key): number",
 		"private static $equal($left: Key, $right: Key): boolean",
 		"private static $copyKey($key: Key): Key",
 		"private static $copyValue($value: Box): Box",
 		"StaticMap.$hash(key)",
-		"StaticMap.$equal(entry[0], key)",
+		"StaticMap.$equal(entry.key, key)",
 		"StaticMap.$copyKey(key)",
 		"StaticMap.$copyValue(value)",
 		"return entry;",
-		"buckets.set(hash, [entry])",
-		"for (const entry of bucket)",
+		"buckets.set(hash, entry.next)",
+		"previous.next = entry.next",
+		"entry = entry.next",
 	} {
 		if !strings.Contains(source, required) {
 			t.Fatalf("specialization lacks %q:\n%s", required, source)
@@ -256,6 +259,9 @@ func assertStaticSpecializationArtifact(t *testing.T, source string) {
 		"private readonly copyValue",
 		"[entry, bucket, index]",
 		"bucket = []",
+		"buckets.set(hash, [",
+		"bucket.splice",
+		"for (const entry of bucket)",
 		"=>",
 		"any",
 		"unknown",

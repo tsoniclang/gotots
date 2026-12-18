@@ -84,6 +84,10 @@
       "types": "./dist/src/internal/scalars.d.ts",
       "default": "./dist/src/internal/scalars.js"
     },
+    "./internal/node/os/directory-string.js": {
+      "types": "./dist/src/internal/node/os/directory-string.d.ts",
+      "default": "./dist/src/internal/node/os/directory-string.js"
+    },
     "./internal/portable/utf8/codec.js": {
       "types": "./dist/src/internal/portable/utf8/codec.d.ts",
       "default": "./dist/src/internal/portable/utf8/codec.js"
