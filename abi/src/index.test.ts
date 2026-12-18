@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createCompilerSessionFromFiles, createSourceSemanticsExtension, formatDiagnostics } from "@tsonic/tsts";
-import type { Node } from "@tsonic/tsts";
+import { checkProject, createSourceSemanticsExtension, formatDiagnostics } from "@tsoniclang/tsts";
+import type { Node } from "@tsoniclang/tsts";
 import { createTsonicCoreSourceExtension, tsonicCoreSourceSemanticsModules } from "@tsonic/source-core";
 import { readTsonicMemoryLayout, readTsonicRawMemoryOperation, selectTsonicRawLocationOperation, tsonicFixedArrayFactKey } from "@tsonic/source-core/facts";
 import { goAbiCompilerContributions, goAbiProviderDeclarations } from "./index.js";
@@ -195,15 +195,25 @@ test("a fixed-array index cannot masquerade as a declared physical record field"
   assert.deepEqual(checked.extensionDiagnostics.map(diagnostic => diagnostic.extensionCode), [
     "SOURCE_CORE_MEMORY_FIELD_NOT_PROVEN", "SOURCE_CORE_MEMORY_ARRAY_ELEMENT_REQUIRED",
   ]);
+  assert.throws(() => checked.sourceFacts, /Source facts were not published/);
+  const control = checkABI(`
+    import { little64 } from "@gotots/abi/layout.js";
+    import type { FixedArray, uint32 } from "@tsonic/core/types.js";
+    import { memoryLayout } from "@tsonic/core/lang.js";
+    const word = memoryLayout<uint32>(little64, 4, 4, 4);
+    export type Pair = FixedArray<uint32, 2>;
+  `);
+  assert.equal(control.diagnostics.length, 0, formatDiagnostics(control.diagnostics, "/src"));
+  assert.equal(control.extensionDiagnostics.length, 0);
   const extents = new Set<bigint>();
   const visit = (node: Node): void => {
-    const array = checked.sourceFacts.getFact(node, tsonicFixedArrayFactKey);
+    const array = control.sourceFacts.getFact(node, tsonicFixedArrayFactKey);
     if (array !== undefined) extents.add(array.length);
-    const layout = readTsonicMemoryLayout(checked.sourceFacts, node);
+    const layout = readTsonicMemoryLayout(control.sourceFacts, node);
     if (layout !== undefined) assert.equal(layout.byteSize, 4);
-    for (const child of checked.ast.children(node)) if (child !== undefined) visit(child);
+    for (const child of control.ast.children(node)) if (child !== undefined) visit(child);
   };
-  const source = checked.getSourceFile("/src/index.ts");
+  const source = control.getSourceFile("/src/index.ts");
   assert.ok(source);
   visit(source);
   assert.deepEqual([...extents], [2n]);
@@ -243,14 +253,19 @@ test("Go ABI arrays retain exact children and large zero-sized extents", () => {
 
 function checkABI(text: string, registerLayouts = true) {
   const contributions = goAbiCompilerContributions();
-  return createCompilerSessionFromFiles({
+  const compilation = checkProject({
     currentDirectory: "/src",
-    files: { "/src/index.ts": text },
+    files: new Map([["/src/index.ts", text]]),
+    rootFiles: ["/src/index.ts"],
+    useCaseSensitiveFileNames: true,
+    includeBundledLibraries: true,
     compilerOptions: { strict: true, target: "es2022", module: "esnext", moduleResolution: "bundler" },
-    extensionHostOptions: { extensions: [
+    extensions: [
       createSourceSemanticsExtension({ modules: tsonicCoreSourceSemanticsModules() }),
       createTsonicCoreSourceExtension({ dataLayouts: registerLayouts ? contributions.dataLayouts ?? [] : [] }),
       ...contributions.extensions ?? [],
-    ] },
-  }).checkSource();
+    ],
+  });
+  assert.equal(compilation.kind, "program");
+  return compilation.program;
 }

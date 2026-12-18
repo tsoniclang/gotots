@@ -7,11 +7,13 @@ import (
 	"strings"
 )
 
-func abiPackageSource(name string) string {
-	if name == "tsts" {
-		return "../../tsts-legacy/packages/tsts"
-	}
-	return "../../tsonic/packages/" + name
+const abiChecker = "@" + "tso" + "niclang/tsts"
+const abiScope = "@" + "tso" + "nic/"
+
+var abiSources = map[string]string{
+	abiChecker:               "../../tsts",
+	abiScope + "source-core": "../../tsonic-typescript/packages/source-core",
+	abiScope + "target-api":  "../../tsonic-typescript/packages/target-api",
 }
 
 func abiPackageDependencySurface(relative string, source []byte) (string, error) {
@@ -38,19 +40,20 @@ func abiPackageDependencySurface(relative string, source []byte) (string, error)
 		if err := filterABIManifest(packages[""]); err != nil {
 			return "", err
 		}
-		for _, name := range []string{"source-core", "target-api", "tsts"} {
-			shared := "@" + "tso" + "nic/" + name
-			path := abiPackageSource(name)
+		for name, path := range abiSources {
 			if record := packages[path]; record != nil {
-				if string(record["name"]) != fmt.Sprintf("%q", shared) || string(record["dev"]) != "true" {
+				if string(record["name"]) != fmt.Sprintf("%q", name) || string(record["dev"]) != "true" {
 					return "", fmt.Errorf("ABI shared lock entry %s is not a test dependency", name)
 				}
 				delete(record, "name")
+				if err := filterABISharedDependencies(record, "peerDependencies", false); err != nil {
+					return "", err
+				}
 				if err := filterABISharedDependencies(record, "dependencies", false); err != nil {
 					return "", err
 				}
 			}
-			key := "node_modules/" + shared
+			key := "node_modules/" + name
 			if record := packages[key]; record != nil {
 				if len(record) != 2 || string(record["link"]) != "true" || string(record["resolved"]) != fmt.Sprintf("%q", path) || packages[path] == nil {
 					return "", fmt.Errorf("ABI shared lock link %s does not select its test dependency", name)
@@ -83,20 +86,16 @@ func filterABISharedDependencies(document map[string]json.RawMessage, field stri
 	if err := json.Unmarshal(document[field], &dependencies); err != nil {
 		return err
 	}
-	shared := "@" + "tso" + "nic/"
 	for name, selection := range dependencies {
-		if !strings.HasPrefix(name, shared) {
-			if field == "peerDependencies" {
-				return fmt.Errorf("ABI adapter has an unapproved peer %s", name)
+		path, approved := abiSources[name]
+		if !approved {
+			if field == "peerDependencies" || strings.HasPrefix(name, abiScope) || strings.HasPrefix(name, "@tsoniclang/") {
+				return fmt.Errorf("ABI adapter has an unapproved shared dependency %s", name)
 			}
 			continue
 		}
-		owner := strings.TrimPrefix(name, shared)
-		if owner != "source-core" && owner != "target-api" && owner != "tsts" {
-			return fmt.Errorf("ABI adapter has an unapproved shared dependency %s", name)
-		}
 		if development {
-			if selection != "file:"+abiPackageSource(owner) {
+			if selection != "file:"+path {
 				return fmt.Errorf("ABI adapter test dependency %s has a different owner", name)
 			}
 		} else if !regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`).MatchString(selection) {

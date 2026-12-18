@@ -173,7 +173,7 @@ func externalProviderCertificates(
 	repository := repositoryRoot(t)
 	selectedGo, err := toolchain.ResolveGo(
 		"",
-		filepath.Join(t.TempDir(), ".temp", "cache", "toolchain"),
+		filepath.Join(repository, ".temp", "cache", "toolchain-tests"),
 	)
 	if err != nil {
 		t.Fatal(err)

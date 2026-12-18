@@ -16,12 +16,12 @@
   "peerDependencies": {
     "@tsonic/source-core": "0.1.1",
     "@tsonic/target-api": "0.1.1",
-    "@tsonic/tsts": "0.1.1"
+    "@tsoniclang/tsts": "0.0.0"
   },
   "devDependencies": {
-    "@tsonic/source-core": "file:../../tsonic/packages/source-core",
-    "@tsonic/target-api": "file:../../tsonic/packages/target-api",
-    "@tsonic/tsts": "file:../../tsts-legacy/packages/tsts",
+    "@tsonic/source-core": "file:../../tsonic-typescript/packages/source-core",
+    "@tsonic/target-api": "file:../../tsonic-typescript/packages/target-api",
+    "@tsoniclang/tsts": "file:../../tsts",
     "@types/node": "26.6.11",
     "typescript": "7.0.2"
   }

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { createSourceSemanticsVirtualModuleProvider } from "@tsonic/source-core/extension";
 import type { TsonicDataLayoutRegistration } from "@tsonic/source-core";
 import type { TargetSourceCompilerContributions, TsonicTargetCapabilityPlugin } from "@tsonic/target-api/provider";
-import type { CompilerExtension, ProviderExportDeclaration } from "@tsonic/tsts";
+import type { CompilerExtension, ProviderExportDeclaration } from "@tsoniclang/tsts";
 
 export const goAbiModule = "@gotots/abi/layout.js";
 const providerId = "gotots.source-abi";
