@@ -129,21 +129,25 @@ export function runeBoundaries(value: gostring): number[] {
 }
 
 export function toHostString(value: gostring): string {
+  const bytes = value.text();
+  let start = 0;
   let result = "";
-  for (let index = 0; index < Number(value.sourceLength()); ) {
-    const [rune, width] = decodeRuneAt(value, index);
-    result += String.fromCodePoint(rune);
-    index += Math.max(1, hostInteger(width));
+  for (let index = 0; index < bytes.length; ) {
+    if (bytes.charCodeAt(index) < RuneSelf) {
+      index++;
+      continue;
+    }
+    const [rune, width] = decodeRuneAt(value, index, bytes.length);
+    result += bytes.slice(start, index) + String.fromCodePoint(rune);
+    index += hostInteger(width);
+    start = index;
   }
-  return result;
+  return start === 0 ? bytes : result + bytes.slice(start);
 }
 
 export function fromHostString(value: string): gostring {
-  let result = "";
-  for (const scalar of value) {
-    result += encodeRune(scalar.codePointAt(0) ?? RuneError);
-  }
-  return GoString.fromText(result);
+  return GoString.fromText(value.replace(/[^\x00-\x7f]/gu,
+    scalar => encodeRune(scalar.codePointAt(0) ?? RuneError)));
 }
 
 export function toHostBytes(value: gostring): Uint8Array {

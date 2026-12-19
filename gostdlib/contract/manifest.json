@@ -13,7 +13,7 @@
     "noasm"
   ],
   "runtimeDigest": "ba4bbee4bd55782a2a8d1603daecee3d4108bc95a9d3158390869cbedf75bd8e",
-  "providerDigest": "9c28ecc1612bf3bb2417f7c3e41f84bedbddd032d247027ed4f579113a528f24",
+  "providerDigest": "41b4493e6521caaf3e4c5811c1a76bc4a6d7eedefd12920e2e87b6ba4c830a4d",
   "modules": [
     {
       "goImportPath": "bufio",
@@ -501,7 +501,7 @@
           "targetFingerprint": "90bb972af7b03cafe9f9c831831d94ff9fa5aebe3d7375b37f101ed0122bc498",
           "disposition": "implemented",
           "dependencies": [
-            "src/internal/portable/utf8/codec.ts#fromHostBytes@1114",
+            "src/internal/portable/utf8/codec.ts#fromHostBytes@1160",
             "src/internal/runtime/slice.ts#bytes@112"
           ],
           "implementationSites": [
@@ -2419,7 +2419,7 @@
           "dependencies": [
             "src/fmt.ts#osState@62",
             "src/internal/portable/fmt/format.ts#formatOperands@365",
-            "src/internal/portable/utf8/codec.ts#toHostBytes@1030",
+            "src/internal/portable/utf8/codec.ts#toHostBytes@1076",
             "src/internal/runtime/slice.ts#byteSlice@79",
             "src/os.ts#File@282",
             "src/os.ts#Write@368"
@@ -6538,7 +6538,7 @@
           "disposition": "implemented",
           "dependencies": [
             "src/internal/node/syscall/signal.ts#signalName@118",
-            "src/internal/portable/utf8/codec.ts#fromHostString@981",
+            "src/internal/portable/utf8/codec.ts#fromHostString@1035",
             "src/os.ts#status@528"
           ],
           "implementationSites": [
@@ -7613,7 +7613,7 @@
             "src/internal/portable/filepath/lexical.ts#Clean@44",
             "src/internal/portable/filepath/lexical.ts#IsAbs@167",
             "src/internal/portable/filepath/lexical.ts#joinValues@261",
-            "src/internal/portable/utf8/codec.ts#fromHostString@981",
+            "src/internal/portable/utf8/codec.ts#fromHostString@1035",
             "src/internal/runtime/error.ts#providerError@273"
           ],
           "implementationSites": [
@@ -7672,7 +7672,7 @@
             "src/internal/node/filepath/filesystem.ts#goPathBuffer@299",
             "src/internal/portable/filepath/lexical.ts#Clean@44",
             "src/internal/portable/filepath/lexical.ts#IsAbs@167",
-            "src/internal/portable/utf8/codec.ts#fromHostString@981",
+            "src/internal/portable/utf8/codec.ts#fromHostString@1035",
             "src/internal/runtime/error.ts#providerError@273"
           ],
           "implementationSites": [
@@ -15149,7 +15149,7 @@
             "src/internal/portable/strings/byte-search.ts#findPattern@181",
             "src/internal/portable/utf8/codec.ts#decodeRuneAt@77",
             "src/internal/portable/utf8/codec.ts#encodeRune@599",
-            "src/internal/portable/utf8/codec.ts#validRune@1158"
+            "src/internal/portable/utf8/codec.ts#validRune@1204"
           ],
           "implementationSites": [
             "src/internal/portable/strings/search.ts#IndexRune@367"
@@ -17916,7 +17916,7 @@
           "disposition": "implemented",
           "dependencies": [
             "src/internal/portable/time/duration.ts#formatText@118",
-            "src/internal/portable/utf8/codec.ts#fromHostString@981"
+            "src/internal/portable/utf8/codec.ts#fromHostString@1035"
           ],
           "implementationSites": [
             "src/internal/portable/time/duration.ts#String@102"
@@ -17982,7 +17982,7 @@
           "disposition": "implemented",
           "dependencies": [
             "src/internal/portable/time/time.ts#Format@847",
-            "src/internal/portable/utf8/codec.ts#toHostBytes@1030"
+            "src/internal/portable/utf8/codec.ts#toHostBytes@1076"
           ],
           "implementationSites": [
             "src/internal/portable/time/time.ts#AppendFormat@657"
@@ -19071,7 +19071,7 @@
           "disposition": "implemented",
           "dependencies": [
             "src/internal/portable/utf16/codec.ts#IsSurrogate@50",
-            "src/internal/portable/utf8/codec.ts#validRune@1158"
+            "src/internal/portable/utf8/codec.ts#validRune@1204"
           ],
           "implementationSites": [
             "src/internal/portable/utf16/codec.ts#RuneLen@201"
@@ -19333,7 +19333,7 @@
             "src/internal/portable/utf8/codec.ts#MaxRune@55"
           ],
           "implementationSites": [
-            "src/internal/portable/utf8/codec.ts#ValidRune@1158"
+            "src/internal/portable/utf8/codec.ts#ValidRune@1204"
           ]
         },
         {
@@ -28642,7 +28642,7 @@
       "identity": "src/fmt.ts#write@470",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/utf8/codec.ts#toHostBytes@1030",
+        "src/internal/portable/utf8/codec.ts#toHostBytes@1076",
         "src/internal/runtime/slice.ts#byteSlice@79"
       ]
     },
@@ -29955,7 +29955,7 @@
       "disposition": "implemented",
       "dependencies": [
         "src/internal/facets/provider-fmt-writer.ts#requireWriter@321",
-        "src/internal/portable/utf8/codec.ts#toHostBytes@1030",
+        "src/internal/portable/utf8/codec.ts#toHostBytes@1076",
         "src/internal/runtime/slice.ts#byteSlice@79"
       ]
     },
@@ -30577,14 +30577,14 @@
       "identity": "src/internal/node/filepath/filesystem.ts#bufferPath@320",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/utf8/codec.ts#fromHostBytes@1114"
+        "src/internal/portable/utf8/codec.ts#fromHostBytes@1160"
       ]
     },
     {
       "identity": "src/internal/node/filepath/filesystem.ts#goPathBuffer@299",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/utf8/codec.ts#toHostBytes@1030"
+        "src/internal/portable/utf8/codec.ts#toHostBytes@1076"
       ]
     },
     {
@@ -30701,7 +30701,7 @@
       "dependencies": [
         "src/internal/node/os/directory.ts#pathFailure@270",
         "src/internal/node/os/directory.ts#syscallMode@119",
-        "src/internal/portable/utf8/codec.ts#toHostBytes@1030"
+        "src/internal/portable/utf8/codec.ts#toHostBytes@1076"
       ]
     },
     {
@@ -30718,7 +30718,7 @@
       "dependencies": [
         "src/internal/node/os/directory.ts#pathFailure@270",
         "src/internal/node/os/directory.ts#syscallMode@119",
-        "src/internal/portable/utf8/codec.ts#toHostBytes@1030"
+        "src/internal/portable/utf8/codec.ts#toHostBytes@1076"
       ]
     },
     {
@@ -30730,7 +30730,7 @@
         "src/internal/node/os/directory.ts#makeDirectory@434",
         "src/internal/node/os/directory.ts#pathFailure@270",
         "src/internal/node/os/environment.ts#temporaryDirectory@250",
-        "src/internal/portable/utf8/codec.ts#toHostBytes@1030",
+        "src/internal/portable/utf8/codec.ts#toHostBytes@1076",
         "src/io/fs.ts#FileMode@131",
         "src/io/fs.ts#PathError@685",
         "src/io/fs.ts#state@1243"
@@ -30769,7 +30769,7 @@
       "identity": "src/internal/node/os/environment.ts#environment@80",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/utf8/codec.ts#fromHostString@981",
+        "src/internal/portable/utf8/codec.ts#fromHostString@1035",
         "src/internal/portable/utf8/codec.ts#toHostString@903"
       ]
     },
@@ -30777,7 +30777,7 @@
       "identity": "src/internal/node/os/environment.ts#executable@54",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/utf8/codec.ts#fromHostString@981"
+        "src/internal/portable/utf8/codec.ts#fromHostString@1035"
       ]
     },
     {
@@ -30791,14 +30791,14 @@
       "identity": "src/internal/node/os/environment.ts#processArguments@180",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/utf8/codec.ts#fromHostString@981"
+        "src/internal/portable/utf8/codec.ts#fromHostString@1035"
       ]
     },
     {
       "identity": "src/internal/node/os/environment.ts#temporaryDirectory@250",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/utf8/codec.ts#fromHostString@981"
+        "src/internal/portable/utf8/codec.ts#fromHostString@1035"
       ]
     },
     {
@@ -30807,7 +30807,7 @@
       "dependencies": [
         "src/internal/node/os/environment.ts#join@30",
         "src/internal/node/os/error.ts#nodeError@249",
-        "src/internal/portable/utf8/codec.ts#fromHostString@981"
+        "src/internal/portable/utf8/codec.ts#fromHostString@1035"
       ]
     },
     {
@@ -30815,7 +30815,7 @@
       "disposition": "implemented",
       "dependencies": [
         "src/internal/node/os/error.ts#nodeError@249",
-        "src/internal/portable/utf8/codec.ts#fromHostString@981"
+        "src/internal/portable/utf8/codec.ts#fromHostString@1035"
       ]
     },
     {
@@ -31070,7 +31070,7 @@
       "dependencies": [
         "src/internal/portable/errors/tree.ts#$go$format@109",
         "src/internal/portable/errors/tree.ts#WrappedProviderError@40",
-        "src/internal/portable/utf8/codec.ts#fromHostString@981",
+        "src/internal/portable/utf8/codec.ts#fromHostString@1035",
         "src/internal/portable/utf8/codec.ts#toHostString@903"
       ]
     },
@@ -31083,7 +31083,7 @@
         "src/internal/node/os/exec/lookup.ts#join@20",
         "src/internal/node/os/exec/lookup.ts#notFound@65",
         "src/internal/node/os/exec/lookup.ts#relativePath@78",
-        "src/internal/portable/utf8/codec.ts#fromHostString@981",
+        "src/internal/portable/utf8/codec.ts#fromHostString@1035",
         "src/internal/portable/utf8/codec.ts#toHostString@903"
       ]
     },
@@ -31335,7 +31335,7 @@
         "src/internal/node/os/error.ts#nodeError@249",
         "src/internal/node/os/file.ts#descriptorOf@913",
         "src/internal/node/os/file.ts#fsState@69",
-        "src/internal/portable/utf8/codec.ts#toHostBytes@1030"
+        "src/internal/portable/utf8/codec.ts#toHostBytes@1076"
       ]
     },
     {
@@ -31347,7 +31347,7 @@
         "src/internal/node/os/filesystem.ts#join@64",
         "src/internal/node/os/filesystem.ts#lstat@881",
         "src/internal/portable/io/value.ts#ProviderInterfaceValue@17",
-        "src/internal/portable/utf8/codec.ts#fromHostBytes@1114",
+        "src/internal/portable/utf8/codec.ts#fromHostBytes@1160",
         "src/io/fs.ts#FileMode@131"
       ]
     },
@@ -31408,7 +31408,7 @@
         "src/internal/host-integer.ts#hostInteger@27",
         "src/internal/node/os/error.ts#nodeError@249",
         "src/internal/portable/time/time.ts#UnixMilli@1240",
-        "src/internal/portable/utf8/codec.ts#toHostBytes@1030"
+        "src/internal/portable/utf8/codec.ts#toHostBytes@1076"
       ]
     },
     {
@@ -31477,7 +31477,7 @@
       "dependencies": [
         "src/internal/node/os/error.ts#nodeError@249",
         "src/internal/node/os/filesystem.ts#NodeFileInfo@1724",
-        "src/internal/portable/utf8/codec.ts#toHostBytes@1030"
+        "src/internal/portable/utf8/codec.ts#toHostBytes@1076"
       ]
     },
     {
@@ -31486,7 +31486,7 @@
       "dependencies": [
         "src/internal/node/os/directory.ts#syscallMode@119",
         "src/internal/node/os/error.ts#nodeError@249",
-        "src/internal/portable/utf8/codec.ts#toHostBytes@1030"
+        "src/internal/portable/utf8/codec.ts#toHostBytes@1076"
       ]
     },
     {
@@ -31496,7 +31496,7 @@
         "src/internal/host-integer.ts#hostInteger@27",
         "src/internal/node/os/directory.ts#syscallMode@119",
         "src/internal/node/os/error.ts#nodeError@249",
-        "src/internal/portable/utf8/codec.ts#toHostBytes@1030"
+        "src/internal/portable/utf8/codec.ts#toHostBytes@1076"
       ]
     },
     {
@@ -31505,7 +31505,7 @@
       "dependencies": [
         "src/internal/node/os/error.ts#nodeError@249",
         "src/internal/node/os/filesystem.ts#NodeDirectoryEntry@1887",
-        "src/internal/portable/utf8/codec.ts#toHostBytes@1030"
+        "src/internal/portable/utf8/codec.ts#toHostBytes@1076"
       ]
     },
     {
@@ -31513,7 +31513,7 @@
       "disposition": "implemented",
       "dependencies": [
         "src/internal/node/os/error.ts#nodeError@249",
-        "src/internal/portable/utf8/codec.ts#toHostBytes@1030"
+        "src/internal/portable/utf8/codec.ts#toHostBytes@1076"
       ]
     },
     {
@@ -31521,7 +31521,7 @@
       "disposition": "implemented",
       "dependencies": [
         "src/internal/node/os/error.ts#nodeError@249",
-        "src/internal/portable/utf8/codec.ts#toHostBytes@1030"
+        "src/internal/portable/utf8/codec.ts#toHostBytes@1076"
       ]
     },
     {
@@ -31537,7 +31537,7 @@
       "dependencies": [
         "src/internal/node/os/filesystem.ts#resolve@66",
         "src/internal/node/os/filesystem.ts#sep@68",
-        "src/internal/portable/utf8/codec.ts#fromHostString@981"
+        "src/internal/portable/utf8/codec.ts#fromHostString@1035"
       ]
     },
     {
@@ -31553,7 +31553,7 @@
       "dependencies": [
         "src/internal/node/os/error.ts#nodeError@249",
         "src/internal/node/os/filesystem.ts#NodeFileInfo@1724",
-        "src/internal/portable/utf8/codec.ts#toHostBytes@1030"
+        "src/internal/portable/utf8/codec.ts#toHostBytes@1076"
       ]
     },
     {
@@ -31729,7 +31729,7 @@
       "dependencies": [
         "src/internal/host-integer.ts#hostInteger@27",
         "src/internal/host-integer.ts#integerFromHost@69",
-        "src/internal/portable/utf8/codec.ts#fromHostString@981"
+        "src/internal/portable/utf8/codec.ts#fromHostString@1035"
       ]
     },
     {
@@ -33872,7 +33872,7 @@
       "dependencies": [
         "src/internal/portable/reflect/tag-value.ts#validDigits@594",
         "src/internal/portable/utf8/codec.ts#encodeRune@599",
-        "src/internal/portable/utf8/codec.ts#validRune@1158"
+        "src/internal/portable/utf8/codec.ts#validRune@1204"
       ]
     },
     {
@@ -36141,7 +36141,7 @@
         "src/internal/portable/utf8/codec.ts#RuneError@37",
         "src/internal/portable/utf8/codec.ts#RuneSelf@47",
         "src/internal/portable/utf8/codec.ts#decodeRuneAt@77",
-        "src/internal/portable/utf8/codec.ts#isContinuation@1203"
+        "src/internal/portable/utf8/codec.ts#isContinuation@1249"
       ]
     },
     {
@@ -36159,15 +36159,15 @@
       "dependencies": [
         "src/internal/portable/utf8/codec.ts#RuneError@37",
         "src/internal/portable/utf8/codec.ts#RuneSelf@47",
-        "src/internal/portable/utf8/codec.ts#validRune@1158"
+        "src/internal/portable/utf8/codec.ts#validRune@1204"
       ]
     },
     {
-      "identity": "src/internal/portable/utf8/codec.ts#fromHostBytes@1114",
+      "identity": "src/internal/portable/utf8/codec.ts#fromHostBytes@1160",
       "disposition": "implemented"
     },
     {
-      "identity": "src/internal/portable/utf8/codec.ts#fromHostString@981",
+      "identity": "src/internal/portable/utf8/codec.ts#fromHostString@1035",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/portable/utf8/codec.ts#RuneError@37",
@@ -36175,7 +36175,7 @@
       ]
     },
     {
-      "identity": "src/internal/portable/utf8/codec.ts#isContinuation@1203",
+      "identity": "src/internal/portable/utf8/codec.ts#isContinuation@1249",
       "disposition": "implemented"
     },
     {
@@ -36195,7 +36195,7 @@
       ]
     },
     {
-      "identity": "src/internal/portable/utf8/codec.ts#toHostBytes@1030",
+      "identity": "src/internal/portable/utf8/codec.ts#toHostBytes@1076",
       "disposition": "implemented"
     },
     {
@@ -36203,11 +36203,12 @@
       "disposition": "implemented",
       "dependencies": [
         "src/internal/host-integer.ts#hostInteger@27",
+        "src/internal/portable/utf8/codec.ts#RuneSelf@47",
         "src/internal/portable/utf8/codec.ts#decodeRuneAt@77"
       ]
     },
     {
-      "identity": "src/internal/portable/utf8/codec.ts#validRune@1158",
+      "identity": "src/internal/portable/utf8/codec.ts#validRune@1204",
       "disposition": "implemented",
       "dependencies": [
         "src/internal/portable/utf8/codec.ts#MaxRune@55"
@@ -36240,7 +36241,7 @@
       "identity": "src/internal/runtime/error.ts#providerError@273",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/utf8/codec.ts#fromHostString@981",
+        "src/internal/portable/utf8/codec.ts#fromHostString@1035",
         "src/internal/runtime/error.ts#ProviderError@30"
       ]
     },
@@ -36592,7 +36593,7 @@
       "disposition": "implemented",
       "dependencies": [
         "src/internal/node/syscall/signal.ts#signalName@118",
-        "src/internal/portable/utf8/codec.ts#fromHostString@981"
+        "src/internal/portable/utf8/codec.ts#fromHostString@1035"
       ]
     },
     {
@@ -37115,7 +37116,7 @@
       "identity": "src/reflect.ts#stringFromRune@7449",
       "disposition": "implemented",
       "dependencies": [
-        "src/internal/portable/utf8/codec.ts#fromHostString@981"
+        "src/internal/portable/utf8/codec.ts#fromHostString@1035"
       ]
     },
     {
@@ -37455,5 +37456,5 @@
       "disposition": "implemented"
     }
   ],
-  "manifestDigest": "083db0f57e394ebef50d14f1b6766dac84e3364fb02d3c7b14eccd281e85fe78"
+  "manifestDigest": "5f9c13607f419a520049f130f3b5b6e236101690c4002ab9f15c1e94d90cab09"
 }

@@ -8,7 +8,7 @@ import (
 
 func abiDependencySurface(relative string, source []byte) (string, error) {
 	text := string(source)
-	shared := "@" + "tso" + "nic/"
+	shared := abiScope
 	if relative == "abi/package.json" || relative == "abi/package-lock.json" {
 		return abiPackageDependencySurface(relative, source)
 	}
@@ -16,13 +16,13 @@ func abiDependencySurface(relative string, source []byte) (string, error) {
 		return text, nil
 	}
 	if strings.HasSuffix(relative, ".test.ts") {
-		for _, module := range []string{"tsts", "source-core", "source-core/facts"} {
-			text = strings.ReplaceAll(text, `"`+shared+module+`"`, `"abi-test-contract"`)
+		for _, module := range []string{abiChecker, shared + "source-core", shared + "source-core/facts"} {
+			text = strings.ReplaceAll(text, `"`+module+`"`, `"abi-test-contract"`)
 		}
 		return text, nil
 	}
-	for _, module := range []string{"tsts", "source-core", "target-api/provider"} {
-		pattern := `(?m)^import\s+type\s*\{[^{};]+\}\s*from\s*["']` + regexp.QuoteMeta(shared+module) + `["'];\s*$`
+	for _, module := range []string{abiChecker, shared + "source-core", shared + "target-api/provider"} {
+		pattern := `(?m)^import\s+type\s*\{[^{};]+\}\s*from\s*["']` + regexp.QuoteMeta(module) + `["'];\s*$`
 		text = regexp.MustCompile(pattern).ReplaceAllString(text, "")
 	}
 	construction := `(?m)^import\s*\{\s*createSourceSemanticsVirtualModuleProvider\s*\}\s*from\s*["']` +
@@ -31,10 +31,10 @@ func abiDependencySurface(relative string, source []byte) (string, error) {
 }
 
 func TestABIAdapterDependencyIsolation(t *testing.T) {
-	shared := "@" + "tso" + "nic/"
-	typeImport := `import type { CompilerExtension } from "` + shared + `tsts";`
+	shared := abiScope
+	typeImport := `import type { CompilerExtension } from "` + abiChecker + `";`
 	construction := `import { createSourceSemanticsVirtualModuleProvider } from "` + shared + `source-core/extension";`
-	checker := `import { createCompilerSessionFromFiles } from "` + shared + `tsts";`
+	checker := `import { checkProject } from "` + abiChecker + `";`
 	for _, source := range []string{typeImport, construction} {
 		if err := verifyCompilerDependencyText("abi/src/index.ts", []byte(source)); err != nil {
 			t.Fatal(err)
@@ -56,17 +56,17 @@ func TestABIAdapterDependencyIsolation(t *testing.T) {
 			t.Fatalf("ABI production dependency escaped isolation: %s", mutation)
 		}
 	}
-	for _, module := range []string{"typescript-runtime", "target-typescript", "host"} {
+	for _, module := range []string{"typescript-runtime", "target-typescript", "host", "tsts"} {
 		manifest := `{"peerDependencies":{"` + shared + module + `":"0.1.1"}}`
 		if err := verifyCompilerDependencyText("abi/package.json", []byte(manifest)); err == nil {
 			t.Fatalf("ABI manifest admitted executable peer %s", module)
 		}
 	}
-	manifest := `{"peerDependencies":{"` + shared + `tsts":"0.1.1"}}`
+	manifest := `{"peerDependencies":{"` + abiChecker + `":"0.0.0"}}`
 	if err := verifyCompilerDependencyText("abi/package.json", []byte(manifest)); err != nil {
 		t.Fatal(err)
 	}
-	manifest = `{"dependencies":{"` + shared + `tsts":"0.1.1"},"peerDependencies":{}}`
+	manifest = `{"dependencies":{"` + abiChecker + `":"0.0.0"},"peerDependencies":{}}`
 	if err := verifyCompilerDependencyText("abi/package.json", []byte(manifest)); err == nil {
 		t.Fatal("ABI executable dependency escaped peer-only surface")
 	}

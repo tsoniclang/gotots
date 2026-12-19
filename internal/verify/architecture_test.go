@@ -346,6 +346,7 @@ func leak(context Context, source Source, value Value) {
 		"go run github.com/tsoniclang/" + tsonic,
 		"import { createTsonicPlugin } from \"@" + tsonic + "/target-typescript\";",
 		"import { location } from \"@" + tsonic + "/typescript-runtime\";",
+		"import type { CompilerExtension } from \"" + abiChecker + "\";",
 		"import type { TargetSourceProgram } from \"@" + tsonic + "/tsts\";",
 	} {
 		if err := verifyCompilerDependencyText("mutation.ts", []byte(mutation)); err == nil {
@@ -487,6 +488,7 @@ func verifyCompilerDependencyText(relative string, source []byte) error {
 		"@" + "tso" + "nic/target-",
 		"@" + "tso" + "nic/typescript-runtime",
 		"@" + "tso" + "nic/tsts",
+		abiChecker,
 		"@" + "tso" + "nic/source-core",
 		"@" + "tso" + "nic/host",
 	} {

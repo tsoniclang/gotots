@@ -7,7 +7,9 @@ import { RuntimeSlice } from "@gotots/runtime/slice.js";
 import { sliceValues } from "../src/internal/runtime/slice.js";
 import {
   fromHostBytes,
+  fromHostString,
   toHostBytes,
+  toHostString,
 } from "../src/internal/portable/utf8/codec.js";
 
 import {
@@ -148,6 +150,21 @@ test("host byte conversion preserves canonical Go strings exactly", () => {
   const value = fromHostBytes(expected);
   assert.deepEqual(toHostBytes(value), expected);
   assert.throws(() => toHostBytes(GoString.fromText("🙂")), /non-canonical Go string byte/);
+});
+
+test("host strings preserve ASCII runs, UTF-8 boundaries and replacement per malformed byte", () => {
+  const run = "export const field = 42;\n".repeat(8192);
+  for (const text of ["", "\0\x7f", run, "é" + run, run + "🙂", run + "π中" + run, "\ufeff\ud800X\udc00"]) {
+    const expected = Buffer.from(text, "utf8");
+    const bytes = fromHostString(text);
+    assert.equal(bytes.text(), expected.toString("latin1"));
+    assert.equal(toHostString(bytes), expected.toString("utf8"));
+    const wrapped = fromHostString("[" + text + "]");
+    assert.equal(toHostString(wrapped.slice(1, expected.length + 1)), expected.toString("utf8"));
+  }
+  const broken = GoString.fromText("a\xc0\xaf!\xe2\x82X\xf0\x9f\x99");
+  assert.equal(toHostString(broken), "a��!��X���");
+  assert.equal(toHostString(fromHostString("🙂").slice(1, 3)), "��");
 });
 
 function goText(value: string): string {
