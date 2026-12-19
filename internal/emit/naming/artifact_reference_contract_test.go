@@ -66,6 +66,7 @@ func TestArtifactReferencesRecordExactConsumedFacet(t *testing.T) {
 	names := testFileNames(
 		t,
 		NewOwner(
+			token.NewFileSet(),
 			sourcePackage.Scope(),
 			&types.Info{Defs: make(map[*ast.Ident]types.Object)},
 			registry,
@@ -209,7 +210,7 @@ func TestGeneratedArtifactSourceReferencesUseDefiningModulesAndAliases(
 	}
 	names := testFileNames(
 		t,
-		NewOwner(nil, nil, registry),
+		NewOwner(nil, nil, nil, registry),
 		nil,
 		nil,
 		tsgo.NewFactory(),
@@ -276,7 +277,7 @@ func TestGeneratedArtifactDerivedReferencesUseDefiningPackageAliases(
 	}
 	names := testFileNames(
 		t,
-		NewOwner(nil, nil, registry),
+		NewOwner(nil, nil, nil, registry),
 		nil,
 		nil,
 		tsgo.NewFactory(),
@@ -323,7 +324,7 @@ func TestGeneratedArtifactUniqueDerivedReferenceKeepsExportName(t *testing.T) {
 	}
 	names := testFileNames(
 		t,
-		NewOwner(nil, nil, registry),
+		NewOwner(nil, nil, nil, registry),
 		nil,
 		nil,
 		tsgo.NewFactory(),
@@ -405,7 +406,7 @@ func Unrelated[Outer any](value func(Outer)) {}
 	registry := NewRegistry()
 	names := testFileNames(
 		t,
-		NewOwner(sourcePackage.Scope(), info, registry),
+		NewOwner(fileSet, sourcePackage.Scope(), info, registry),
 		source,
 		sourcePackage.Scope(),
 		tsgo.NewFactory(),

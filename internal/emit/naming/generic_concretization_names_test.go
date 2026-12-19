@@ -76,7 +76,7 @@ func TestConcretizationImportsCannotMaskSameSemanticName(t *testing.T) {
 	registry := NewRegistry()
 	names := testFileNames(
 		t,
-		NewOwner(nil, nil, registry),
+		NewOwner(nil, nil, nil, registry),
 		nil,
 		nil,
 		tsgo.NewFactory(),

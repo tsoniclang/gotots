@@ -41,7 +41,7 @@ type IntValue interface { Get() int32 }
 	registry := NewRegistry()
 	names := testFileNames(
 		t,
-		NewOwner(sourcePackage.Scope(), info, registry),
+		NewOwner(fileSet, sourcePackage.Scope(), info, registry),
 		source,
 		sourcePackage.Scope(),
 		tsgo.NewFactory(),

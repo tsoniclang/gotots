@@ -15,6 +15,10 @@ import (
 	"github.com/tsoniclang/gotots/internal/target/tsgo"
 )
 
+func newNameOwner(packageScope *types.Scope, info *types.Info) *Owner {
+	return NewOwner(token.NewFileSet(), packageScope, info, NewRegistry())
+}
+
 func TestNameOwnerSeparatesShadowAndTemporaryNamespaces(t *testing.T) {
 	packageScope := types.NewScope(nil, token.NoPos, token.NoPos, "package")
 	fileScope := types.NewScope(packageScope, token.NoPos, token.NoPos, "file")
@@ -202,6 +206,7 @@ func TestBlankSlotsAreTargetOnlyAndBlankMethodsAreNotPreallocated(t *testing.T) 
 		),
 	)
 	owner := NewOwner(
+		token.NewFileSet(),
 		sourcePackage.Scope(),
 		&types.Info{Defs: map[*ast.Ident]types.Object{
 			{Name: "_"}: blankMethod,
@@ -258,6 +263,7 @@ func TestCrossPackageReferenceRequiresItsExactObjectBeforeImporting(t *testing.T
 	names := testFileNames(
 		t,
 		NewOwner(
+			token.NewFileSet(),
 			currentPackage.Scope(),
 			&types.Info{Defs: make(map[*ast.Ident]types.Object)},
 			registry,

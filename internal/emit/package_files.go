@@ -256,6 +256,7 @@ func (e *emitter) generatedContext(
 	names, err := emitnaming.NewOwner(
 		nil,
 		nil,
+		nil,
 		registry,
 	).ForFile(
 		nil,
