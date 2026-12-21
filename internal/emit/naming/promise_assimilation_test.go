@@ -26,7 +26,7 @@ func TestStructMemberOwnerReservesPromiseAssimilationMember(t *testing.T) {
 	structure := types.NewStruct([]*types.Var{thenField, neighbor}, nil)
 
 	registry := NewRegistry()
-	owner := NewOwner(nil, &types.Info{}, registry)
+	owner := NewOwner(nil, nil, &types.Info{}, registry)
 	owner.preallocateStructMembers(structure)
 	names := &File{owner: owner}
 	thenName, err := names.Member(thenField)

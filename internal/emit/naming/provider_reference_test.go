@@ -257,7 +257,7 @@ func TestProviderNamespaceIdentityIsTheCertifiedModule(t *testing.T) {
 		t.Fatalf("provider module names = %#v", first.providerImportNameByModule)
 	}
 
-	owner := NewOwner(nil, nil, first)
+	owner := NewOwner(nil, nil, nil, first)
 	names := testFileNames(
 		t,
 		owner,

@@ -44,7 +44,7 @@ func (o stubEnvironmentObserver) ObserveImplementation(
 // file name owner cannot exist, and therefore no provider target can be
 // returned, without the root environment observer.
 func TestForFileRejectsAbsentObserver(t *testing.T) {
-	if _, err := NewOwner(nil, nil, NewRegistry()).ForFile(
+	if _, err := NewOwner(nil, nil, nil, NewRegistry()).ForFile(
 		nil,
 		nil,
 		tsgo.NewFactory(),

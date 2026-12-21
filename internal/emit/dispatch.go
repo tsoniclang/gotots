@@ -112,14 +112,16 @@ func newEmitter(
 ) *emitter {
 	var typesInfo *types.Info
 	var packageScope *types.Scope
+	var files *token.FileSet
 	if source != nil {
 		typesInfo = source.TypesInfo()
 		packageScope = source.Types().Scope()
+		files = source.FileSet()
 	}
 	target := &emitter{
 		source:                  source,
 		factory:                 factory,
-		names:                   emitnaming.NewOwner(packageScope, typesInfo, registry),
+		names:                   emitnaming.NewOwner(files, packageScope, typesInfo, registry),
 		scalar:                  scalar,
 		providerScalar:          providerScalar,
 		order:                   order,

@@ -1,7 +1,9 @@
 package naming
 
 import (
+	"cmp"
 	"go/ast"
+	"go/token"
 	"go/types"
 	"slices"
 	"strconv"
@@ -39,11 +41,8 @@ func (n *File) ModuleExport(object types.Object) (bool, error) {
 	return binding.moduleExport, nil
 }
 
-func newNameOwner(packageScope *types.Scope, info *types.Info) *Owner {
-	return NewOwner(packageScope, info, NewRegistry())
-}
-
 func NewOwner(
+	files *token.FileSet,
 	packageScope *types.Scope,
 	info *types.Info,
 	registry *Registry,
@@ -90,8 +89,10 @@ func NewOwner(
 	for _, object := range info.Implicits {
 		record(object)
 	}
+	order := sourceOrder{files: files}
 	if packageScope != nil {
 		owner.preallocateScope(
+			order,
 			packageScope,
 			objectsByScope,
 			make(map[string]uint64),
@@ -99,27 +100,31 @@ func NewOwner(
 				api.TargetGlobalAnchorName: 1,
 			},
 		)
-		owner.preallocateMethods(info)
+		owner.preallocateMethods(order, info)
 		owner.preallocateMembers(packageScope)
 		owner.preallocateAnonymousMembers(info)
 	}
-	owner.preallocateLabels(labels)
+	owner.preallocateLabels(order, labels)
 	return owner
 }
 
-func (n *Owner) preallocateLabels(labels []*types.Label) {
+func (n *Owner) preallocateLabels(order sourceOrder, labels []*types.Label) {
 	slices.SortFunc(labels, func(left, right *types.Label) int {
-		return compareNameObjects(left, right)
+		return order.compare(left, right)
 	})
 	counts := make(map[string]uint64)
 	for _, label := range labels {
 		base := portableIdentifier(label.Name())
 		index := counts[base]
-		counts[base]++
 		name := base
-		if index != 0 {
-			name += "__label_" + strconv.FormatUint(index, 10)
+		for index != 0 {
+			name = base + "__label_" + strconv.FormatUint(index, 10)
+			if _, reserved := n.sourceNameBases[name]; !reserved {
+				break
+			}
+			index++
 		}
+		counts[base] = index + 1
 		n.targetNameByObject[label] = name
 	}
 }
@@ -258,13 +263,14 @@ func (n *Owner) ReservePackageVariable(
 }
 
 func (n *Owner) preallocateScope(
+	order sourceOrder,
 	scope *types.Scope,
 	objectsByScope map[*types.Scope][]types.Object,
 	activeCounts map[string]uint64,
 	activeNames map[string]uint32,
 ) {
 	objects := slices.Clone(objectsByScope[scope])
-	slices.SortFunc(objects, compareNameObjects)
+	slices.SortFunc(objects, order.compare)
 	originalCounts := make(map[string]uint64)
 	scopeNames := make([]string, 0, len(objects))
 	for _, object := range objects {
@@ -292,6 +298,7 @@ func (n *Owner) preallocateScope(
 	}
 	for index := range scope.NumChildren() {
 		n.preallocateScope(
+			order,
 			scope.Child(index),
 			objectsByScope,
 			activeCounts,
@@ -338,23 +345,23 @@ func (n *Owner) generatedSuffix(base string, index uint64) uint64 {
 	return suffixes[index]
 }
 
-func compareNameObjects(left types.Object, right types.Object) int {
-	switch {
-	case left.Pos() < right.Pos():
-		return -1
-	case left.Pos() > right.Pos():
-		return 1
-	case left.Name() < right.Name():
-		return -1
-	case left.Name() > right.Name():
-		return 1
-	case left.String() < right.String():
-		return -1
-	case left.String() > right.String():
-		return 1
-	default:
-		return 0
+type sourceOrder struct {
+	files *token.FileSet
+}
+
+func (order sourceOrder) compare(left, right types.Object) int {
+	leftPos := order.files.PositionFor(left.Pos(), false)
+	rightPos := order.files.PositionFor(right.Pos(), false)
+	if byFile := cmp.Compare(leftPos.Filename, rightPos.Filename); byFile != 0 {
+		return byFile
 	}
+	if byPosition := cmp.Compare(leftPos.Offset, rightPos.Offset); byPosition != 0 {
+		return byPosition
+	}
+	if byName := cmp.Compare(left.Name(), right.Name()); byName != 0 {
+		return byName
+	}
+	return cmp.Compare(left.String(), right.String())
 }
 
 func objectName(object types.Object) string {
@@ -387,7 +394,7 @@ func portableIdentifier(source string) string {
 	return identifier
 }
 
-func (n *Owner) preallocateMethods(info *types.Info) {
+func (n *Owner) preallocateMethods(order sourceOrder, info *types.Info) {
 	var methods []*types.Func
 	for _, object := range info.Defs {
 		method, ok := object.(*types.Func)
@@ -401,7 +408,7 @@ func (n *Owner) preallocateMethods(info *types.Info) {
 		methods = append(methods, method)
 	}
 	slices.SortFunc(methods, func(left, right *types.Func) int {
-		return compareNameObjects(left, right)
+		return order.compare(left, right)
 	})
 	used := make(map[string]struct{})
 	for _, name := range n.targetNameByObject {

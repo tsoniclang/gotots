@@ -95,7 +95,10 @@ does not implement `runtime.Pinner` or certify a native pin lease.
 
 Names are reserved by exact `types.Object` identity in deterministic package
 and source order. Target-only collision suffixes are stable and readable.
-Source spelling never acts as semantic identity.
+Source spelling never acts as semantic identity. Competing package bindings,
+receiver method names and labels use the original source file path (not
+diagnostic line directives), then position in that file. Generated suffixes
+must not steal a portable source spelling.
 
 When declarations originating in different Go files share one target file,
 their canonical order is the semantic source path followed by position within

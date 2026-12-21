@@ -14,7 +14,7 @@ import (
 )
 
 func TestAnonymousStructCanonicalizationUsesExactGoTypeIdentity(t *testing.T) {
-	sourceFile, sourcePackage, info, structTypes := checkAnonymousStructs(t, `package identity
+	fileSet, sourceFile, sourcePackage, info, structTypes := checkAnonymousStructs(t, `package identity
 
 func Identical() {
 	var _ struct{ Value int32 }
@@ -41,7 +41,7 @@ func Distinct() {
 	}
 	names := testFileNames(
 		t,
-		NewOwner(sourcePackage.Scope(), info, registry),
+		NewOwner(fileSet, sourcePackage.Scope(), info, registry),
 		sourceFile,
 		sourcePackage.Scope(),
 		tsgo.NewFactory(),
@@ -78,7 +78,7 @@ func Distinct() {
 func TestAnonymousStructImportPhaseIsDemandedExplicitly(t *testing.T) {
 	names := testFileNames(
 		t,
-		NewOwner(nil, nil, NewRegistry()),
+		NewOwner(nil, nil, nil, NewRegistry()),
 		nil,
 		nil,
 		tsgo.NewFactory(),
@@ -126,7 +126,7 @@ func TestAnonymousStructImportPhaseIsDemandedExplicitly(t *testing.T) {
 }
 
 func TestAnonymousStructLocalComponentsOwnDistinctLexicalArtifacts(t *testing.T) {
-	sourceFile, sourcePackage, info, structTypes := checkAnonymousStructs(t, `package identity
+	fileSet, sourceFile, sourcePackage, info, structTypes := checkAnonymousStructs(t, `package identity
 
 func First() {
 	type Local int32
@@ -174,7 +174,7 @@ func Second() {
 	}
 	names := testFileNames(
 		t,
-		NewOwner(sourcePackage.Scope(), info, registry),
+		NewOwner(fileSet, sourcePackage.Scope(), info, registry),
 		sourceFile,
 		sourcePackage.Scope(),
 		tsgo.NewFactory(),
@@ -221,7 +221,7 @@ func Second() {
 }
 
 func TestGeneratedArtifactIdentityIgnoresTargetSpelling(t *testing.T) {
-	sourceFile, sourcePackage, info, structTypes := checkAnonymousStructs(t, `package identity
+	fileSet, sourceFile, sourcePackage, info, structTypes := checkAnonymousStructs(t, `package identity
 
 type PackageValue int32
 
@@ -268,7 +268,7 @@ func Use() {
 	); err != nil {
 		t.Fatal(err)
 	}
-	owner := NewOwner(sourcePackage.Scope(), info, registry)
+	owner := NewOwner(fileSet, sourcePackage.Scope(), info, registry)
 	if _, err := owner.Reserve(
 		packageType,
 		sourceFile,
@@ -328,7 +328,7 @@ func Use() {
 }
 
 func TestAnonymousStructIdentityCollisionsFailClosed(t *testing.T) {
-	_, _, _, structTypes := checkAnonymousStructs(t, `package collision
+	_, _, _, _, structTypes := checkAnonymousStructs(t, `package collision
 
 var First struct{ Value int32 }
 var Second struct{ Value int64 }
@@ -483,7 +483,7 @@ type checkedAnonymousStruct struct {
 func checkAnonymousStructs(
 	t *testing.T,
 	source string,
-) (*ast.File, *types.Package, *types.Info, []checkedAnonymousStruct) {
+) (*token.FileSet, *ast.File, *types.Package, *types.Info, []checkedAnonymousStruct) {
 	t.Helper()
 	fileSet := token.NewFileSet()
 	sourceFile, err := parser.ParseFile(
@@ -525,5 +525,5 @@ func checkAnonymousStructs(
 		})
 		return true
 	})
-	return sourceFile, sourcePackage, info, result
+	return fileSet, sourceFile, sourcePackage, info, result
 }

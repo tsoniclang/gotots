@@ -402,7 +402,7 @@ func TestGeneratedArtifactLocalTokensRespectVisibleShadowing(t *testing.T) {
 	inner := types.NewTypeName(4, sourcePackage, "Local", nil)
 	outerScope.Insert(outer)
 	innerScope.Insert(inner)
-	owner := NewOwner(sourcePackage.Scope(), &types.Info{
+	owner := NewOwner(token.NewFileSet(), sourcePackage.Scope(), &types.Info{
 		Defs: map[*ast.Ident]types.Object{
 			{Name: "outer"}: outer,
 			{Name: "inner"}: inner,
